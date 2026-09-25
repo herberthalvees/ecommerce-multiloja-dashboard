@@ -15,6 +15,13 @@
       "when": 1790299885264,
       "tag": "0001_registrar_custo_multi_loja",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790301022583,
+      "tag": "0002_acelera_avaliacoes",
+      "breakpoints": true
     }
   ]
 }
