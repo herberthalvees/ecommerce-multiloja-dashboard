@@ -2511,6 +2511,7 @@ export type Database = {
           p_custo: number
           p_inicio?: string
           p_item_id: number
+          p_loja_id?: number
           p_model_id: number
           p_observacao?: string
         }
