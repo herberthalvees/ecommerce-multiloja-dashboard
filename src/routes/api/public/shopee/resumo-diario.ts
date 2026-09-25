@@ -18,6 +18,35 @@ async function executar(request: Request) {
   const forcar = url.searchParams.get("forcar") === "1";
   const parcial = url.searchParams.get("parcial") === "1";
 
+  // Respeita os horários configurados em Configurações: qualquer chamada fora
+  // de um horário ativo é ignorada (inclusive agendadores antigos/externos).
+  if (!forcar) {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: horarios } = await supabaseAdmin
+      .from("resumo_horarios")
+      .select("tipo, hora, minuto, ativo")
+      .eq("ativo", true)
+      .eq("tipo", parcial ? "parcial" : "fechamento");
+    const partes = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "America/Sao_Paulo",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date());
+    const agora =
+      Number(partes.find((p) => p.type === "hour")?.value ?? 0) * 60 +
+      Number(partes.find((p) => p.type === "minute")?.value ?? 0);
+    const permitido = (horarios ?? []).some((h: any) => {
+      const alvo = Number(h.hora) * 60 + Number(h.minuto);
+      const diff = Math.min(Math.abs(agora - alvo), 1440 - Math.abs(agora - alvo));
+      return diff <= 20;
+    });
+    if (!permitido) {
+      console.log("resumo ignorado: fora dos horarios configurados", { parcial, agora });
+      return responder({ ok: true, enviado: false, ignorado: "fora dos horarios configurados" });
+    }
+  }
+
   try {
     const r = await enviarResumoDiario({ dataRef: dataParam, ignorarToggle: forcar, parcial });
     const { mensagem: _omitida, ...resto } = r;
