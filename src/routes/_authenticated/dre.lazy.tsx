@@ -240,6 +240,11 @@ function DrePage() {
             <CardContent className="divide-y">
               <Linha label="Receita Bruta" valor={data?.receita_bruta} />
               <Linha label="(-) Cancelamentos" valor={data?.cancelamentos} tone="negative" />
+              <Linha
+                label="(-) Não pagos / devolvidos"
+                valor={data?.nao_pagos}
+                tone="negative"
+              />
               <Linha label="= Receita Líquida" valor={data?.receita_liquida} strong />
             </CardContent>
           </Card>
