@@ -227,7 +227,7 @@ function PosVendaPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Disparos</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Pós-venda</h1>
           <p className="text-sm text-muted-foreground">
             Campanhas de mensagem com cupom para quem já comprou, enviadas pelo chat da Shopee.
           </p>

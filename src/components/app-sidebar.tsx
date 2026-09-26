@@ -52,7 +52,7 @@ const grupos = [
       { title: "Estoque", url: "/estoque", icon: Boxes },
       { title: "Chat", url: "/chat", icon: MessageSquare },
       { title: "Avaliações", url: "/avaliacoes", icon: Star },
-      { title: "Disparos", url: "/pos-venda", icon: Megaphone },
+      { title: "Pós-venda", url: "/pos-venda", icon: Megaphone },
       { title: "Precificação", url: "/precificacao", icon: Calculator },
       { title: "Calculadora", url: "/calculadora", icon: Percent },
     ],
