@@ -2199,6 +2199,7 @@ export type Database = {
           lucro_bruto_pct: number
           lucro_liquido: number
           lucro_liquido_pct: number
+          nao_pagos: number
           receita_bruta: number
           receita_liquida: number
           resultado_operacional: number
