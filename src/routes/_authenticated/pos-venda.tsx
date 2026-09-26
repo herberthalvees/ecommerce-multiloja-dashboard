@@ -6,7 +6,7 @@ const descricao =
 export const Route = createFileRoute("/_authenticated/pos-venda")({
   head: () => ({
     meta: [
-      { title: "Pós-venda — Dream Ice" },
+      { title: "Disparos — Dream Ice" },
       { name: "description", content: descricao },
       { property: "og:title", content: "Pós-venda — Dream Ice" },
       { property: "og:description", content: descricao },
