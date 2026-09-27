@@ -36,6 +36,13 @@
       "when": 1790534793996,
       "tag": "0004_faturamento_por_produtos_alinhado_pedidos",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790541415392,
+      "tag": "0005_dre_fechamento_mensal",
+      "breakpoints": true
     }
   ]
 }
