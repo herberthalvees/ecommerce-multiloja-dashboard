@@ -29,6 +29,13 @@
       "when": 1790392027207,
       "tag": "0003_dre_receita_bruta_inclui_cancelados",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790534793996,
+      "tag": "0004_faturamento_por_produtos_alinhado_pedidos",
+      "breakpoints": true
     }
   ]
 }
