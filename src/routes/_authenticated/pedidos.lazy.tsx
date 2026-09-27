@@ -49,7 +49,6 @@ const brl = (v: number | null | undefined) =>
 const toISO = (d: Date) => format(d, "yyyy-MM-dd");
 const fmtBR = (d: Date) => format(d, "dd/MM/yyyy");
 
-const PAGE_SIZE = 50;
 const NAO_CONCRETIZADO = ["UNPAID", "CANCELLED", "TO_RETURN"];
 
 function corMargem(margem: number | null) {
@@ -103,6 +102,7 @@ function PedidosPage() {
   const [busca, setBusca] = useState("");
   const [status, setStatus] = useState("todos");
   const [pagina, setPagina] = useState(0);
+  const [PAGE_SIZE, setPageSize] = useState(25);
 
   const { de, ate } = useMemo(() => computeRange(preset, custom), [preset, custom]);
   const p_de = toISO(de);
@@ -113,7 +113,7 @@ function PedidosPage() {
 
   useEffect(() => {
     setPagina(0);
-  }, [p_de, p_ate, busca, status]);
+  }, [p_de, p_ate, busca, status, PAGE_SIZE]);
 
   const { data: statusOpcoes } = useQuery({
     queryKey: ["status-disponiveis"],
@@ -126,7 +126,7 @@ function PedidosPage() {
   });
 
   const { data, isLoading } = useQuery({
-    queryKey: ["pedidos-detalhe", p_de, p_ate, p_busca, p_status, pagina, lojaId],
+    queryKey: ["pedidos-detalhe", p_de, p_ate, p_busca, p_status, pagina, PAGE_SIZE, lojaId],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("pedidos_detalhe" as any, {
         p_de,
@@ -160,6 +160,9 @@ function PedidosPage() {
         tarifa: Number(r?.tarifa ?? 0),
         custo: Number(r?.custo ?? 0),
         lucro: Number(r?.lucro ?? 0),
+        frete: Number(r?.frete_vendedor ?? 0),
+        imposto: Number(r?.imposto ?? 0),
+        linhas: Number(r?.linhas ?? 0),
         estimadas: Number(r?.linhas_estimadas ?? 0),
       };
     },
@@ -497,13 +500,46 @@ function PedidosPage() {
                     })
                   )}
                 </TableBody>
+                {!isLoading && linhas.length > 0 ? (
+                  <TableFooter>
+                    <TableRow className="font-semibold">
+                      <TableCell colSpan={4}>
+                        Total do filtro ({(totais?.linhas ?? total).toLocaleString("pt-BR")} itens)
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {linhas.reduce((a, r) => a + Number(r.quantidade ?? 0), 0)}
+                        <span className="block text-[10px] font-normal text-muted-foreground">nesta página</span>
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">{brl(totais?.valor)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{brl(totais?.tarifa)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{brl(totais?.frete)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{brl(totais?.custo)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{brl(totais?.imposto)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{brl(totais?.lucro)}</TableCell>
+                    </TableRow>
+                  </TableFooter>
+                ) : null}
               </Table>
             </div>
 
             <div className="mt-4 flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">
-                Página {pagina + 1} de {totalPaginas}
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="text-muted-foreground">
+                  Página {pagina + 1} de {totalPaginas}
+                </span>
+                <Select value={String(PAGE_SIZE)} onValueChange={(v) => setPageSize(Number(v))}>
+                  <SelectTrigger className="h-8 w-24">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[10, 25, 50, 100].map((n) => (
+                      <SelectItem key={n} value={String(n)}>
+                        {n} / pág
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="flex gap-2">
                 <Button
                   variant="outline"
