@@ -567,6 +567,35 @@ export type Database = {
         }
         Relationships: []
       }
+      dre_fechamentos: {
+        Row: {
+          fechado_em: string
+          linhas: Json
+          loja_id: number
+          mes: string
+        }
+        Insert: {
+          fechado_em?: string
+          linhas: Json
+          loja_id: number
+          mes: string
+        }
+        Update: {
+          fechado_em?: string
+          linhas?: Json
+          loja_id?: number
+          mes?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dre_fechamentos_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       estoque_itens: {
         Row: {
           ativo: boolean
@@ -1061,6 +1090,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      pedidos_status_eventos: {
+        Row: {
+          id: number
+          loja_id: number
+          ocorrido_em: string
+          order_sn: string
+          status_de: string | null
+          status_para: string | null
+        }
+        Insert: {
+          id?: number
+          loja_id: number
+          ocorrido_em?: string
+          order_sn: string
+          status_de?: string | null
+          status_para?: string | null
+        }
+        Update: {
+          id?: number
+          loja_id?: number
+          ocorrido_em?: string
+          order_sn?: string
+          status_de?: string | null
+          status_para?: string | null
+        }
+        Relationships: []
       }
       produto_custos: {
         Row: {
@@ -2179,6 +2235,10 @@ export type Database = {
           sku: string
         }[]
       }
+      dre_fechar_mes: {
+        Args: { p_ano: number; p_mes: number }
+        Returns: number
+      }
       dre_mensal: {
         Args: { p_ano: number; p_loja_id?: number; p_mes: number }
         Returns: {
@@ -2193,6 +2253,40 @@ export type Database = {
           despesas_variaveis_pct: number
           devolucoes: number
           devolucoes_pct: number
+          impostos: number
+          impostos_pct: number
+          lucro_bruto: number
+          lucro_bruto_pct: number
+          lucro_liquido: number
+          lucro_liquido_pct: number
+          nao_pagos: number
+          receita_bruta: number
+          receita_liquida: number
+          resultado_operacional: number
+          resultado_operacional_pct: number
+          taxas_marketplace: number
+          taxas_pct: number
+        }[]
+      }
+      dre_mensal_contabil: {
+        Args: { p_ano: number; p_loja_id?: number; p_mes: number }
+        Returns: {
+          ads: number
+          ads_pct: number
+          cancelamentos: number
+          cmv: number
+          cmv_pct: number
+          despesas_fixas: number
+          despesas_fixas_pct: number
+          despesas_variaveis: number
+          despesas_variaveis_pct: number
+          devolucoes: number
+          devolucoes_pct: number
+          estornos_cmv: number
+          estornos_receita: number
+          estornos_taxas: number
+          fechado: boolean
+          fechado_em: string
           impostos: number
           impostos_pct: number
           lucro_bruto: number
@@ -2224,6 +2318,35 @@ export type Database = {
           lucro_bruto_pct: number
           lucro_liquido: number
           lucro_liquido_pct: number
+          receita_bruta: number
+          receita_liquida: number
+          resultado_operacional: number
+          resultado_operacional_pct: number
+          taxas_marketplace: number
+          taxas_pct: number
+        }[]
+      }
+      dre_mensal_vivo: {
+        Args: { p_ano: number; p_loja_id?: number; p_mes: number }
+        Returns: {
+          ads: number
+          ads_pct: number
+          cancelamentos: number
+          cmv: number
+          cmv_pct: number
+          despesas_fixas: number
+          despesas_fixas_pct: number
+          despesas_variaveis: number
+          despesas_variaveis_pct: number
+          devolucoes: number
+          devolucoes_pct: number
+          impostos: number
+          impostos_pct: number
+          lucro_bruto: number
+          lucro_bruto_pct: number
+          lucro_liquido: number
+          lucro_liquido_pct: number
+          nao_pagos: number
           receita_bruta: number
           receita_liquida: number
           resultado_operacional: number
