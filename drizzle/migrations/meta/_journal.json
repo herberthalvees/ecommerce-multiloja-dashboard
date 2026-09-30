@@ -50,6 +50,20 @@
       "when": 1790541469547,
       "tag": "0006_dre_fechar_mes_permissao",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1790746472770,
+      "tag": "0007_conta_demo",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1790746786596,
+      "tag": "0008_conta_demo_filtro_todas",
+      "breakpoints": true
     }
   ]
 }

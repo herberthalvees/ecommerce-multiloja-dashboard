@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { exigirDono } from "@/lib/dono-middleware";
 
 export type FiltrosPublico = {
   data_de?: string | null;
@@ -58,7 +59,7 @@ function validarUuid(v: unknown) {
 }
 
 export const previewPublicoPosVenda = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator((data: { filtros: FiltrosPublico }) => ({ filtros: limparFiltros(data?.filtros) }))
   .handler(async ({ data, context }) => {
     const { data: res, error } = await context.supabase.rpc("pv_publico_preview", {
@@ -69,7 +70,7 @@ export const previewPublicoPosVenda = createServerFn({ method: "POST" })
   });
 
 export const materializarPublicoPosVenda = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator((data: { campanhaId: string }) => ({ campanhaId: validarUuid(data?.campanhaId) }))
   .handler(async ({ data, context }) => {
     const { data: res, error } = await context.supabase.rpc("pv_materializar_publico", {
@@ -80,7 +81,7 @@ export const materializarPublicoPosVenda = createServerFn({ method: "POST" })
   });
 
 export const resultadoCampanhaPosVenda = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator((data: { campanhaId: string }) => ({ campanhaId: validarUuid(data?.campanhaId) }))
   .handler(async ({ data, context }) => {
     const { data: res, error } = await context.supabase.rpc("pv_campanha_resultado", {
@@ -91,21 +92,21 @@ export const resultadoCampanhaPosVenda = createServerFn({ method: "POST" })
   });
 
 export const sincronizarContatosPosVenda = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .handler(async () => {
     const { sincronizarContatos } = await import("./pos-venda.server");
     return await sincronizarContatos();
   });
 
 export const processarFilaPosVenda = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .handler(async () => {
     const { processarFila } = await import("./pos-venda.server");
     return await processarFila();
   });
 
 export const enviarTestePosVenda = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator((data: { toId: string; texto: string }) => {
     const toId = String(data?.toId ?? "").trim();
     const texto = String(data?.texto ?? "").trim();
@@ -119,7 +120,7 @@ export const enviarTestePosVenda = createServerFn({ method: "POST" })
   });
 
 export const sugerirVariacoesPosVenda = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator((data: { briefing: string }) => {
     const briefing = String(data?.briefing ?? "").trim();
     if (briefing.length < 5) throw new Error("descreva a mensagem que você quer");
@@ -150,7 +151,7 @@ export type ContatoDetalhe = {
 export type ListaContatos = { total: number; itens: ContatoDetalhe[] };
 
 export const listarContatosPosVenda = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator((data: { busca?: string; janelaDias?: number; limite?: number; offset?: number }) => ({
     busca: String(data?.busca ?? "").trim().slice(0, 60),
     janelaDias: Math.min(Math.max(Number(data?.janelaDias ?? 30) || 30, 0), 365),
@@ -169,14 +170,14 @@ export const listarContatosPosVenda = createServerFn({ method: "POST" })
   });
 
 export const statusEnvioIndividual = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .handler(async () => {
     const { statusManual } = await import("./pos-venda.server");
     return await statusManual();
   });
 
 export const enviarIndividualPosVenda = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator(
     (data: { toId: string; texto: string; conversationId?: string | null; comprador?: string | null }) => {
       const toId = String(data?.toId ?? "").trim();

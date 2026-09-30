@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { exigirDono } from "@/lib/dono-middleware";
 
 export const getPushConfig = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .handler(async () => {
     const { getVapidPublicKey } = await import("./push.server");
     const chave = getVapidPublicKey();
@@ -10,7 +11,7 @@ export const getPushConfig = createServerFn({ method: "GET" })
   });
 
 export const salvarDispositivoPush = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator((data: { endpoint: string; p256dh: string; auth: string; apelido?: string; userAgent?: string }) => {
     if (!data?.endpoint || !data.p256dh || !data.auth) throw new Error("assinatura inválida");
     return data;
@@ -34,7 +35,7 @@ export const salvarDispositivoPush = createServerFn({ method: "POST" })
   });
 
 export const removerDispositivoPush = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator((data: { endpoint?: string; id?: string }) => data ?? {})
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -48,7 +49,7 @@ export const removerDispositivoPush = createServerFn({ method: "POST" })
   });
 
 export const enviarPushTeste = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .handler(async () => {
     const { enviarPush } = await import("./push.server");
     return await enviarPush({

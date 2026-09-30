@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import markUrl from "@/assets/dreamice-mark.png";
+import { entrarDemo } from "@/lib/demo.functions";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -160,6 +161,28 @@ function AuthPage() {
             </form>
           </CardContent>
         </Card>
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-4 w-full"
+          disabled={loading}
+          onClick={async () => {
+            setLoading(true);
+            try {
+              const s = await entrarDemo();
+              const { error } = await supabase.auth.setSession(s);
+              if (error) throw error;
+              toast.success("Bem-vindo(a) à demonstração");
+              navigate({ to: "/dashboard", replace: true });
+            } catch {
+              toast.error("Demo indisponível no momento");
+            } finally {
+              setLoading(false);
+            }
+          }}
+        >
+          Entrar como demo (dados fictícios)
+        </Button>
         <p className="mt-6 text-center text-xs text-muted-foreground">
           Acesso privado · uso pessoal
         </p>

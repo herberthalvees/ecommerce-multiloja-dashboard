@@ -8,6 +8,8 @@ type CorpoChat = { messages?: unknown; conversaId?: unknown };
 
 const MODELO_IA = "openai/gpt-5.6-sol";
 // Tarifa aproximada em créditos Lovable por 1k tokens (calibrada pelos logs do gateway).
+const MODELO_DEMO = "google/gemini-3-flash-preview";
+const LIMITE_DEMO_DIA = 10;
 const CREDITOS_POR_1K_ENTRADA = 0.02;
 const CREDITOS_POR_1K_SAIDA = 0.12;
 
@@ -31,9 +33,28 @@ export const Route = createFileRoute("/api/chat")({
         const supabase = clienteUsuario(token);
 
         // Confirma que o chamador é o dono do painel antes de dar acesso ao banco.
-        const { data: ehOwner, error: erroOwner } = await supabase.rpc("eh_owner");
-        if (erroOwner || ehOwner !== true) {
+        const { data: ehOwner } = await supabase.rpc("eh_owner");
+        const { data: ehDemoData } = await supabase.rpc("eh_demo" as never);
+        const ehDemo = ehOwner !== true && ehDemoData === true;
+        if (ehOwner !== true && !ehDemo) {
           return new Response("Acesso restrito ao dono do painel", { status: 403 });
+        }
+        if (ehDemo) {
+          // Limite diário de perguntas da conta demo (controle de custo).
+          const inicioDia = new Date(Date.now() - 3 * 3600_000);
+          inicioDia.setUTCHours(3, 0, 0, 0);
+          if (inicioDia.getTime() > Date.now()) inicioDia.setUTCDate(inicioDia.getUTCDate() - 1);
+          const { count } = await supabase
+            .from("ia_mensagens")
+            .select("id", { count: "exact", head: true })
+            .eq("role", "user")
+            .gte("created_at", inicioDia.toISOString());
+          if ((count ?? 0) >= LIMITE_DEMO_DIA) {
+            return new Response(
+              `Limite da demonstração atingido (${LIMITE_DEMO_DIA} perguntas por dia). Volte amanhã!`,
+              { status: 429 },
+            );
+          }
         }
 
         if (conversaId) {
@@ -45,7 +66,9 @@ export const Route = createFileRoute("/api/chat")({
           if (!conversa) return new Response("Conversa não encontrada", { status: 404 });
         }
 
-        const [schema, memoria] = await Promise.all([resumoSchema(supabase), memoriaAtual(supabase)]);
+        const [schema, memoria] = ehDemo
+          ? ["", ""]
+          : await Promise.all([resumoSchema(supabase), memoriaAtual(supabase)]);
 
         const gateway = createLovableAiGatewayProvider(apiKey, getLovableAiGatewayRunId(request));
 
@@ -115,12 +138,36 @@ export const Route = createFileRoute("/api/chat")({
           },
         });
 
+        // Demo: sem SQL livre; só um resumo da Loja Demo (o banco força a loja demo).
+        const resumo_loja = tool({
+          description:
+            "Retorna KPIs (faturamento, pedidos, lucro, taxas, Ads) e os produtos mais vendidos da loja num período.",
+          inputSchema: z.object({
+            de: z.string().describe("Data inicial AAAA-MM-DD"),
+            ate: z.string().describe("Data final AAAA-MM-DD"),
+          }),
+          execute: async ({ de, ate }) => {
+            const a = { p_de: de, p_ate: ate, p_loja_id: 999 };
+            const [k, t, ads] = await Promise.all([
+              supabase.rpc("dashboard_kpis_periodo" as never, { ...a, p_marketplace: null } as never),
+              supabase.rpc("dashboard_top_produtos_periodo" as never, { ...a, p_limite: 10, p_marketplace: null } as never),
+              supabase.rpc("ads_resumo" as never, a as never),
+            ]);
+            return { kpis: k.data, top_produtos: t.data, ads: ads.data, erro: k.error?.message };
+          },
+        });
+
+        const hojeBr = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
         const resultado = streamText({
-          model: gateway(MODELO_IA),
-          system: promptSistema(schema, memoria),
-          messages: await convertToModelMessages(mensagens),
-          tools: { consultar_banco, listar_tabelas, salvar_memoria, esquecer_memoria },
-          stopWhen: stepCountIs(50),
+          model: gateway(ehDemo ? MODELO_DEMO : MODELO_IA),
+          system: ehDemo
+            ? `Você é a DreamAI em modo demonstração, assistente de uma loja Shopee fictícia ("Loja Demo"). Hoje é ${hojeBr}. Responda em português do Brasil, curto e claro, com valores em R$. Use a ferramenta resumo_loja para buscar números. Se pedirem algo fora do escopo da loja, diga educadamente que na demo só é possível falar dos dados da loja.`
+            : promptSistema(schema, memoria),
+          messages: await convertToModelMessages(mensagens.slice(ehDemo ? -6 : 0)),
+          tools: ehDemo
+            ? { resumo_loja }
+            : { consultar_banco, listar_tabelas, salvar_memoria, esquecer_memoria },
+          stopWhen: stepCountIs(ehDemo ? 4 : 50),
           providerOptions: { lovable: { reasoningEffort: "none" } },
           onFinish: async ({ totalUsage, steps }) => {
             const entrada = totalUsage?.inputTokens ?? 0;
@@ -131,7 +178,7 @@ export const Route = createFileRoute("/api/chat")({
               (entrada / 1000) * CREDITOS_POR_1K_ENTRADA + (saida / 1000) * CREDITOS_POR_1K_SAIDA;
             const { error } = await supabase.from("ia_uso").insert({
               conversa_id: conversaId,
-              modelo: MODELO_IA,
+              modelo: ehDemo ? MODELO_DEMO : MODELO_IA,
               tokens_entrada: entrada,
               tokens_saida: saida,
               tokens_raciocinio: raciocinio,

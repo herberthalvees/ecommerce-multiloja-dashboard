@@ -2371,8 +2371,10 @@ export type Database = {
           valor_por_pedido: number
         }[]
       }
+      eh_demo: { Args: never; Returns: boolean }
       eh_owner: { Args: never; Returns: boolean }
       eh_owner_ou_service_role: { Args: never; Returns: boolean }
+      eh_usuario_demo: { Args: { _uid: string }; Returns: boolean }
       estoque_listar: {
         Args: never
         Returns: {
