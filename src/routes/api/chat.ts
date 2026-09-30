@@ -8,7 +8,7 @@ type CorpoChat = { messages?: unknown; conversaId?: unknown };
 
 const MODELO_IA = "openai/gpt-5.6-sol";
 // Tarifa aproximada em créditos Lovable por 1k tokens (calibrada pelos logs do gateway).
-const MODELO_DEMO = "google/gemini-3-flash-preview";
+const MODELO_DEMO = "openai/gpt-6-astra";
 const LIMITE_DEMO_DIA = 10;
 const CREDITOS_POR_1K_ENTRADA = 0.02;
 const CREDITOS_POR_1K_SAIDA = 0.12;
