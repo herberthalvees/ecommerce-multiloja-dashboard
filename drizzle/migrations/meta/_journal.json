@@ -64,6 +64,13 @@
       "when": 1790746786596,
       "tag": "0008_conta_demo_filtro_todas",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1790803825745,
+      "tag": "0009_indice_receita_itens",
+      "breakpoints": true
     }
   ]
 }
