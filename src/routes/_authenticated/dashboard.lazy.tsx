@@ -590,7 +590,7 @@ function DashboardPage() {
         </div>
       </div>
 
-      {notConnected && (
+      {notConnected && !ehDemo && (
         <Card className="relative overflow-hidden border-primary/30 bg-gradient-to-br from-primary/10 via-background to-background">
           <div
             className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/20 blur-3xl"
