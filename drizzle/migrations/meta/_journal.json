@@ -78,6 +78,13 @@
       "when": 1790803862012,
       "tag": "0010_indice_cobertura_pedidos_dash",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1790803911701,
+      "tag": "0011_indices_pedidos_listagem",
+      "breakpoints": true
     }
   ]
 }
