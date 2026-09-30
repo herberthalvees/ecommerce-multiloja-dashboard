@@ -1,0 +1,2 @@
+CREATE INDEX IF NOT EXISTS idx_pedidos_dash_cobertura ON public.pedidos ((((data_criacao_pedido AT TIME ZONE 'America/Sao_Paulo'::text))::date), status) INCLUDE (loja_id, order_sn, valor_total, comissao, taxa_servico, taxa_transacao, marketplace, data_criacao_pedido);
+ANALYZE public.pedidos;

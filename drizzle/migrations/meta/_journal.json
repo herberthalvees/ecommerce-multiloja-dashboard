@@ -71,6 +71,13 @@
       "when": 1790803825745,
       "tag": "0009_indice_receita_itens",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1790803862012,
+      "tag": "0010_indice_cobertura_pedidos_dash",
+      "breakpoints": true
     }
   ]
 }
