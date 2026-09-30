@@ -1,3 +1,4 @@
+import { useEhDemo } from "@/lib/demo";
 import { createLazyFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -200,6 +201,7 @@ function DashboardPage() {
     },
   });
   const notConnected = !loadConn && !(conexoes ?? []).some((c) => c.shop_id);
+  const ehDemo = useEhDemo();
 
   const {
     data: kpis,
