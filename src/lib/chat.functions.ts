@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { exigirDono } from "@/lib/dono-middleware";
 
 function validarLojaId(v: unknown): number | undefined {
   const n = Number(v);
@@ -7,7 +8,7 @@ function validarLojaId(v: unknown): number | undefined {
 }
 
 export const listarConversasShopee = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator((data?: { lojaId?: number }) => ({ lojaId: validarLojaId(data?.lojaId) }))
   .handler(async ({ data }) => {
     try {
@@ -19,7 +20,7 @@ export const listarConversasShopee = createServerFn({ method: "GET" })
   });
 
 export const listarMensagensShopee = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator((data: { conversationId: string; buyerId?: string; lojaId?: number }) => {
     const id = String(data?.conversationId ?? "").trim();
     if (!/^\d{1,32}$/.test(id)) throw new Error("conversa inválida");
@@ -36,7 +37,7 @@ export const listarMensagensShopee = createServerFn({ method: "GET" })
   });
 
 export const enviarMensagemShopee = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator(
     (data: {
       toId: string;

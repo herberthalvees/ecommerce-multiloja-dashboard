@@ -35,6 +35,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import logoAsset from "@/assets/dreamice-logo.png.asset.json";
 import markUrl from "@/assets/dreamice-mark.png";
+import { rotaBloqueadaDemo, useEhDemo } from "@/lib/demo";
 
 const grupos = [
   {
@@ -86,6 +87,7 @@ export function AppSidebar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const ehDemo = useEhDemo();
 
   async function handleSignOut() {
     await qc.cancelQueries();
@@ -120,7 +122,10 @@ export function AppSidebar() {
         </Link>
       </SidebarHeader>
       <SidebarContent className="gap-0">
-        {grupos.map((grupo) => (
+        {grupos
+          .map((g) => ({ ...g, items: ehDemo ? g.items.filter((i) => !rotaBloqueadaDemo(i.url)) : g.items }))
+          .filter((g) => g.items.length > 0)
+          .map((grupo) => (
           <SidebarGroup key={grupo.label}>
             <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
               {grupo.label}

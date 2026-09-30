@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { exigirDono } from "@/lib/dono-middleware";
 
 function validarId(v: unknown) {
   const id = Number(v);
@@ -8,14 +9,14 @@ function validarId(v: unknown) {
 }
 
 export const sincronizarAvaliacoesShopee = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .handler(async () => {
     const { sincronizarAvaliacoes } = await import("./avaliacoes.server");
     return await sincronizarAvaliacoes(3);
   });
 
 export const gerarRespostaAvaliacaoIA = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator((data: { commentId: number }) => ({ commentId: validarId(data?.commentId) }))
   .handler(async ({ data }) => {
     const { gerarRespostaAvaliacao } = await import("./avaliacoes.server");
@@ -23,7 +24,7 @@ export const gerarRespostaAvaliacaoIA = createServerFn({ method: "POST" })
   });
 
 export const enviarRespostaAvaliacaoShopee = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator((data: { commentId: number; texto: string }) => {
     const texto = String(data?.texto ?? "").trim();
     if (texto.length < 1 || texto.length > 500) throw new Error("resposta deve ter entre 1 e 500 caracteres");

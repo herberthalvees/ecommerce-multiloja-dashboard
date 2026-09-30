@@ -3,29 +3,42 @@ import { supabase } from "@/integrations/supabase/client";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { SeletorLoja } from "@/components/seletor-loja";
+import { consultarEhDemo, rotaBloqueadaDemo, useEhDemo } from "@/lib/demo";
+import { lojaFiltroStore } from "@/lib/lojas-filtro-store";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     const { data, error } = await supabase.auth.getSession();
     if (error || !data.session?.user) throw redirect({ to: "/auth" });
-    return { user: data.session.user };
+    const ehDemo = await consultarEhDemo();
+    if (ehDemo) {
+      if (lojaFiltroStore.get() !== null) lojaFiltroStore.set(null);
+      if (rotaBloqueadaDemo(location.pathname)) throw redirect({ to: "/dashboard" });
+    }
+    return { user: data.session.user, ehDemo };
   },
   component: AuthenticatedLayout,
 });
 
 function AuthenticatedLayout() {
+  const ehDemo = useEhDemo();
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full bg-background">
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
+          {ehDemo && (
+            <div className="bg-primary text-primary-foreground text-xs sm:text-sm font-medium text-center px-3 py-1.5">
+              Modo demonstração — todos os dados são fictícios. Envios e configurações estão desativados.
+            </div>
+          )}
           <header className="h-14 flex items-center gap-3 border-b bg-background/60 backdrop-blur px-4 sticky top-0 z-10">
             <SidebarTrigger />
-            <span className="text-sm font-medium text-muted-foreground">Painel</span>
-            <div className="ml-auto">
-              <SeletorLoja />
-            </div>
+            <span className="text-sm font-medium text-muted-foreground">
+              {ehDemo ? "Painel · Demo" : "Painel"}
+            </span>
+            <div className="ml-auto">{!ehDemo && <SeletorLoja />}</div>
           </header>
           <main className="flex-1 p-4 md:p-6 lg:p-8 min-w-0">
             <Outlet />
