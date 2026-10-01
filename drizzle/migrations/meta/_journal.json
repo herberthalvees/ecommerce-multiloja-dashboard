@@ -106,6 +106,13 @@
       "when": 1790830470181,
       "tag": "0014_taxa_efetiva_20pct_todos_pedidos",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1790855778487,
+      "tag": "0015_reverter_taxa_20pct_visoes",
+      "breakpoints": true
     }
   ]
 }

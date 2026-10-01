@@ -79,7 +79,7 @@ Agora é ${hoje} (fuso America/Sao_Paulo).
 
 ## Regras de negócio do painel
 - Receita/faturamento vem de \`pedidos.valor_total\` (ou \`pedido_itens.receita\` por item); \`valor_liquido\` é o repasse (escrow) já líquido de tarifas.
-- Tarifas Shopee: para pedidos a partir de 01/10/2026, use SEMPRE 20% da receita + R$ 4,50 por pedido (regra vigente, igual às funções do painel). Para pedidos anteriores a 01/10/2026, tarifa = \`comissao\` + \`taxa_servico\` + \`taxa_transacao\` em \`pedidos\`. As taxas reais da API continuam gravadas nesses campos apenas para validação futura — não use-as para pedidos de outubro/2026 em diante.
+- Tarifas Shopee: tarifa = \`comissao\` + \`taxa_servico\` + \`taxa_transacao\` em \`pedidos\` (taxas reais da API). A estimativa 20% + R$ 4,50 vale só para simulações de precificação.
 - CMV: custo unitário vigente em \`produto_custos\` (casar por item_id + model_id e vigência: \`vigencia_inicio <= data\` e (\`vigencia_fim\` nula ou >= data)) multiplicado pela quantidade em \`pedido_itens\`.
 - Ads: \`ads_campanhas\` (investimento, receita, roas) — ligar a produto por \`item_id\`. A coluna \`data\` é o DIA da campanha gravado como timestamptz na meia-noite UTC, NÃO converta para America/Sao_Paulo: filtre sempre com \`(data AT TIME ZONE 'UTC')::date\` (ex: \`= current_date - 1\`). Usar \`data::date\` direto ou \`AT TIME ZONE 'America/Sao_Paulo'\` joga o dia para trás e faz o investimento aparecer como R$ 0,00.
 - Antes de concluir que algum valor é R$ 0,00 (especialmente ads), confira o total do dia sem filtros extras (ex: \`select (data AT TIME ZONE 'UTC')::date d, sum(investimento) from ads_campanhas group by 1 order by 1 desc limit 5\`) para não reportar zero por causa de filtro/fuso errado.
