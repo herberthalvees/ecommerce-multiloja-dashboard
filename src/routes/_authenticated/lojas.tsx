@@ -7,7 +7,7 @@ function LojasError({ error, reset }: ErrorComponentProps) {
   return (
     <div className="mx-auto max-w-md space-y-3 py-16 text-center">
       <h1 className="text-lg font-semibold">Não foi possível carregar as lojas</h1>
-      <p className="text-sm text-muted-foreground">{error?.message ?? "Erro inesperado."}</p>
+      <p className="text-sm text-muted-foreground">{(error as Error)?.message ?? "Erro inesperado."}</p>
       <Button
         onClick={() => {
           void router.invalidate();
