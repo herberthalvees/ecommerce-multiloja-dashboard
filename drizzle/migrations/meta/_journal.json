@@ -92,6 +92,13 @@
       "when": 1790803939707,
       "tag": "0012_indice_avaliacoes_respostas",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1790825107175,
+      "tag": "0013_taxa_fixa_shopee_450_a_partir_2026_10_01",
+      "breakpoints": true
     }
   ]
 }
