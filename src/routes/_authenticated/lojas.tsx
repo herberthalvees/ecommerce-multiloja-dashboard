@@ -1,13 +1,13 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 
-function LojasError({ error, reset }: { error: Error; reset: () => void }) {
+function LojasError({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
 
   return (
     <div className="mx-auto max-w-md space-y-3 py-16 text-center">
       <h1 className="text-lg font-semibold">Não foi possível carregar as lojas</h1>
-      <p className="text-sm text-muted-foreground">{error?.message ?? "Erro inesperado."}</p>
+      <p className="text-sm text-muted-foreground">{(error as Error)?.message ?? "Erro inesperado."}</p>
       <Button
         onClick={() => {
           void router.invalidate();

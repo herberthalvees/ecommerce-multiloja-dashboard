@@ -396,16 +396,17 @@ function CalculadoraAvulsa() {
   const custoNum = Number(custo.replace(",", "."));
   const margemNum = Number(margemDesejada.replace(",", "."));
   const valido = !Number.isNaN(custoNum) && custoNum > 0 && !Number.isNaN(margemNum);
-  // Taxa Shopee: 20% do preço + R$ 4 por pedido
-  // base = "custo"  → lucro = custo * m%           → preco = (custo + lucro + 4) / 0,80
-  // base = "preco"  → lucro = preco * m%           → preco = (custo + 4) / (0,80 - m/100)
+  // Taxa Shopee: 20% do preço + R$ 4,50 por pedido (taxa fixa vigente desde 01/10/2026)
+  // base = "custo"  → lucro = custo * m%           → preco = (custo + lucro + 4,50) / 0,80
+  // base = "preco"  → lucro = preco * m%           → preco = (custo + 4,50) / (0,80 - m/100)
+  const TAXA_FIXA = 4.5;
   const denom = base === "preco" ? 0.8 - margemNum / 100 : 0.8;
   const preco = !valido
     ? null
     : base === "custo"
-      ? (custoNum * (1 + margemNum / 100) + 4) / 0.8
+      ? (custoNum * (1 + margemNum / 100) + TAXA_FIXA) / 0.8
       : denom > 0
-        ? (custoNum + 4) / denom
+        ? (custoNum + TAXA_FIXA) / denom
         : null;
   const lucro =
     preco == null
@@ -423,7 +424,7 @@ function CalculadoraAvulsa() {
           <CardTitle className="text-base">Calculadora de preço</CardTitle>
         </div>
         <p className="text-xs text-muted-foreground">
-          Fórmula: preço = (custo + lucro + R$ 4,00) / 0,80 — taxa Shopee 20% + R$ 4 por pedido
+          Fórmula: preço = (custo + lucro + R$ 4,50) / 0,80 — taxa Shopee 20% + R$ 4,50 por pedido (desde 01/10/2026)
         </p>
       </CardHeader>
       <CardContent>

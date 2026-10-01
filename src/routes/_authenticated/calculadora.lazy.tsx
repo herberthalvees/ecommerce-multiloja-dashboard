@@ -32,7 +32,8 @@ function CalculadoraPage() {
   const resultadoRef = useRef<HTMLDivElement>(null);
 
   const comissaoShopeePerc = 20;
-  const taxaFixaShopee = 4;
+  // Taxa fixa Shopee vigente desde 01/10/2026 (antes era R$ 4,00)
+  const taxaFixaShopee = 4.5;
 
   const precoVendaNum = parseNumber(precoVenda);
   const precoCompraNum = parseNumber(precoCompra);
