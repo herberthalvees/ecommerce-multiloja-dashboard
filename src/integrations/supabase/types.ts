@@ -2651,6 +2651,16 @@ export type Database = {
           status: string
         }[]
       }
+      taxa_pedido_efetiva: {
+        Args: {
+          p_comissao: number
+          p_data: string
+          p_receita: number
+          p_taxa_servico: number
+          p_taxa_transacao: number
+        }
+        Returns: number
+      }
     }
     Enums: {
       app_role: "admin" | "user"

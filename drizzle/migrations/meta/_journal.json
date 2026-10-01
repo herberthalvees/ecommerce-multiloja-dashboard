@@ -99,6 +99,13 @@
       "when": 1790825107175,
       "tag": "0013_taxa_fixa_shopee_450_a_partir_2026_10_01",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1790830470181,
+      "tag": "0014_taxa_efetiva_20pct_todos_pedidos",
+      "breakpoints": true
     }
   ]
 }
