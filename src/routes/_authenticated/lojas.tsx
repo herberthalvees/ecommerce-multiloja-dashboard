@@ -1,7 +1,7 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 
-function LojasError({ error, reset }: { error: Error; reset: () => void }) {
+function LojasError({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
 
   return (
