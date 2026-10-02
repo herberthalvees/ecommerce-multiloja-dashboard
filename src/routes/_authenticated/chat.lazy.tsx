@@ -1,5 +1,5 @@
 import { createLazyFileRoute } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -307,26 +307,26 @@ function ChatPage() {
               <CardContent className="p-0">
                 <ScrollArea className="h-[300px] lg:h-[520px]">
                   <div className="flex flex-col">
-                    {conversas.isLoading &&
+                    {carregandoConversas &&
                       Array.from({ length: 5 }).map((_, i) => (
                         <div key={i} className="border-b border-border/50 p-3">
                           <Skeleton className="mb-2 h-4 w-28" />
                           <Skeleton className="h-3 w-40" />
                         </div>
                       ))}
-                    {!conversas.isLoading && lista.length === 0 && (
+                    {!carregandoConversas && lista.length === 0 && (
                       <p className="p-4 text-sm text-muted-foreground">
                         Nenhuma conversa encontrada.
                       </p>
                     )}
                     {lista.map((c) => (
                       <button
-                        key={c.conversation_id}
+                        key={c.chave}
                         type="button"
-                        onClick={() => setSelecionada(c.conversation_id)}
+                        onClick={() => setSelecionada(c.chave)}
                         className={
                           "border-b border-border/50 px-3 py-2.5 text-left transition-colors hover:bg-muted/60 " +
-                          (c.conversation_id === selecionada ? "bg-primary/10" : "")
+                          (c.chave === selecionada ? "bg-primary/10" : "")
                         }
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -358,6 +358,11 @@ function ChatPage() {
                         </p>
                         <p className="mt-0.5 text-[10px] text-muted-foreground/70">
                           {horaCurta(c.ultima_em)}
+                          {mostrarLoja && (
+                            <span className="ml-1.5 rounded border border-primary/40 px-1 py-px text-[10px] font-medium text-primary">
+                              {c.lojaNome}
+                            </span>
+                          )}
                         </p>
                       </button>
                     ))}
@@ -382,6 +387,7 @@ function ChatPage() {
                 <div className="min-w-0">
                   <CardTitle className="truncate text-base">
                     {atual?.to_name ?? "Selecione uma conversa"}
+                    {atual && mostrarLoja ? ` · ${atual.lojaNome}` : ""}
                   </CardTitle>
                   <CardDescription>
                     {atual ? "Histórico recente" : "Escolha um comprador na lista"}
