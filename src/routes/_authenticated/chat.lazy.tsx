@@ -1,5 +1,5 @@
 import { createLazyFileRoute } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,7 +46,7 @@ import {
   listarConversasShopee,
   listarMensagensShopee,
 } from "@/lib/chat.functions";
-import { useLojaAtual } from "@/lib/loja-store";
+import type { Conversa } from "@/lib/chat.server";
 
 export const Route = createLazyFileRoute("/_authenticated/chat")({
   component: ChatPage,
@@ -139,11 +139,11 @@ function ChatPage() {
   const mensagensFn = useServerFn(listarMensagensShopee);
   const enviarFn = useServerFn(enviarMensagemShopee);
 
+  // "selecionada" = chave única `${lojaId}:${conversation_id}` (as duas lojas ficam juntas).
   const [selecionada, setSelecionada] = useState<string | null>(null);
   const [texto, setTexto] = useState("");
   const [soPendentes, setSoPendentes] = useState(false);
   const fimRef = useRef<HTMLDivElement | null>(null);
-  const { lojaId, setLojaId } = useLojaAtual();
 
   const lojas = useQuery<Loja[]>({
     queryKey: ["lojas-ativas"],
@@ -158,44 +158,50 @@ function ChatPage() {
     },
   });
 
-  // Sem loja escolhida (ou loja escolhida foi desativada): cai pra primeira ativa.
-  useEffect(() => {
-    if (!lojas.data || lojas.data.length === 0) return;
-    if (lojaId != null && lojas.data.some((l) => l.id === lojaId)) return;
-    setLojaId(lojas.data[0]!.id);
-  }, [lojas.data, lojaId, setLojaId]);
-
-  const trocarLoja = (id: number) => {
-    setLojaId(id);
-    setSelecionada(null);
-  };
-
-  const conversas = useQuery({
-    queryKey: ["chat-conversas", lojaId],
-    enabled: lojaId != null,
-    queryFn: () => conversasFn({ data: { lojaId: lojaId! } }),
-    refetchInterval: 60_000,
+  const listaLojas = lojas.data ?? [];
+  const conversasPorLoja = useQueries({
+    queries: listaLojas.map((l) => ({
+      queryKey: ["chat-conversas", l.id],
+      queryFn: () => conversasFn({ data: { lojaId: l.id } }),
+      refetchInterval: 60_000,
+    })),
   });
+  const carregandoConversas = lojas.isLoading || conversasPorLoja.some((q) => q.isLoading);
 
-  const todas = conversas.data && "conversas" in conversas.data ? conversas.data.conversas : [];
+  const todas = useMemo(() => {
+    const out: Array<Conversa & { chave: string; lojaId: number; lojaNome: string }> = [];
+    conversasPorLoja.forEach((q, i) => {
+      const loja = listaLojas[i];
+      if (!loja || !q.data || !("conversas" in q.data)) return;
+      for (const c of q.data.conversas) {
+        out.push({ ...c, chave: `${loja.id}:${c.conversation_id}`, lojaId: loja.id, lojaNome: loja.nome });
+      }
+    });
+    return out.sort((a, b) => (b.ultima_em ?? "").localeCompare(a.ultima_em ?? ""));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversasPorLoja.map((q) => q.dataUpdatedAt).join(","), listaLojas]);
   const pendentes = todas.filter((c) => c.pendente).length;
   const lista = useMemo(() => {
     const base = soPendentes ? todas.filter((c) => c.pendente) : todas;
-    // Conversas sem resposta primeiro, mantendo a ordem por recência.
     return [...base].sort((a, b) => Number(b.pendente) - Number(a.pendente));
   }, [todas, soPendentes]);
-  const erroConversas = conversas.data && !conversas.data.ok ? (conversas.data as any).error : null;
-  const atual = useMemo(
-    () => todas.find((c) => c.conversation_id === selecionada) ?? null,
-    [todas, selecionada],
-  );
+  const erroConversas =
+    conversasPorLoja
+      .map((q, i) =>
+        q.data && !q.data.ok ? `${listaLojas[i]?.nome ?? "Loja"}: ${(q.data as any).error}` : null,
+      )
+      .filter(Boolean)
+      .join(" · ") || null;
+  const atual = useMemo(() => todas.find((c) => c.chave === selecionada) ?? null, [todas, selecionada]);
+  const lojaId = atual?.lojaId ?? null;
+  const mostrarLoja = listaLojas.length > 1;
 
   const mensagens = useQuery({
-    queryKey: ["chat-mensagens", selecionada, atual?.to_id ?? null, lojaId],
-    enabled: !!selecionada && lojaId != null,
+    queryKey: ["chat-mensagens", selecionada, atual?.to_id ?? null],
+    enabled: !!atual,
     queryFn: () =>
       mensagensFn({
-        data: { conversationId: selecionada!, buyerId: atual?.to_id, lojaId: lojaId! },
+        data: { conversationId: atual!.conversation_id, buyerId: atual!.to_id, lojaId: atual!.lojaId },
       }),
     refetchInterval: 30_000,
   });
@@ -228,7 +234,7 @@ function ChatPage() {
           texto,
           conversationId: atual.conversation_id,
           comprador: atual.to_name,
-          lojaId: lojaId ?? undefined,
+          lojaId: atual.lojaId,
         },
       });
       if (!r.ok) throw new Error((r as any).error ?? "falha ao enviar");
@@ -251,32 +257,15 @@ function ChatPage() {
         <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Chat Shopee</h1>
           <p className="text-sm text-muted-foreground">
-            Responda compradores usando textos prontos.
+            Conversas de todas as lojas juntas. Responda usando textos prontos.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {lojas.data && lojas.data.length > 1 && (
-            <Select
-              value={lojaId != null ? String(lojaId) : undefined}
-              onValueChange={(v) => trocarLoja(Number(v))}
-            >
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Loja" />
-              </SelectTrigger>
-              <SelectContent>
-                {lojas.data.map((l) => (
-                  <SelectItem key={l.id} value={String(l.id)}>
-                    {l.nome}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
           <Button
             variant="outline"
             size="sm"
             onClick={() => {
-              qc.invalidateQueries({ queryKey: ["chat-conversas", lojaId] });
+              qc.invalidateQueries({ queryKey: ["chat-conversas"] });
               if (selecionada) qc.invalidateQueries({ queryKey: ["chat-mensagens", selecionada] });
             }}
           >
@@ -318,26 +307,26 @@ function ChatPage() {
               <CardContent className="p-0">
                 <ScrollArea className="h-[300px] lg:h-[520px]">
                   <div className="flex flex-col">
-                    {conversas.isLoading &&
+                    {carregandoConversas &&
                       Array.from({ length: 5 }).map((_, i) => (
                         <div key={i} className="border-b border-border/50 p-3">
                           <Skeleton className="mb-2 h-4 w-28" />
                           <Skeleton className="h-3 w-40" />
                         </div>
                       ))}
-                    {!conversas.isLoading && lista.length === 0 && (
+                    {!carregandoConversas && lista.length === 0 && (
                       <p className="p-4 text-sm text-muted-foreground">
                         Nenhuma conversa encontrada.
                       </p>
                     )}
                     {lista.map((c) => (
                       <button
-                        key={c.conversation_id}
+                        key={c.chave}
                         type="button"
-                        onClick={() => setSelecionada(c.conversation_id)}
+                        onClick={() => setSelecionada(c.chave)}
                         className={
                           "border-b border-border/50 px-3 py-2.5 text-left transition-colors hover:bg-muted/60 " +
-                          (c.conversation_id === selecionada ? "bg-primary/10" : "")
+                          (c.chave === selecionada ? "bg-primary/10" : "")
                         }
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -369,6 +358,11 @@ function ChatPage() {
                         </p>
                         <p className="mt-0.5 text-[10px] text-muted-foreground/70">
                           {horaCurta(c.ultima_em)}
+                          {mostrarLoja && (
+                            <span className="ml-1.5 rounded border border-primary/40 px-1 py-px text-[10px] font-medium text-primary">
+                              {c.lojaNome}
+                            </span>
+                          )}
                         </p>
                       </button>
                     ))}
@@ -393,6 +387,7 @@ function ChatPage() {
                 <div className="min-w-0">
                   <CardTitle className="truncate text-base">
                     {atual?.to_name ?? "Selecione uma conversa"}
+                    {atual && mostrarLoja ? ` · ${atual.lojaNome}` : ""}
                   </CardTitle>
                   <CardDescription>
                     {atual ? "Histórico recente" : "Escolha um comprador na lista"}
