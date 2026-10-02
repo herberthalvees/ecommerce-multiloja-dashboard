@@ -198,6 +198,7 @@ export async function notificarNovoChat(msg: {
   referencia: string;
   comprador?: string | null;
   texto?: string | null;
+  loja?: string | null;
 }) {
   const textos = await lerTextos();
   if (!textos.push_chat_ativo) return { ok: false, error: "notificações de chat desativadas" };
@@ -206,10 +207,11 @@ export async function notificarNovoChat(msg: {
     comprador: msg.comprador?.trim() || "Comprador",
     mensagem: bruto ? (bruto.length > 120 ? `${bruto.slice(0, 117)}...` : bruto) : "Nova mensagem no chat",
   };
-  const titulo = aplicarVars(
+  let titulo = aplicarVars(
     textos.push_chat_titulo || "💬 {comprador} enviou uma mensagem",
     vars,
   );
+  if (msg.loja) titulo = `[${msg.loja}] ${titulo}`;
   const reservado = await reservarEnvio("chat", msg.referencia, titulo);
   if (!reservado) return { ok: false, error: "já notificado" };
 

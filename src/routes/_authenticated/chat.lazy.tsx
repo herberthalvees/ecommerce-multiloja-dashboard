@@ -46,7 +46,7 @@ import {
   listarConversasShopee,
   listarMensagensShopee,
 } from "@/lib/chat.functions";
-import { useLojaAtual } from "@/lib/loja-store";
+import type { Conversa } from "@/lib/chat.server";
 
 export const Route = createLazyFileRoute("/_authenticated/chat")({
   component: ChatPage,

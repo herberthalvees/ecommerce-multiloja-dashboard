@@ -12,7 +12,7 @@ function responder(corpo: unknown, status = 200) {
 // Só notifica mensagens recentes, para não disparar um monte de push na 1ª execução.
 const JANELA_MS = 30 * 60_000;
 
-async function sincronizarLoja(lojaId: number) {
+async function sincronizarLoja(lojaId: number, lojaNome?: string) {
   const { listarConversas, listarMensagens } = await import("@/lib/chat.server");
   const { notificarNovoChat } = await import("@/lib/push.server");
 
@@ -41,6 +41,7 @@ async function sincronizarLoja(lojaId: number) {
       referencia: `${c.conversation_id}-${em}`,
       comprador: c.to_name,
       texto,
+      loja: lojaNome,
     });
     if (res.ok) notificadas++;
   }
@@ -60,7 +61,7 @@ async function handler({ request }: { request: Request }) {
 
     const resultados = [];
     for (const loja of lojas) {
-      resultados.push(await sincronizarLoja(loja.id));
+      resultados.push(await sincronizarLoja(loja.id, loja.nome));
     }
 
     return responder({ ok: resultados.every((r) => r.ok), lojas: resultados });
