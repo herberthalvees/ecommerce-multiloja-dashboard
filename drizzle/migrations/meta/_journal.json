@@ -113,6 +113,13 @@
       "when": 1790855778487,
       "tag": "0015_reverter_taxa_20pct_visoes",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1790980668492,
+      "tag": "0016_carteira_resumo_rapido",
+      "breakpoints": true
     }
   ]
 }
