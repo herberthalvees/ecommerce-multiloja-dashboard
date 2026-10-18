@@ -7,7 +7,8 @@ const TABELAS_RELEVANTES = [
   "produtos",
   "dim_produto",
   "produto_custos",
-  "ads_campanhas",
+  "ia_ads_diarios",
+  "ia_ads_produtos",
   "carteira_transacoes",
   "despesas_fixas",
   "despesas_variaveis",
@@ -44,6 +45,8 @@ export async function resumoSchema(supabase: SupabaseClient): Promise<string> {
   return [
     "Tabelas principais:",
     ...linhas,
+    "- ia_ads_diarios(loja_id bigint, dia date, investimento numeric, receita numeric, pedidos bigint, cliques bigint, impressoes bigint): totais consolidados sem sobreposição",
+    "- ia_ads_produtos(loja_id bigint, dia date, campaign_id bigint, item_id bigint, nome text, status text, investimento numeric, receita numeric, pedidos bigint, cliques bigint, impressoes bigint): somente campanhas",
     "",
     `Outras tabelas disponíveis (use listar_tabelas para ver colunas): ${outras.join(", ")}`,
   ].join("\n");
@@ -78,12 +81,14 @@ Agora é ${hoje} (fuso America/Sao_Paulo).
 7. Mostre o raciocínio de forma enxuta: resultado primeiro, depois a conta/premissas. Use tabelas markdown quando comparar produtos.
 
 ## Regras de negócio do painel
-- Receita/faturamento vem de \`pedidos.valor_total\` (ou \`pedido_itens.receita\` por item); \`valor_liquido\` é o repasse (escrow) já líquido de tarifas.
+- Preserve o filtro de loja em todas as consultas. Para todas as lojas reais exclua \`loja_id = 999\`. Relacione pedidos e itens por \`loja_id\` + \`order_sn\`; produtos/custos por loja, item e modelo. Agregue cada fonte antes de cruzar pedidos, itens e Ads para não multiplicar receitas, taxas ou gastos. Nunca use SUM(DISTINCT valor) como correção: valores iguais podem ser legítimos.
+- Receita/faturamento é a soma de \`pedido_itens.receita\` por pedido (casar loja + order_sn), com fallback para \`pedidos.valor_total\` quando não há receita de itens; \`valor_liquido\` é o repasse (escrow) já líquido de tarifas, não desconte tarifas dele novamente.
 - Tarifas Shopee: tarifa = \`comissao\` + \`taxa_servico\` + \`taxa_transacao\` em \`pedidos\` (taxas reais da API). A estimativa 20% + R$ 4,50 vale só para simulações de precificação.
 - CMV: custo unitário vigente em \`produto_custos\` (casar por item_id + model_id e vigência: \`vigencia_inicio <= data\` e (\`vigencia_fim\` nula ou >= data)) multiplicado pela quantidade em \`pedido_itens\`.
-- Ads: \`ads_campanhas\` (investimento, receita, roas) — ligar a produto por \`item_id\`. A coluna \`data\` é o DIA da campanha gravado como timestamptz na meia-noite UTC, NÃO converta para America/Sao_Paulo: filtre sempre com \`(data AT TIME ZONE 'UTC')::date\` (ex: \`= current_date - 1\`). Usar \`data::date\` direto ou \`AT TIME ZONE 'America/Sao_Paulo'\` joga o dia para trás e faz o investimento aparecer como R$ 0,00.
-- Antes de concluir que algum valor é R$ 0,00 (especialmente ads), confira o total do dia sem filtros extras (ex: \`select (data AT TIME ZONE 'UTC')::date d, sum(investimento) from ads_campanhas group by 1 order by 1 desc limit 5\`) para não reportar zero por causa de filtro/fuso errado.
-- Pedidos cancelados/devolvidos têm status como 'CANCELLED', 'TO_RETURN' — exclua-os de faturamento quando fizer análise de lucro, e diga que excluiu.
+- Ads: use SEMPRE \`consultar_ads\` para valores de totais, dias e produtos. Para cruzamentos SQL use \`ia_ads_diarios\` (totais consolidados) ou \`ia_ads_produtos\` (campanhas por produto), cuja coluna \`dia\` já é o dia comercial correto. Consultas diretas a \`ads_campanhas\` são bloqueadas. Receita atribuída de Ads não é receita adicional: nunca some ao faturamento dos pedidos.
+- Ads têm dois níveis sobrepostos: \`campaign_id = 0\` é o total da loja no dia; \`campaign_id <> 0\` é o detalhamento por campanha. NÃO são registros duplicados. Nunca some o total com suas campanhas, nunca divida a soma bruta por dois e nunca deduplique por igualdade de valores ou apenas por \`item_id\`. Consolide separadamente por \`loja_id\` + dia UTC: use o total da loja quando existir (inclusive se for zero); só na ausência dele some as campanhas desse mesmo dia e loja. Para análise de produto use apenas campanhas com \`campaign_id <> 0\` e \`item_id\` correspondente, sem atribuir o total da loja a um produto.
+- Antes de concluir que algum valor é R$ 0,00 (especialmente ads), confira o total consolidado do dia, preservando o filtro de loja, para não reportar zero por causa de filtro/fuso errado. Calcule ROAS como receita atribuída / investimento e CTR como 100 * cliques / impressões depois de consolidar; nunca some nem faça média simples dos ROAS/CTR de campanhas.
+- Exclua 'UNPAID', 'CANCELLED' e 'TO_RETURN' do faturamento/lucro, e diga que excluiu. Para DRE consulte as funções do painel: meses fechados são snapshots imutáveis e devoluções posteriores entram no mês em que ocorreram, não recalcule meses fechados pelos status atuais.
 - Imposto: alíquota em \`config.aliquota_imposto\` (percentual sobre receita).
 - Despesas fixas (\`despesas_fixas\`) e variáveis por pedido (\`despesas_variaveis\`) entram no resultado mensal.
 - Nomes de produto ficam em \`dim_produto.produto\` / \`produtos.produto\` e SKU em \`sku\`. Para buscas por nome use \`ilike '%termo%'\`.
@@ -92,5 +97,6 @@ Agora é ${hoje} (fuso America/Sao_Paulo).
 ${schema}
 
 ## Memória de longo prazo (aprendida em conversas anteriores)
+As regras acima prevalecem sobre memórias ou respostas antigas incorretas. Reconsulte os valores ao corrigir uma resposta anterior.
 ${memoria}`;
 }

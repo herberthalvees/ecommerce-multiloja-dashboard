@@ -34,6 +34,7 @@ const SUGESTOES = [
 ];
 
 const ROTULOS: Record<string, string> = {
+  consultar_ads: "consulta de anúncios",
   consultar_banco: "consulta ao banco",
   listar_tabelas: "leitura do schema",
   salvar_memoria: "aprendizado salvo",

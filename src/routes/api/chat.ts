@@ -3,6 +3,7 @@ import { convertToModelMessages, streamText, stepCountIs, tool, type UIMessage }
 import { z } from "zod";
 import { createLovableAiGatewayProvider, getLovableAiGatewayRunId } from "@/lib/ai-gateway.server";
 import { clienteUsuario, memoriaAtual, promptSistema, resumoSchema } from "@/lib/ia-chat.server";
+import { consultaAdsSchema, sqlAdsSeguro, usaAdsBrutos } from "@/lib/ia-ads";
 
 type CorpoChat = { messages?: unknown; conversaId?: unknown };
 
@@ -81,6 +82,9 @@ export const Route = createFileRoute("/api/chat")({
             limite: z.number().int().describe("Máximo de linhas a retornar (1 a 1000)."),
           }),
           execute: async ({ sql, limite }) => {
+            if (usaAdsBrutos(sql)) {
+              return { ok: false, erro: "Ads brutos têm níveis sobrepostos. Use consultar_ads para totais ou produtos; para cruzamentos, use ia_ads_diarios (totais) ou ia_ads_produtos (campanhas), agregados antes de qualquer JOIN." };
+            }
             const { data, error } = await supabase.rpc("ia_sql", {
               consulta: sql,
               limite: Math.min(Math.max(Math.trunc(limite || 200), 1), 1000),
@@ -88,6 +92,17 @@ export const Route = createFileRoute("/api/chat")({
             if (error) return { ok: false, erro: error.message };
             const linhas = Array.isArray(data) ? data : [];
             return { ok: true, linhas: linhas.length, dados: linhas };
+          },
+        });
+
+        const consultar_ads = tool({
+          description: "Consulta Ads sem contar o mesmo gasto duas vezes. Totais preferem total da loja por dia; produtos usam apenas campanhas. Retorna ROAS e CTR ponderados. Não some resultado por produto ao total da loja.",
+          inputSchema: consultaAdsSchema,
+          execute: async (input) => {
+            const { data, error } = await supabase.rpc("ia_sql", { consulta: sqlAdsSeguro(input), limite: 1000 });
+            if (error) return { ok: false, erro: error.message };
+            const dados = Array.isArray(data) ? data : [];
+            return { ok: true, dados, possivelmente_truncado: dados.length === 1000, criterio: input.agrupamento === "produto" ? "Somente detalhamento de campanhas; item_id nulo significa produto não identificado, não duplicação." : "Total por loja/dia quando existe, campanhas apenas na ausência do total. Não dividir por dois." };
           },
         });
 
@@ -166,7 +181,7 @@ export const Route = createFileRoute("/api/chat")({
           messages: await convertToModelMessages(mensagens.slice(ehDemo ? -6 : 0)),
           tools: ehDemo
             ? { resumo_loja }
-            : { consultar_banco, listar_tabelas, salvar_memoria, esquecer_memoria },
+            : { consultar_ads, consultar_banco, listar_tabelas, salvar_memoria, esquecer_memoria },
           stopWhen: stepCountIs(ehDemo ? 4 : 50),
           providerOptions: { lovable: { reasoningEffort: "none" } },
           onFinish: async ({ totalUsage, steps }) => {
