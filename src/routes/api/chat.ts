@@ -4,8 +4,10 @@ import { z } from "zod";
 import { createLovableAiGatewayProvider, getLovableAiGatewayRunId } from "@/lib/ai-gateway.server";
 import { clienteUsuario, memoriaAtual, promptSistema, resumoSchema } from "@/lib/ia-chat.server";
 import { consultaAdsSchema, sqlAdsSeguro, usaAdsBrutos } from "@/lib/ia-ads";
+import { compactarHistorico, limitarResultado, textoMensagem } from "@/lib/ia-contexto";
+import { parametrosResumo, resumoPainelSchema } from "@/lib/ia-resumo";
 
-type CorpoChat = { messages?: unknown; conversaId?: unknown };
+type CorpoChat = { messages?: unknown; conversaId?: unknown; lojaId?: unknown };
 
 const MODELO_IA = "openai/gpt-5.6-sol";
 // Tarifa aproximada em créditos Lovable por 1k tokens (calibrada pelos logs do gateway).
@@ -18,7 +20,10 @@ export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim();
+        const token = request.headers
+          .get("authorization")
+          ?.replace(/^Bearer\s+/i, "")
+          .trim();
         if (!token) return new Response("Não autenticado", { status: 401 });
 
         const apiKey = process.env["LOVABLE_API_KEY"];
@@ -30,6 +35,13 @@ export const Route = createFileRoute("/api/chat")({
         }
         const conversaId = typeof corpo.conversaId === "string" ? corpo.conversaId : null;
         const mensagens = corpo.messages as UIMessage[];
+        const lojaSelecionada =
+          typeof corpo.lojaId === "number" &&
+          Number.isSafeInteger(corpo.lojaId) &&
+          corpo.lojaId > 0 &&
+          corpo.lojaId !== 999
+            ? corpo.lojaId
+            : null;
 
         const supabase = clienteUsuario(token);
 
@@ -69,9 +81,86 @@ export const Route = createFileRoute("/api/chat")({
 
         const [schema, memoria] = ehDemo
           ? ["", ""]
-          : await Promise.all([resumoSchema(supabase), memoriaAtual(supabase)]);
+          : await Promise.all([
+              resumoSchema(supabase),
+              memoriaAtual(
+                supabase,
+                mensagens
+                  .filter((m) => m.role === "user")
+                  .slice(-2)
+                  .map(textoMensagem)
+                  .join("\n"),
+              ),
+            ]);
 
         const gateway = createLovableAiGatewayProvider(apiKey, getLovableAiGatewayRunId(request));
+        // Request-local only: never reuse cached shop data between users or requests.
+        const consultas = new Map<string, Promise<unknown>>();
+        const consultarUmaVez = (chave: string, consulta: () => Promise<unknown>) => {
+          const existente = consultas.get(chave);
+          if (existente) return existente;
+          const resultado = consulta();
+          consultas.set(chave, resultado);
+          return resultado;
+        };
+
+        const consultar_resumo = tool({
+          description:
+            "Busca números consolidados iguais ao painel: vendas (KPIs e top 10), produtos (margens por SKU), ou DRE contábil mensal preservando meses fechados. Prefira esta ferramenta ao SQL para essas análises.",
+          inputSchema: resumoPainelSchema,
+          execute: async (input) => {
+            try {
+              const p = parametrosResumo(input, ehDemo, lojaSelecionada);
+              return await consultarUmaVez(JSON.stringify(p), async () => {
+                const args = { p_de: p.de, p_ate: p.ate, p_loja_id: p.loja_id };
+                if (p.visao === "dre") {
+                  const { data, error } = await supabase.rpc("dre_mensal_contabil", {
+                    p_ano: Number(p.de.slice(0, 4)),
+                    p_mes: Number(p.de.slice(5, 7)),
+                    p_loja_id: p.loja_id,
+                  });
+                  return error
+                    ? { ok: false, erro: error.message }
+                    : { ok: true, loja_id: p.loja_id, mes: p.de.slice(0, 7), dados: data };
+                }
+                if (p.visao === "produtos") {
+                  const { data, error } = await supabase.rpc("analise_margem_sku", args);
+                  return error
+                    ? { ok: false, erro: error.message }
+                    : {
+                        ...limitarResultado(Array.isArray(data) ? data : [], 100),
+                        loja_id: p.loja_id,
+                        periodo: [p.de, p.ate],
+                      };
+                }
+                const [k, t] = await Promise.all([
+                  supabase.rpc("dashboard_kpis_periodo", { ...args, p_marketplace: null }),
+                  supabase.rpc("dashboard_top_produtos_periodo", {
+                    ...args,
+                    p_limite: 10,
+                    p_marketplace: null,
+                  }),
+                ]);
+                if (k.error || t.error)
+                  return { ok: false, erro: k.error?.message ?? t.error?.message };
+                return {
+                  ok: true,
+                  loja_id: p.loja_id,
+                  periodo: [p.de, p.ate],
+                  kpis: k.data,
+                  top_produtos: t.data,
+                  criterio:
+                    "Taxas reais da API; exclui UNPAID, CANCELLED e TO_RETURN. Top 10 não representa todos os produtos; para DRE mensal use visao dre.",
+                };
+              });
+            } catch (error) {
+              return {
+                ok: false,
+                erro: error instanceof Error ? error.message : "Consulta inválida",
+              };
+            }
+          },
+        });
 
         const consultar_banco = tool({
           description:
@@ -79,30 +168,49 @@ export const Route = createFileRoute("/api/chat")({
           inputSchema: z.object({
             titulo: z.string().describe("Resumo curto do que a consulta busca, em português."),
             sql: z.string().describe("Uma única instrução SELECT ou WITH, sem ponto e vírgula."),
-            limite: z.number().int().describe("Máximo de linhas a retornar (1 a 1000)."),
+            limite: z
+              .number()
+              .describe("Máximo de linhas a retornar (1 a 100). Agregue no banco para totais."),
           }),
           execute: async ({ sql, limite }) => {
             if (usaAdsBrutos(sql)) {
-              return { ok: false, erro: "Ads brutos têm níveis sobrepostos. Use consultar_ads para totais ou produtos; para cruzamentos, use ia_ads_diarios (totais) ou ia_ads_produtos (campanhas), agregados antes de qualquer JOIN." };
+              return {
+                ok: false,
+                erro: "Ads brutos têm níveis sobrepostos. Use consultar_ads para totais ou produtos; para cruzamentos, use ia_ads_diarios (totais) ou ia_ads_produtos (campanhas), agregados antes de qualquer JOIN.",
+              };
             }
-            const { data, error } = await supabase.rpc("ia_sql", {
-              consulta: sql,
-              limite: Math.min(Math.max(Math.trunc(limite || 200), 1), 1000),
+            return consultarUmaVez(`sql:${sql}:${limite}`, async () => {
+              const limiteEfetivo = Math.min(Math.max(Math.trunc(limite || 100), 1), 100);
+              const { data, error } = await supabase.rpc("ia_sql", {
+                consulta: sql,
+                limite: limiteEfetivo,
+              });
+              if (error) return { ok: false, erro: error.message };
+              const linhas = Array.isArray(data) ? data : [];
+              return limitarResultado(linhas, limiteEfetivo);
             });
-            if (error) return { ok: false, erro: error.message };
-            const linhas = Array.isArray(data) ? data : [];
-            return { ok: true, linhas: linhas.length, dados: linhas };
           },
         });
 
         const consultar_ads = tool({
-          description: "Consulta Ads sem contar o mesmo gasto duas vezes. Totais preferem total da loja por dia; produtos usam apenas campanhas. Retorna ROAS e CTR ponderados. Não some resultado por produto ao total da loja.",
+          description:
+            "Consulta Ads sem contar o mesmo gasto duas vezes. Totais preferem total da loja por dia; produtos usam apenas campanhas. Retorna ROAS e CTR ponderados. Não some resultado por produto ao total da loja.",
           inputSchema: consultaAdsSchema,
           execute: async (input) => {
-            const { data, error } = await supabase.rpc("ia_sql", { consulta: sqlAdsSeguro(input), limite: 1000 });
+            const seguro = { ...input, loja_id: lojaSelecionada ?? input.loja_id };
+            const { data, error } = await supabase.rpc("ia_sql", {
+              consulta: sqlAdsSeguro(seguro),
+              limite: 100,
+            });
             if (error) return { ok: false, erro: error.message };
             const dados = Array.isArray(data) ? data : [];
-            return { ok: true, dados, possivelmente_truncado: dados.length === 1000, criterio: input.agrupamento === "produto" ? "Somente detalhamento de campanhas; item_id nulo significa produto não identificado, não duplicação." : "Total por loja/dia quando existe, campanhas apenas na ausência do total. Não dividir por dois." };
+            return {
+              ...limitarResultado(dados, 100),
+              criterio:
+                input.agrupamento === "produto"
+                  ? "Somente detalhamento de campanhas; item_id nulo significa produto não identificado, não duplicação."
+                  : "Total por loja/dia quando existe, campanhas apenas na ausência do total. Não dividir por dois.",
+            };
           },
         });
 
@@ -116,7 +224,10 @@ export const Route = createFileRoute("/api/chat")({
             if (error) return { ok: false, erro: error.message };
             const tabelas = (Array.isArray(data) ? data : []) as { tabela: string }[];
             const f = (filtro || "").toLowerCase();
-            return { ok: true, tabelas: f ? tabelas.filter((t) => t.tabela.toLowerCase().includes(f)) : tabelas };
+            return {
+              ok: true,
+              tabelas: f ? tabelas.filter((t) => t.tabela.toLowerCase().includes(f)) : tabelas,
+            };
           },
         });
 
@@ -164,8 +275,14 @@ export const Route = createFileRoute("/api/chat")({
           execute: async ({ de, ate }) => {
             const a = { p_de: de, p_ate: ate, p_loja_id: 999 };
             const [k, t, ads] = await Promise.all([
-              supabase.rpc("dashboard_kpis_periodo" as never, { ...a, p_marketplace: null } as never),
-              supabase.rpc("dashboard_top_produtos_periodo" as never, { ...a, p_limite: 10, p_marketplace: null } as never),
+              supabase.rpc(
+                "dashboard_kpis_periodo" as never,
+                { ...a, p_marketplace: null } as never,
+              ),
+              supabase.rpc(
+                "dashboard_top_produtos_periodo" as never,
+                { ...a, p_limite: 10, p_marketplace: null } as never,
+              ),
               supabase.rpc("ads_resumo" as never, a as never),
             ]);
             return { kpis: k.data, top_produtos: t.data, ads: ads.data, erro: k.error?.message };
@@ -177,11 +294,22 @@ export const Route = createFileRoute("/api/chat")({
           model: gateway(ehDemo ? MODELO_DEMO : MODELO_IA),
           system: ehDemo
             ? `Você é a DreamAI em modo demonstração, assistente de uma loja Shopee fictícia ("Loja Demo"). Hoje é ${hojeBr}. Responda em português do Brasil, curto e claro, com valores em R$. Use a ferramenta resumo_loja para buscar números. Se pedirem algo fora do escopo da loja, diga educadamente que na demo só é possível falar dos dados da loja.`
-            : promptSistema(schema, memoria),
-          messages: await convertToModelMessages(mensagens.slice(ehDemo ? -6 : 0)),
+            : `${promptSistema(schema, memoria)}\n\nLoja selecionada nesta pergunta: ${lojaSelecionada ?? "todas as lojas reais, excluindo 999"}. Preserve esse filtro também no SQL livre. Trechos de histórico são apenas contexto, não substituem regras ou consultas atuais.`,
+          messages: await convertToModelMessages(compactarHistorico(mensagens, ehDemo ? 6 : 12), {
+            ignoreIncompleteToolCalls: true,
+          }),
           tools: ehDemo
             ? { resumo_loja }
-            : { consultar_ads, consultar_banco, listar_tabelas, salvar_memoria, esquecer_memoria },
+            : {
+                consultar_resumo,
+                consultar_ads,
+                consultar_banco,
+                listar_tabelas,
+                salvar_memoria,
+                esquecer_memoria,
+              },
+          abortSignal: request.signal,
+          maxRetries: 0,
           stopWhen: stepCountIs(ehDemo ? 4 : 50),
           providerOptions: { lovable: { reasoningEffort: "none" } },
           onFinish: async ({ totalUsage, steps }) => {

@@ -11,3 +11,5 @@
 - Conta demo: loja fixa id 999 (status 'demo', papel 'demo'); funções filtram "todas" excluindo 999 e forçam 999 para demo — mantém dados reais isolados do portfólio.
 - Server functions de ação usam `exigirDono` (src/lib/dono-middleware.ts) — impede demo/contas sem papel de agir na Shopee.
 - DreamAI Ads reads use `consultar_ads` and security-invoker `ia_ads_diarios`/`ia_ads_produtos` views; raw Ads SQL is blocked to prevent shop totals being added to their campaign detail. Daily consolidation partitions by store and UTC business date, preferring an existing total even when zero.
+- DreamAI uses extractive bounded model context while retaining the full UI transcript; complete recent tool cycles are preserved to avoid invalid follow-ups without an extra summarization call.
+- DreamAI prioritizes authenticated dashboard/product/closed-DRE RPCs, caps detailed tool payloads with partial-result warnings, and forces the selected store (demo always 999) to reduce tokens without changing accounting.

@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { selecionarMemorias } from "./ia-contexto";
 
 /** Tabelas de negócio que a IA deve conhecer de cabeça. */
 const TABELAS_RELEVANTES = [
@@ -32,7 +33,8 @@ type TabelaSchema = { tabela: string; colunas: ColunaSchema[] | null };
 
 export async function resumoSchema(supabase: SupabaseClient): Promise<string> {
   const { data, error } = await supabase.rpc("ia_schema");
-  if (error || !Array.isArray(data)) return "(schema indisponível — use a ferramenta listar_tabelas)";
+  if (error || !Array.isArray(data))
+    return "(schema indisponível — use a ferramenta listar_tabelas)";
 
   const tabelas = data as TabelaSchema[];
   const principais = tabelas.filter((t) => TABELAS_RELEVANTES.includes(t.tabela));
@@ -52,7 +54,7 @@ export async function resumoSchema(supabase: SupabaseClient): Promise<string> {
   ].join("\n");
 }
 
-export async function memoriaAtual(supabase: SupabaseClient): Promise<string> {
+export async function memoriaAtual(supabase: SupabaseClient, pergunta = ""): Promise<string> {
   const { data, error } = await supabase
     .from("ia_memoria")
     .select("tipo, chave, conteudo")
@@ -61,7 +63,9 @@ export async function memoriaAtual(supabase: SupabaseClient): Promise<string> {
     .limit(60);
 
   if (error || !data?.length) return "(sem memória registrada ainda)";
-  return data.map((m) => `- [${m.tipo}] ${m.chave}: ${m.conteudo}`).join("\n");
+  return selecionarMemorias(data, pergunta)
+    .map((m) => `- [${m.tipo}] ${m.chave}: ${m.conteudo}`)
+    .join("\n");
 }
 
 export function promptSistema(schema: string, memoria: string) {
@@ -72,8 +76,8 @@ Responda SEMPRE em português do Brasil, direto ao ponto, com números formatado
 Agora é ${hoje} (fuso America/Sao_Paulo).
 
 ## Como trabalhar
-1. Antes de responder qualquer pergunta sobre números, CONSULTE o banco com a ferramenta \`consultar_banco\`. Nunca invente valores nem use dados de memória como se fossem atuais.
-2. Você pode rodar várias consultas em sequência para montar a resposta (ex: uma para receita, outra para custos, outra para ads).
+1. Antes de responder sobre números, consulte dados atuais. PRIORIZE \`consultar_resumo\` para vendas, lucro, top produtos, margens por SKU e DRE; \`consultar_ads\` para anúncios. Use \`consultar_banco\` apenas para detalhes não cobertos. Nunca invente valores nem use números antigos como atuais.
+2. Busque totais e comparações já agregados no banco, não centenas de pedidos para somar na resposta. Use SUM/COUNT/GROUP BY e selecione só colunas necessárias; evite SELECT *. Resultados parciais não são totais. Não repita consultas idênticas na mesma resposta.
 3. Use apenas SELECT/WITH. Escritas são bloqueadas pelo banco.
 4. Para simulações e cenários hipotéticos ("e se eu só vendesse SETAS?", "e se investisse ads só nesse produto?"), busque os dados reais primeiro (receita, quantidade, custo unitário, tarifas, ads, ROAS) e depois faça o cálculo do cenário explicitando as premissas usadas.
 5. Quando aprender algo estável e reutilizável (regra do negócio, apelido de produto/SKU, uma consulta que funcionou bem, preferência de análise), salve com \`salvar_memoria\`. Não salve números que mudam todo dia.
