@@ -1736,6 +1736,76 @@ export type Database = {
       }
     }
     Views: {
+      ia_ads_diarios: {
+        Row: {
+          cliques: number | null
+          dia: string | null
+          impressoes: number | null
+          investimento: number | null
+          loja_id: number | null
+          pedidos: number | null
+          receita: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ads_campanhas_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ia_ads_produtos: {
+        Row: {
+          campaign_id: number | null
+          cliques: number | null
+          dia: string | null
+          impressoes: number | null
+          investimento: number | null
+          item_id: number | null
+          loja_id: number | null
+          nome: string | null
+          pedidos: number | null
+          receita: number | null
+          status: string | null
+        }
+        Insert: {
+          campaign_id?: number | null
+          cliques?: number | null
+          dia?: never
+          impressoes?: number | null
+          investimento?: number | null
+          item_id?: number | null
+          loja_id?: number | null
+          nome?: string | null
+          pedidos?: number | null
+          receita?: number | null
+          status?: string | null
+        }
+        Update: {
+          campaign_id?: number | null
+          cliques?: number | null
+          dia?: never
+          impressoes?: number | null
+          investimento?: number | null
+          item_id?: number | null
+          loja_id?: number | null
+          nome?: string | null
+          pedidos?: number | null
+          receita?: number | null
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ads_campanhas_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pedido_itens_custeado: {
         Row: {
           created_at: string | null

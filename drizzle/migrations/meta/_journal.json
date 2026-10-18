@@ -120,6 +120,13 @@
       "when": 1790980668492,
       "tag": "0016_carteira_resumo_rapido",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792339950954,
+      "tag": "0017_dreamai_ads_consolidados_por_loja_dia",
+      "breakpoints": true
     }
   ]
 }
