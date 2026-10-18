@@ -18,11 +18,7 @@ import {
 } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { CodeBlock } from "@/components/ai-elements/code-block";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { lojaFiltroStore } from "@/lib/lojas-filtro-store";
@@ -127,7 +123,7 @@ export function ChatIA({
 
   const carregando = status === "submitted" || status === "streaming";
   const ultima = messages.at(-1);
-  const pendente = ultima?.role === "assistant" ? ultima.parts.findLast((p) => p.type.startsWith("tool-") && "state" in p && (p.state === "input-streaming" || p.state === "input-available")) as PartTool | undefined : undefined;
+  const pendente = ultima?.role === "assistant" ? [...ultima.parts].reverse().find((p) => p.type.startsWith("tool-") && "state" in p && (p.state === "input-streaming" || p.state === "input-available")) as PartTool | undefined : undefined;
   const atividade = pendente?.input as { titulo?: string; visao?: string } | undefined;
   const rotuloAtivo = pendente ? atividade?.titulo ?? (pendente.type === "tool-consultar_resumo" ? `Consultando ${atividade?.visao === "dre" ? "DRE" : atividade?.visao === "produtos" ? "produtos" : "vendas"}...` : pendente.type === "tool-consultar_ads" ? "Consultando anúncios..." : "Consultando dados...") : "Analisando os dados...";
 
