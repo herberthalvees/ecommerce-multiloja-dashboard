@@ -33,7 +33,8 @@ type TabelaSchema = { tabela: string; colunas: ColunaSchema[] | null };
 
 export async function resumoSchema(supabase: SupabaseClient): Promise<string> {
   const { data, error } = await supabase.rpc("ia_schema");
-  if (error || !Array.isArray(data)) return "(schema indisponível — use a ferramenta listar_tabelas)";
+  if (error || !Array.isArray(data))
+    return "(schema indisponível — use a ferramenta listar_tabelas)";
 
   const tabelas = data as TabelaSchema[];
   const principais = tabelas.filter((t) => TABELAS_RELEVANTES.includes(t.tabela));
@@ -62,7 +63,9 @@ export async function memoriaAtual(supabase: SupabaseClient, pergunta = ""): Pro
     .limit(60);
 
   if (error || !data?.length) return "(sem memória registrada ainda)";
-  return selecionarMemorias(data, pergunta).map((m) => `- [${m.tipo}] ${m.chave}: ${m.conteudo}`).join("\n");
+  return selecionarMemorias(data, pergunta)
+    .map((m) => `- [${m.tipo}] ${m.chave}: ${m.conteudo}`)
+    .join("\n");
 }
 
 export function promptSistema(schema: string, memoria: string) {

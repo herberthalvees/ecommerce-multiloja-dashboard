@@ -123,9 +123,26 @@ export function ChatIA({
 
   const carregando = status === "submitted" || status === "streaming";
   const ultima = messages.at(-1);
-  const pendente = ultima?.role === "assistant" ? [...ultima.parts].reverse().find((p) => p.type.startsWith("tool-") && "state" in p && (p.state === "input-streaming" || p.state === "input-available")) as PartTool | undefined : undefined;
+  const pendente =
+    ultima?.role === "assistant"
+      ? ([...ultima.parts]
+          .reverse()
+          .find(
+            (p) =>
+              p.type.startsWith("tool-") &&
+              "state" in p &&
+              (p.state === "input-streaming" || p.state === "input-available"),
+          ) as PartTool | undefined)
+      : undefined;
   const atividade = pendente?.input as { titulo?: string; visao?: string } | undefined;
-  const rotuloAtivo = pendente ? atividade?.titulo ?? (pendente.type === "tool-consultar_resumo" ? `Consultando ${atividade?.visao === "dre" ? "DRE" : atividade?.visao === "produtos" ? "produtos" : "vendas"}...` : pendente.type === "tool-consultar_ads" ? "Consultando anúncios..." : "Consultando dados...") : "Analisando os dados...";
+  const rotuloAtivo = pendente
+    ? (atividade?.titulo ??
+      (pendente.type === "tool-consultar_resumo"
+        ? `Consultando ${atividade?.visao === "dre" ? "DRE" : atividade?.visao === "produtos" ? "produtos" : "vendas"}...`
+        : pendente.type === "tool-consultar_ads"
+          ? "Consultando anúncios..."
+          : "Consultando dados..."))
+    : "Analisando os dados...";
 
   useEffect(() => {
     textarea.current?.focus();
@@ -214,7 +231,13 @@ export function ChatIA({
               placeholder="Ex: quanto eu lucraria vendendo só SETAS com ads?"
             />
             <PromptInputFooter className="justify-end">
-              <PromptInputSubmit status={status} onStop={() => void stop()} aria-label={carregando ? "Interromper resposta" : "Enviar mensagem"} title={carregando ? "Interromper resposta" : "Enviar mensagem"} disabled={!carregando && !texto.trim()} />
+              <PromptInputSubmit
+                status={status}
+                onStop={() => void stop()}
+                aria-label={carregando ? "Interromper resposta" : "Enviar mensagem"}
+                title={carregando ? "Interromper resposta" : "Enviar mensagem"}
+                disabled={!carregando && !texto.trim()}
+              />
             </PromptInputFooter>
           </PromptInput>
         </div>
