@@ -127,6 +127,13 @@
       "when": 1792339950954,
       "tag": "0017_dreamai_ads_consolidados_por_loja_dia",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792465411838,
+      "tag": "0018_visoes_privadas_agente_leitura",
+      "breakpoints": true
     }
   ]
 }

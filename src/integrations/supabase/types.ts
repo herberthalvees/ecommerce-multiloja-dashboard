@@ -1886,6 +1886,117 @@ export type Database = {
           },
         ]
       }
+      vw_agente_ads_campanha: {
+        Row: {
+          acos: number | null
+          campaign_id: number | null
+          cliques: number | null
+          conversoes: number | null
+          ctr: number | null
+          dia: string | null
+          impressoes: number | null
+          investimento: number | null
+          loja_id: number | null
+          nome: string | null
+          orcamento_diario: number | null
+          receita: number | null
+          roas: number | null
+          status: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ads_campanhas_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vw_agente_ads_diario: {
+        Row: {
+          acos: number | null
+          cliques: number | null
+          ctr: number | null
+          dia: string | null
+          impressoes: number | null
+          investimento: number | null
+          loja_id: number | null
+          pedidos_ads: number | null
+          receita_ads: number | null
+          roas: number | null
+          tacos: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ads_campanhas_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vw_agente_produto_diario: {
+        Row: {
+          custo_vigente_data: number | null
+          dia: string | null
+          faturamento: number | null
+          item_id: number | null
+          loja_id: number | null
+          lucro: number | null
+          model_id: number | null
+          produto: string | null
+          sku: string | null
+          unidades_vendidas: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pedido_itens_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vw_agente_produtos: {
+        Row: {
+          custo_vigente_hoje: number | null
+          estoque: number | null
+          item_id: number | null
+          loja_id: number | null
+          margem: number | null
+          model_id: number | null
+          preco_venda: number | null
+          produto: string | null
+          roas_alvo: number | null
+          roas_minimo: number | null
+          sku: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "produtos_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vw_agente_vendas_diario: {
+        Row: {
+          cancelados: number | null
+          dia: string | null
+          faturamento: number | null
+          loja_id: number | null
+          lucro_com_ads: number | null
+          lucro_sem_ads: number | null
+          pedidos: number | null
+          ticket_medio: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       ads_resumo: {

@@ -13,3 +13,4 @@
 - DreamAI Ads reads use `consultar_ads` and security-invoker `ia_ads_diarios`/`ia_ads_produtos` views; raw Ads SQL is blocked to prevent shop totals being added to their campaign detail. Daily consolidation partitions by store and UTC business date, preferring an existing total even when zero.
 - DreamAI uses extractive bounded model context while retaining the full UI transcript; complete recent tool cycles are preserved to avoid invalid follow-ups without an extra summarization call.
 - DreamAI prioritizes authenticated dashboard/product/closed-DRE RPCs, caps detailed tool payloads with partial-result warnings, and forces the selected store (demo always 999) to reduce tokens without changing accounting.
+- External agent reads use a shared-header-authenticated TanStack public GET endpoint and explicit column allowlists over service-role-only security-invoker views; exclude demo and preserve store IDs to prevent credential/PII exposure and cross-store ambiguity.
