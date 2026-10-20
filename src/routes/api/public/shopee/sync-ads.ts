@@ -463,7 +463,8 @@ async function handler({ request }: { request: Request }) {
     const inicioStr = dataDDMMYYYY(new Date(de * 1000));
     const fimStr = dataDDMMYYYY(new Date(ate * 1000));
 
-    const lojas = await listarLojasAtivas();
+    const lojaParam = Number(url.searchParams.get("loja"));
+    const lojas = (await listarLojasAtivas()).filter((l) => !(lojaParam > 0) || l.id === lojaParam);
     if (lojas.length === 0) {
       return responder({ ok: false, erro: "nenhuma loja ativa cadastrada" }, 400);
     }
