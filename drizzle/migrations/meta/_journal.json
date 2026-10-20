@@ -141,6 +141,13 @@
       "when": 1792465678548,
       "tag": "0019_agente_revogar_escrita_views",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1792467770008,
+      "tag": "0020_ads_campanha_config_hist",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      ads_campanha_config_hist: {
+        Row: {
+          campaign_id: number
+          coletado_em: string
+          dia: string
+          item_ids: number[]
+          loja_id: number
+          metodo_lance: string | null
+          nome: string | null
+          orcamento_tipo: string | null
+          orcamento_valor: number | null
+          roas_alvo: number | null
+          status: string | null
+        }
+        Insert: {
+          campaign_id: number
+          coletado_em?: string
+          dia: string
+          item_ids?: number[]
+          loja_id: number
+          metodo_lance?: string | null
+          nome?: string | null
+          orcamento_tipo?: string | null
+          orcamento_valor?: number | null
+          roas_alvo?: number | null
+          status?: string | null
+        }
+        Update: {
+          campaign_id?: number
+          coletado_em?: string
+          dia?: string
+          item_ids?: number[]
+          loja_id?: number
+          metodo_lance?: string | null
+          nome?: string | null
+          orcamento_tipo?: string | null
+          orcamento_valor?: number | null
+          roas_alvo?: number | null
+          status?: string | null
+        }
+        Relationships: []
+      }
       ads_campanhas: {
         Row: {
           campaign_id: number
@@ -1913,6 +1955,48 @@ export type Database = {
           },
         ]
       }
+      vw_agente_ads_config: {
+        Row: {
+          campaign_id: number | null
+          coletado_em: string | null
+          dia: string | null
+          item_ids: number[] | null
+          loja_id: number | null
+          metodo_lance: string | null
+          nome: string | null
+          orcamento_tipo: string | null
+          orcamento_valor: number | null
+          roas_alvo: number | null
+          status: string | null
+        }
+        Insert: {
+          campaign_id?: number | null
+          coletado_em?: string | null
+          dia?: string | null
+          item_ids?: number[] | null
+          loja_id?: number | null
+          metodo_lance?: string | null
+          nome?: string | null
+          orcamento_tipo?: string | null
+          orcamento_valor?: number | null
+          roas_alvo?: number | null
+          status?: string | null
+        }
+        Update: {
+          campaign_id?: number | null
+          coletado_em?: string | null
+          dia?: string | null
+          item_ids?: number[] | null
+          loja_id?: number | null
+          metodo_lance?: string | null
+          nome?: string | null
+          orcamento_tipo?: string | null
+          orcamento_valor?: number | null
+          roas_alvo?: number | null
+          status?: string | null
+        }
+        Relationships: []
+      }
       vw_agente_ads_diario: {
         Row: {
           acos: number | null
@@ -1936,6 +2020,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      vw_agente_ads_mudancas: {
+        Row: {
+          campaign_id: number | null
+          dia: string | null
+          dia_anterior: string | null
+          loja_id: number | null
+          mudou_orcamento: boolean | null
+          mudou_roas_alvo: boolean | null
+          mudou_status: boolean | null
+          nome: string | null
+          orcamento_tipo_anterior: string | null
+          orcamento_tipo_novo: string | null
+          orcamento_valor_anterior: number | null
+          orcamento_valor_novo: number | null
+          roas_alvo_anterior: number | null
+          roas_alvo_novo: number | null
+          status_anterior: string | null
+          status_novo: string | null
+        }
+        Relationships: []
       }
       vw_agente_produto_diario: {
         Row: {
