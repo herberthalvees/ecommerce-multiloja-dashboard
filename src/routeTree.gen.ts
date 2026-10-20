@@ -30,6 +30,7 @@ import { Route as AuthenticatedProdutosRouteImport } from './routes/_authenticat
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as AuthenticatedIaIndexRouteImport } from './routes/_authenticated/ia.index'
 import { Route as AuthenticatedIaConversaIdRouteImport } from './routes/_authenticated/ia.$conversaId'
+import { Route as ApiPublicConsultaAgenteRouteImport } from './routes/api/public/consulta-agente'
 import { Route as ApiShopeeAuthUrlRouteImport } from './routes/api/shopee/auth-url'
 import { Route as ApiPublicShopeeCallbackRouteImport } from './routes/api/public/shopee/callback'
 import { Route as ApiPublicShopeeCallbackAdsRouteImport } from './routes/api/public/shopee/callback-ads'
@@ -188,6 +189,11 @@ const AuthenticatedIaConversaIdRoute =
   } as any).lazy(() =>
     import('./routes/_authenticated/ia.$conversaId.lazy').then((d) => d.Route),
   )
+const ApiPublicConsultaAgenteRoute = ApiPublicConsultaAgenteRouteImport.update({
+  id: '/api/public/consulta-agente',
+  path: '/api/public/consulta-agente',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiShopeeAuthUrlRoute = ApiShopeeAuthUrlRouteImport.update({
   id: '/api/shopee/auth-url',
   path: '/api/shopee/auth-url',
@@ -296,6 +302,7 @@ export interface FileRoutesByFullPath {
   '/produtos': typeof AuthenticatedProdutosRoute
   '/api/chat': typeof ApiChatRoute
   '/ia/$conversaId': typeof AuthenticatedIaConversaIdRoute
+  '/api/public/consulta-agente': typeof ApiPublicConsultaAgenteRoute
   '/api/shopee/auth-url': typeof ApiShopeeAuthUrlRoute
   '/ia/': typeof AuthenticatedIaIndexRoute
   '/api/public/shopee/callback': typeof ApiPublicShopeeCallbackRoute
@@ -334,6 +341,7 @@ export interface FileRoutesByTo {
   '/produtos': typeof AuthenticatedProdutosRoute
   '/api/chat': typeof ApiChatRoute
   '/ia/$conversaId': typeof AuthenticatedIaConversaIdRoute
+  '/api/public/consulta-agente': typeof ApiPublicConsultaAgenteRoute
   '/api/shopee/auth-url': typeof ApiShopeeAuthUrlRoute
   '/ia': typeof AuthenticatedIaIndexRoute
   '/api/public/shopee/callback': typeof ApiPublicShopeeCallbackRoute
@@ -374,6 +382,7 @@ export interface FileRoutesById {
   '/_authenticated/produtos': typeof AuthenticatedProdutosRoute
   '/api/chat': typeof ApiChatRoute
   '/_authenticated/ia/$conversaId': typeof AuthenticatedIaConversaIdRoute
+  '/api/public/consulta-agente': typeof ApiPublicConsultaAgenteRoute
   '/api/shopee/auth-url': typeof ApiShopeeAuthUrlRoute
   '/_authenticated/ia/': typeof AuthenticatedIaIndexRoute
   '/api/public/shopee/callback': typeof ApiPublicShopeeCallbackRoute
@@ -414,6 +423,7 @@ export interface FileRouteTypes {
     | '/produtos'
     | '/api/chat'
     | '/ia/$conversaId'
+    | '/api/public/consulta-agente'
     | '/api/shopee/auth-url'
     | '/ia/'
     | '/api/public/shopee/callback'
@@ -452,6 +462,7 @@ export interface FileRouteTypes {
     | '/produtos'
     | '/api/chat'
     | '/ia/$conversaId'
+    | '/api/public/consulta-agente'
     | '/api/shopee/auth-url'
     | '/ia'
     | '/api/public/shopee/callback'
@@ -491,6 +502,7 @@ export interface FileRouteTypes {
     | '/_authenticated/produtos'
     | '/api/chat'
     | '/_authenticated/ia/$conversaId'
+    | '/api/public/consulta-agente'
     | '/api/shopee/auth-url'
     | '/_authenticated/ia/'
     | '/api/public/shopee/callback'
@@ -516,6 +528,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiChatRoute: typeof ApiChatRoute
+  ApiPublicConsultaAgenteRoute: typeof ApiPublicConsultaAgenteRoute
   ApiShopeeAuthUrlRoute: typeof ApiShopeeAuthUrlRoute
   ApiPublicShopeeCallbackRoute: typeof ApiPublicShopeeCallbackRoute
   ApiPublicShopeeCallbackAdsRoute: typeof ApiPublicShopeeCallbackAdsRoute
@@ -683,6 +696,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIaConversaIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/consulta-agente': {
+      id: '/api/public/consulta-agente'
+      path: '/api/public/consulta-agente'
+      fullPath: '/api/public/consulta-agente'
+      preLoaderRoute: typeof ApiPublicConsultaAgenteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/shopee/auth-url': {
       id: '/api/shopee/auth-url'
       path: '/api/shopee/auth-url'
@@ -845,6 +865,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiChatRoute: ApiChatRoute,
+  ApiPublicConsultaAgenteRoute: ApiPublicConsultaAgenteRoute,
   ApiShopeeAuthUrlRoute: ApiShopeeAuthUrlRoute,
   ApiPublicShopeeCallbackRoute: ApiPublicShopeeCallbackRoute,
   ApiPublicShopeeCallbackAdsRoute: ApiPublicShopeeCallbackAdsRoute,
