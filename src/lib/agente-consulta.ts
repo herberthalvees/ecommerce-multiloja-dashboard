@@ -53,7 +53,7 @@ function segredoCorreto(provided: string | null, expected: string | undefined) {
 }
 
 type Parametros = ReturnType<typeof parametrosAgente>;
-type Leitor = (p: Parametros & { view: ViewAgente }, colunas: string[]) => Promise<Record<string, unknown>[]>;
+type Leitor = (p: { view: ViewAgente; limite: number; inicio?: string; fim?: string }, colunas: string[]) => Promise<Record<string, unknown>[]>;
 function json(corpo: unknown, status = 200) {
   return Response.json(corpo, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 }

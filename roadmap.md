@@ -1,8 +1,8 @@
 # Correção de Ads no DreamAI
 # Acesso externo somente leitura
-- [ ] Criar cinco visões calculadas, privadas e sem dados de compradores.
-- [ ] Criar consulta GET protegida, validação e catálogo de colunas.
-- [ ] Configurar segredo compartilhado e testar acesso, limites e resposta real de ontem.
+- [x] Criar cinco visões calculadas, privadas e sem dados de compradores.
+- [x] Criar consulta GET protegida, validação e catálogo de colunas.
+- [x] Configurar segredo compartilhado e testar acesso, limites e resposta real de ontem.
 
 - [x] Verificar sobreposição entre totais da loja e campanhas nas consultas da IA.
 - [x] Corrigir consolidação e orientar análises por produto sem duplicar valores.

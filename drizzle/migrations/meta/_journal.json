@@ -134,6 +134,13 @@
       "when": 1792465411838,
       "tag": "0018_visoes_privadas_agente_leitura",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792465678548,
+      "tag": "0019_agente_revogar_escrita_views",
+      "breakpoints": true
     }
   ]
 }
