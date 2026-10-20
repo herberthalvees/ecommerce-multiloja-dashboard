@@ -40,6 +40,7 @@ import { Route as ApiPublicShopeeRefreshTokenRouteImport } from './routes/api/pu
 import { Route as ApiPublicShopeeResumoDiarioRouteImport } from './routes/api/public/shopee/resumo-diario'
 import { Route as ApiPublicShopeeSyncRouteImport } from './routes/api/public/shopee/sync'
 import { Route as ApiPublicShopeeSyncAdsRouteImport } from './routes/api/public/shopee/sync-ads'
+import { Route as ApiPublicShopeeSyncAdsConfigRouteImport } from './routes/api/public/shopee/sync-ads-config'
 import { Route as ApiPublicShopeeSyncAvaliacoesRouteImport } from './routes/api/public/shopee/sync-avaliacoes'
 import { Route as ApiPublicShopeeSyncCarteiraRouteImport } from './routes/api/public/shopee/sync-carteira'
 import { Route as ApiPublicShopeeSyncChatRouteImport } from './routes/api/public/shopee/sync-chat'
@@ -242,6 +243,12 @@ const ApiPublicShopeeSyncAdsRoute = ApiPublicShopeeSyncAdsRouteImport.update({
   path: '/api/public/shopee/sync-ads',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicShopeeSyncAdsConfigRoute =
+  ApiPublicShopeeSyncAdsConfigRouteImport.update({
+    id: '/api/public/shopee/sync-ads-config',
+    path: '/api/public/shopee/sync-ads-config',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicShopeeSyncAvaliacoesRoute =
   ApiPublicShopeeSyncAvaliacoesRouteImport.update({
     id: '/api/public/shopee/sync-avaliacoes',
@@ -313,6 +320,7 @@ export interface FileRoutesByFullPath {
   '/api/public/shopee/resumo-diario': typeof ApiPublicShopeeResumoDiarioRoute
   '/api/public/shopee/sync': typeof ApiPublicShopeeSyncRoute
   '/api/public/shopee/sync-ads': typeof ApiPublicShopeeSyncAdsRoute
+  '/api/public/shopee/sync-ads-config': typeof ApiPublicShopeeSyncAdsConfigRoute
   '/api/public/shopee/sync-avaliacoes': typeof ApiPublicShopeeSyncAvaliacoesRoute
   '/api/public/shopee/sync-carteira': typeof ApiPublicShopeeSyncCarteiraRoute
   '/api/public/shopee/sync-chat': typeof ApiPublicShopeeSyncChatRoute
@@ -352,6 +360,7 @@ export interface FileRoutesByTo {
   '/api/public/shopee/resumo-diario': typeof ApiPublicShopeeResumoDiarioRoute
   '/api/public/shopee/sync': typeof ApiPublicShopeeSyncRoute
   '/api/public/shopee/sync-ads': typeof ApiPublicShopeeSyncAdsRoute
+  '/api/public/shopee/sync-ads-config': typeof ApiPublicShopeeSyncAdsConfigRoute
   '/api/public/shopee/sync-avaliacoes': typeof ApiPublicShopeeSyncAvaliacoesRoute
   '/api/public/shopee/sync-carteira': typeof ApiPublicShopeeSyncCarteiraRoute
   '/api/public/shopee/sync-chat': typeof ApiPublicShopeeSyncChatRoute
@@ -393,6 +402,7 @@ export interface FileRoutesById {
   '/api/public/shopee/resumo-diario': typeof ApiPublicShopeeResumoDiarioRoute
   '/api/public/shopee/sync': typeof ApiPublicShopeeSyncRoute
   '/api/public/shopee/sync-ads': typeof ApiPublicShopeeSyncAdsRoute
+  '/api/public/shopee/sync-ads-config': typeof ApiPublicShopeeSyncAdsConfigRoute
   '/api/public/shopee/sync-avaliacoes': typeof ApiPublicShopeeSyncAvaliacoesRoute
   '/api/public/shopee/sync-carteira': typeof ApiPublicShopeeSyncCarteiraRoute
   '/api/public/shopee/sync-chat': typeof ApiPublicShopeeSyncChatRoute
@@ -434,6 +444,7 @@ export interface FileRouteTypes {
     | '/api/public/shopee/resumo-diario'
     | '/api/public/shopee/sync'
     | '/api/public/shopee/sync-ads'
+    | '/api/public/shopee/sync-ads-config'
     | '/api/public/shopee/sync-avaliacoes'
     | '/api/public/shopee/sync-carteira'
     | '/api/public/shopee/sync-chat'
@@ -473,6 +484,7 @@ export interface FileRouteTypes {
     | '/api/public/shopee/resumo-diario'
     | '/api/public/shopee/sync'
     | '/api/public/shopee/sync-ads'
+    | '/api/public/shopee/sync-ads-config'
     | '/api/public/shopee/sync-avaliacoes'
     | '/api/public/shopee/sync-carteira'
     | '/api/public/shopee/sync-chat'
@@ -513,6 +525,7 @@ export interface FileRouteTypes {
     | '/api/public/shopee/resumo-diario'
     | '/api/public/shopee/sync'
     | '/api/public/shopee/sync-ads'
+    | '/api/public/shopee/sync-ads-config'
     | '/api/public/shopee/sync-avaliacoes'
     | '/api/public/shopee/sync-carteira'
     | '/api/public/shopee/sync-chat'
@@ -538,6 +551,7 @@ export interface RootRouteChildren {
   ApiPublicShopeeResumoDiarioRoute: typeof ApiPublicShopeeResumoDiarioRoute
   ApiPublicShopeeSyncRoute: typeof ApiPublicShopeeSyncRoute
   ApiPublicShopeeSyncAdsRoute: typeof ApiPublicShopeeSyncAdsRoute
+  ApiPublicShopeeSyncAdsConfigRoute: typeof ApiPublicShopeeSyncAdsConfigRoute
   ApiPublicShopeeSyncAvaliacoesRoute: typeof ApiPublicShopeeSyncAvaliacoesRoute
   ApiPublicShopeeSyncCarteiraRoute: typeof ApiPublicShopeeSyncCarteiraRoute
   ApiPublicShopeeSyncChatRoute: typeof ApiPublicShopeeSyncChatRoute
@@ -766,6 +780,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicShopeeSyncAdsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/shopee/sync-ads-config': {
+      id: '/api/public/shopee/sync-ads-config'
+      path: '/api/public/shopee/sync-ads-config'
+      fullPath: '/api/public/shopee/sync-ads-config'
+      preLoaderRoute: typeof ApiPublicShopeeSyncAdsConfigRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/shopee/sync-avaliacoes': {
       id: '/api/public/shopee/sync-avaliacoes'
       path: '/api/public/shopee/sync-avaliacoes'
@@ -875,6 +896,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicShopeeResumoDiarioRoute: ApiPublicShopeeResumoDiarioRoute,
   ApiPublicShopeeSyncRoute: ApiPublicShopeeSyncRoute,
   ApiPublicShopeeSyncAdsRoute: ApiPublicShopeeSyncAdsRoute,
+  ApiPublicShopeeSyncAdsConfigRoute: ApiPublicShopeeSyncAdsConfigRoute,
   ApiPublicShopeeSyncAvaliacoesRoute: ApiPublicShopeeSyncAvaliacoesRoute,
   ApiPublicShopeeSyncCarteiraRoute: ApiPublicShopeeSyncCarteiraRoute,
   ApiPublicShopeeSyncChatRoute: ApiPublicShopeeSyncChatRoute,
