@@ -148,6 +148,13 @@
       "when": 1792467770008,
       "tag": "0020_ads_campanha_config_hist",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792467876573,
+      "tag": "0021_ads_config_hist_revogar",
+      "breakpoints": true
     }
   ]
 }
