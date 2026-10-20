@@ -23,10 +23,18 @@ export const catalogoAgente = {
     descricao: "Vendas por loja/dia BRT e produto/variação; custos históricos e taxas reais.",
     colunas: { ...loja, ...dia, item_id: "Identificador do produto.", model_id: "Identificador da variação.", produto: "Nome do produto.", sku: "SKU da variação.", unidades_vendidas: "Unidades válidas; exclui UNPAID, CANCELLED e TO_RETURN.", faturamento: "Receita dos itens (R$).", custo_vigente_data: "Custo unitário histórico médio ponderado das unidades com custo (R$); NULL se ausente.", lucro: "Receita menos custo histórico, taxas reais rateadas pela receita dentro do pedido/loja e imposto (R$); sem Ads. NULL se faltar custo em algum item." },
   },
+  vw_agente_ads_config: {
+    descricao: "Snapshot diário da configuração de cada campanha de Ads (loja principal), dia em America/Sao_Paulo.",
+    colunas: { ...loja, dia: "Dia do snapshot YYYY-MM-DD (America/Sao_Paulo).", campaign_id: "Identificador da campanha.", nome: "Nome do anúncio.", status: "Status da campanha (ongoing, paused, closed, ended...).", metodo_lance: "Método de lance: auto ou manual.", roas_alvo: "ROAS alvo configurado (lance automático); NULL se não houver.", orcamento_tipo: "ilimitado (valor 0 na Shopee) ou limitado.", orcamento_valor: "Orçamento configurado (R$); 0 = ilimitado.", item_ids: "Lista de item_id anunciados.", coletado_em: "Momento da coleta (UTC)." },
+  },
+  vw_agente_ads_mudancas: {
+    descricao: "Dias em que ROAS alvo, status ou orçamento de uma campanha mudou em relação ao snapshot anterior.",
+    colunas: { ...loja, dia: "Dia da mudança (America/Sao_Paulo).", dia_anterior: "Dia do snapshot anterior comparado.", campaign_id: "Identificador da campanha.", nome: "Nome do anúncio.", mudou_roas_alvo: "true se o ROAS alvo mudou.", roas_alvo_anterior: "ROAS alvo anterior.", roas_alvo_novo: "ROAS alvo novo.", mudou_status: "true se o status mudou.", status_anterior: "Status anterior.", status_novo: "Status novo.", mudou_orcamento: "true se tipo ou valor do orçamento mudou.", orcamento_tipo_anterior: "Tipo de orçamento anterior.", orcamento_tipo_novo: "Tipo de orçamento novo.", orcamento_valor_anterior: "Orçamento anterior (R$).", orcamento_valor_novo: "Orçamento novo (R$)." },
+  },
 } as const;
 
 export type ViewAgente = keyof typeof catalogoAgente;
-const viewSchema = z.enum(["catalogo", "vw_agente_ads_diario", "vw_agente_ads_campanha", "vw_agente_vendas_diario", "vw_agente_produtos", "vw_agente_produto_diario"]);
+const viewSchema = z.enum(["catalogo", "vw_agente_ads_diario", "vw_agente_ads_campanha", "vw_agente_vendas_diario", "vw_agente_produtos", "vw_agente_produto_diario", "vw_agente_ads_config", "vw_agente_ads_mudancas"]);
 const dataSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => {
   const d = new Date(`${v}T00:00:00Z`);
   return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === v;

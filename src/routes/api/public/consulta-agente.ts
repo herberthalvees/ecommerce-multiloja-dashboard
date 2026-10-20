@@ -12,7 +12,7 @@ export const Route = createFileRoute("/api/public/consulta-agente")({
         for (let offset = 0; offset < p.limite; offset += 1000) {
           let consulta = supabaseAdmin.from(p.view).select(colunas.join(",")).order("loja_id");
           if (p.inicio && p.fim) consulta = consulta.gte("dia", p.inicio).lte("dia", p.fim).order("dia");
-          if (p.view === "vw_agente_ads_campanha") consulta = consulta.order("campaign_id");
+          if (p.view === "vw_agente_ads_campanha" || p.view === "vw_agente_ads_config" || p.view === "vw_agente_ads_mudancas") consulta = consulta.order("campaign_id");
           if (p.view === "vw_agente_produtos" || p.view === "vw_agente_produto_diario") consulta = consulta.order("item_id").order("model_id");
           const { data, error } = await consulta.range(offset, Math.min(offset + 999, p.limite - 1));
           if (error) throw new Error("Consulta indisponível");

@@ -3,8 +3,8 @@ import { catalogoAgente, parametrosAgente, responderAgente } from "./agente-cons
 
 const url = (q: string) => new URL(`https://example.invalid/api/public/consulta-agente?${q}`);
 describe("consulta somente leitura agente", () => {
-  it("aceita apenas cinco views e catalogo", () => {
-    expect(Object.keys(catalogoAgente)).toHaveLength(5);
+  it("aceita apenas sete views e catalogo", () => {
+    expect(Object.keys(catalogoAgente)).toHaveLength(7);
     expect(() => parametrosAgente(url("view=pedidos"))).toThrow();
   });
   it("limite padrão 500", () => expect(parametrosAgente(url("view=vw_agente_produtos")).limite).toBe(500));
@@ -36,7 +36,7 @@ describe("consulta somente leitura agente", () => {
   it("catalogo autenticado não consulta o banco", async () => {
     const ler = vi.fn(); const expected = crypto.randomUUID();
     const r = await responderAgente(new Request(url("view=catalogo"), { headers: { "x-agent-secret": expected } }), expected, ler);
-    expect((await r.json()).views).toHaveLength(5); expect(ler).not.toHaveBeenCalled();
+    expect((await r.json()).views).toHaveLength(7); expect(ler).not.toHaveBeenCalled();
   });
   it("view inválida retorna 400 antes do banco", async () => {
     const expected = crypto.randomUUID(); const ler = vi.fn();
