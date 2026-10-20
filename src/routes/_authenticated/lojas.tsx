@@ -28,6 +28,10 @@ export const Route = createFileRoute("/_authenticated/lojas")({
         name: "description",
         content: "Cadastre e conecte as lojas Shopee que alimentam o Dream Ice.",
       },
+      { property: "og:title", content: "Lojas — Dream Ice" },
+      { property: "og:description", content: "Cadastre e conecte as lojas Shopee que alimentam o Dream Ice." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   validateSearch: (s: Record<string, unknown>) => ({
