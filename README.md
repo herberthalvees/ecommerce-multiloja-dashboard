@@ -129,7 +129,7 @@ Organizadas como no menu lateral (`src/components/app-sidebar.tsx`):
 
 ### Capturas de tela
 
-Valores e métricas por produto borrados (dados reais de operação).
+Dados reais da operação da loja.
 
 **Dashboard** — KPIs do dia (faturamento, lucro com/sem Ads, custos, tarifas, impostos, pedidos e produto em trânsito) e o bloco de Ads (investimento, ROAS, ACOS, TACOS):
 
