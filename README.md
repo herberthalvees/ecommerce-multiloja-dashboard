@@ -127,6 +127,30 @@ Organizadas como no menu lateral (`src/components/app-sidebar.tsx`):
 | Notificações | `/notificacoes` | Webhook do WhatsApp (via n8n) por tipo de evento + push notifications |
 | Configurações | `/configuracoes` | Conta, troca de senha, atalhos legados de conexão/sync |
 
+### Capturas de tela
+
+Valores e métricas por produto borrados (dados reais de operação).
+
+**Dashboard** — KPIs do dia (faturamento, lucro com/sem Ads, custos, tarifas, impostos, pedidos e produto em trânsito) e o bloco de Ads (investimento, ROAS, ACOS, TACOS):
+
+![Dashboard](screenshots/01-dashboard.png)
+
+**Ads e Top produtos** — evolução do faturamento no dia e ranking dos produtos mais vendidos:
+
+![Ads e top produtos](screenshots/02-ads-top-produtos.png)
+
+**Vendas por faixa de hora** — curva de vendido/pedidos/Ads ao longo do dia, para identificar horário de pico e decidir quando concentrar investimento em anúncio:
+
+![Vendas por faixa de hora](screenshots/03-vendas-por-hora.png)
+
+**DreamAI** — chat interno que responde em linguagem natural consultando o banco do painel em tempo real (pedidos, custos, ads, carteira, DRE):
+
+![DreamAI](screenshots/04-dreamai.png)
+
+**Produtos / desempenho de Ads por SKU** — investimento, receita gerada, cliques, impressões, CTR e ROAS por produto, para decidir em qual item escalar ou cortar investimento:
+
+![Produtos e Ads](screenshots/05-produtos-ads.png)
+
 ## Integração com a Shopee
 
 Toda a lógica de assinatura HMAC e chamada à API da Shopee está
