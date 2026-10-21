@@ -32,7 +32,7 @@ telas.
 - **Supabase**: Postgres (com RLS), Auth (e-mail/senha, usuário único por
   enquanto), `pg_cron` + `pg_net` pros jobs agendados
 - **Shopee Open Platform** (API v2) — pedidos, produtos, ads, carteira,
-  escrow, avaliações e seller chat
+  escrow, avaliações e seller chat.
 - **DreamAI**: chat interno que consulta o banco via IA (Lovable AI
   Gateway) pra responder perguntas em português com números reais do
   painel, e também gera respostas de avaliações e sugestões de mensagem de
