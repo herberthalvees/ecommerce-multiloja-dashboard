@@ -64,10 +64,12 @@ async function chamarShopee(
   return { json, texto: texto.slice(0, 1000), status: resposta.status };
 }
 
+// Data no fuso da Shopee Brasil (GMT-3), para não virar o dia às 21h.
 function dataDDMMYYYY(d: Date) {
-  const dia = String(d.getUTCDate()).padStart(2, "0");
-  const mes = String(d.getUTCMonth() + 1).padStart(2, "0");
-  return `${dia}-${mes}-${d.getUTCFullYear()}`;
+  const br = new Date(d.getTime() - 3 * 60 * 60 * 1000);
+  const dia = String(br.getUTCDate()).padStart(2, "0");
+  const mes = String(br.getUTCMonth() + 1).padStart(2, "0");
+  return `${dia}-${mes}-${br.getUTCFullYear()}`;
 }
 
 function diaISO(unixSeg: number) {
