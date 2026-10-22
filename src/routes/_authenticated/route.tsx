@@ -9,6 +9,7 @@ import { useTabelasOrdenaveis } from "@/lib/tabelas-ordenaveis";
 import { useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BotaoTema } from "@/components/botao-tema";
 
 function BotaoOcultar() {
   const [oculto, setOculto] = useState(false);
@@ -66,6 +67,7 @@ function AuthenticatedLayout() {
               {ehDemo ? "Painel · Demo" : "Painel"}
             </span>
             <div className="ml-auto flex items-center gap-2">
+              <BotaoTema />
               <BotaoOcultar />
               {!ehDemo && <SeletorLoja />}
             </div>

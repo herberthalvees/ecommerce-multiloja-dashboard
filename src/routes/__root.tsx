@@ -90,7 +90,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Dream Ice — Painel Shopee" },
       { name: "twitter:description", content: "Painel privado para acompanhar pedidos, produtos e notificações da loja Shopee." },
-      { name: "theme-color", content: "#0a0a0a" },
+      { name: "theme-color", content: "#1f1b18" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Dream Ice" },
     ],
@@ -114,8 +114,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            // Evita "piscar" o tema errado: aplica o modo salvo antes da
+            // primeira pintura. Padrão = escuro (como o painel sempre foi).
+            __html:
+              'try{if(localStorage.getItem("dreamice:tema")==="claro"){document.documentElement.classList.remove("dark");document.documentElement.style.colorScheme="light"}else{document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark"}}catch(e){}',
+          }}
+        />
         <HeadContent />
       </head>
       <body>

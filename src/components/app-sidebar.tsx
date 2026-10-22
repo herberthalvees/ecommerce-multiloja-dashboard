@@ -76,7 +76,7 @@ const grupos = [
 ] as const;
 
 const tile3d =
-  "relative flex size-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-gradient-to-br from-white/12 to-black/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_5px_rgba(0,0,0,0.45)] transition-all duration-200 group-hover/menu-item:-translate-y-[1px]";
+  "relative flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-gradient-to-br from-muted to-background shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_1px_3px_rgba(0,0,0,0.10)] transition-all duration-200 group-hover/menu-item:-translate-y-[1px] dark:border-white/10 dark:from-white/12 dark:to-black/40 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_5px_rgba(0,0,0,0.45)]";
 
 const botaoMenu =
   "h-9 gap-2.5 rounded-lg group-data-[collapsible=icon]:!size-8 group-data-[collapsible=icon]:!p-0 group-data-[collapsible=icon]:justify-center";
@@ -107,7 +107,7 @@ export function AppSidebar() {
           to="/dashboard"
           className="flex items-center gap-2.5 px-1 py-1.5 transition-opacity hover:opacity-90 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
         >
-          <span className="relative flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-gradient-to-br from-primary/25 via-background to-black/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_14px_-6px_rgba(0,0,0,0.9)] group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:rounded-lg">
+          <span className="relative flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-gradient-to-br from-primary/25 via-background to-primary/10 shadow-[0_2px_8px_-3px_rgba(0,0,0,0.3)] group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:rounded-lg dark:to-black/60 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_14px_-6px_rgba(0,0,0,0.9)]">
             <img
               src={markUrl}
               alt="Dream Ice"
@@ -117,7 +117,16 @@ export function AppSidebar() {
             />
           </span>
           {!collapsed && (
-            <img src={logoAsset.url} alt="Dream Ice Shop" className="h-8 w-auto object-contain" />
+            <>
+              <img
+                src={logoAsset.url}
+                alt="Dream Ice Shop"
+                className="hidden h-8 w-auto object-contain dark:block"
+              />
+              <span className="text-xl font-semibold leading-none tracking-tight text-foreground dark:hidden">
+                Dream<span className="ml-1 text-primary">iceshop</span>
+              </span>
+            </>
           )}
         </Link>
       </SidebarHeader>
@@ -127,7 +136,7 @@ export function AppSidebar() {
           .filter((g) => g.items.length > 0)
           .map((grupo) => (
           <SidebarGroup key={grupo.label}>
-            <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/45">
+            <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/70 dark:text-sidebar-foreground/45">
               {grupo.label}
             </SidebarGroupLabel>
             <SidebarGroupContent>
