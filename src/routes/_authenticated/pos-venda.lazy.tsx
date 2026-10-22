@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { FotoProdutoContato, LinhaContatoHistorico } from "@/components/pos-venda-contato-historico";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -1300,7 +1301,7 @@ function Contatos() {
             </thead>
             <tbody>
               {itens.map((c) => (
-                <tr key={`${c.to_id}-${c.loja_id ?? ""}`} className="border-t hover:bg-muted/30">
+                <LinhaContatoHistorico key={`${c.to_id}-${c.loja_id ?? ""}`} contato={c}>
                   <td className="px-3 py-2 font-medium">
                     <div className="flex items-center gap-2">
                       <span className="max-w-[150px] truncate" title={c.comprador ?? c.to_id}>
@@ -1342,8 +1343,9 @@ function Contatos() {
                     {c.ultimo_contato_em ? dataCurta(c.ultimo_contato_em) : "nunca"}
                   </td>
                   <td className="px-3 py-2 text-xs text-muted-foreground">
-                    <div className="max-w-[150px] truncate" title={c.ultimo_produto ?? ""}>
-                      {c.ultimo_produto ?? "—"}
+                    <div className="flex items-center gap-2">
+                      <FotoProdutoContato url={c.imagem_produto} nome={c.ultimo_produto ?? "Produto"} />
+                      <span className="max-w-[150px] truncate">{c.ultimo_produto ?? "—"}</span>
                     </div>
                   </td>
                   <td className="sticky right-0 z-10 border-l border-border bg-background px-2 py-2 text-right">
@@ -1359,7 +1361,7 @@ function Contatos() {
                       <Send className="size-4" />
                     </Button>
                   </td>
-                </tr>
+                </LinhaContatoHistorico>
               ))}
             </tbody>
           </table>

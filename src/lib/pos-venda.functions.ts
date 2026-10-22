@@ -145,6 +145,7 @@ export type ContatoDetalhe = {
   ultimo_ticket: number | null;
   ultimo_produto: string | null;
   nota_media: number | null;
+  imagem_produto?: string | null;
   avaliacoes: number;
   ultimo_contato_em: string | null;
   optout: boolean;
@@ -188,7 +189,55 @@ export const listarContatosPosVenda = createServerFn({ method: "POST" })
       _direcao: data.direcao,
     });
     if (error) throw new Error(error.message);
-    return res as unknown as ListaContatos;
+    const lista = res as unknown as ListaContatos;
+    const lojas = [...new Set(lista.itens.map((c) => c.loja_id).filter((id) => id != null))];
+    const fotos = await Promise.all(lojas.map(async (lojaId) => {
+      const nomes = [...new Set(lista.itens.filter((c) => c.loja_id === lojaId)
+        .map((c) => c.ultimo_produto).filter((nome): nome is string => Boolean(nome)))];
+      if (!nomes.length) return [];
+      const { data: produtos } = await context.supabase.from("produtos")
+        .select("loja_id,produto,imagem_url").eq("loja_id", lojaId).in("produto", nomes);
+      return produtos ?? [];
+    }));
+    const imagens = new Map(fotos.flat().filter((p) => p.imagem_url)
+      .map((p) => [`${p.loja_id}:${p.produto}`, p.imagem_url]));
+    return { ...lista, itens: lista.itens.map((c) => ({ ...c,
+      imagem_produto: imagens.get(`${c.loja_id}:${c.ultimo_produto}`) ?? null,
+    })) };
+  });
+
+export type PedidoContato = {
+  order_sn: string;
+  data: string | null;
+  status: string | null;
+  valor_total: number | null;
+  produtos: {
+    item_id: number;
+    model_id: number;
+    produto: string;
+    sku: string | null;
+    variacao: string | null;
+    quantidade: number;
+    imagem_url: string | null;
+  }[];
+};
+
+export const listarPedidosContatoPosVenda = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, exigirDono])
+  .inputValidator((data: { lojaId: number; toId: string }) => {
+    const lojaId = Number(data?.lojaId);
+    const toId = String(data?.toId ?? "").trim();
+    if (!Number.isSafeInteger(lojaId) || lojaId < 1 || !toId || toId.length > 100) {
+      throw new Error("Contato inválido");
+    }
+    return { lojaId, toId };
+  })
+  .handler(async ({ data, context }) => {
+    const { data: pedidos, error } = await context.supabase.rpc("pv_contato_pedidos", {
+      _loja_id: data.lojaId, _to_id: data.toId,
+    });
+    if (error) throw new Error("Não foi possível carregar os pedidos deste contato");
+    return pedidos as unknown as PedidoContato[];
   });
 
 export const statusEnvioIndividual = createServerFn({ method: "POST" })
