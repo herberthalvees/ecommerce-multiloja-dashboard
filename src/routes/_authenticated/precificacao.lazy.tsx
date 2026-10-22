@@ -441,7 +441,12 @@ function CalculadoraAvulsa() {
     : base === "custo"
       ? precoSugerido(custoNum, custoNum * (margemNum / 100))
       : denom > 0
-        ? (custoNum + 4.5 + 0.2) / denom
+        ? (() => {
+            const normal = (custoNum + 4.5 + 0.2) / denom;
+            const d2 = denom - 0.5;
+            const baixo = d2 > 0 ? (custoNum + 0.2) / d2 : null;
+            return baixo != null && baixo < 8 ? baixo : normal;
+          })()
         : null;
   const lucro =
     preco == null
