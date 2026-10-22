@@ -135,6 +135,8 @@ export const sugerirVariacoesPosVenda = createServerFn({ method: "POST" })
 export type ContatoDetalhe = {
   to_id: string;
   conversation_id: string | null;
+  loja_id: number | null;
+  loja_nome: string | null;
   comprador: string | null;
   ultima_em: string | null;
   pedidos: number;
