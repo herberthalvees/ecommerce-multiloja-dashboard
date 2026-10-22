@@ -183,6 +183,13 @@
       "when": 1792631497314,
       "tag": "0025_pos_venda_contatos_lista_limpa",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1792631637147,
+      "tag": "0026_pos_venda_contatos_ordem_pedidos",
+      "breakpoints": true
     }
   ]
 }
