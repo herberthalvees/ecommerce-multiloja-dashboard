@@ -25,5 +25,5 @@
 - [x] Coluna Loja em cada contato e botão de mensagem fixo na direita
 
 # Pós-venda — produtos comprados
-- [ ] Mostrar foto e tooltip com todos os produtos comprados, separados por loja e variação.
+- [ ] Mostrar foto e tooltip na linha inteira com todos os pedidos e seus produtos, separados por loja e variação.
 - [ ] Verificar o contato real com mais de um produto e o carregamento da tabela.
