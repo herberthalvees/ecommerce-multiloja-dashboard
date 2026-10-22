@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import markUrl from "@/assets/dreamice-mark.png";
 import { entrarDemo } from "@/lib/demo.functions";
+import { BotaoTema } from "@/components/botao-tema";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -94,7 +95,10 @@ function AuthPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="absolute right-3 top-3">
+        <BotaoTema />
+      </div>
       <div className="w-full max-w-sm">
         <div className="mb-8 flex items-center justify-center">
           <img src={markUrl} alt="Dream Ice" className="h-20 w-auto object-contain drop-shadow-[0_0_18px_rgba(255,140,40,0.45)]" />
