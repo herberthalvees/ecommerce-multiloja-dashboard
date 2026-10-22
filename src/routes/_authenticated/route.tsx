@@ -5,6 +5,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { SeletorLoja } from "@/components/seletor-loja";
 import { consultarEhDemo, rotaBloqueadaDemo, useEhDemo } from "@/lib/demo";
 import { lojaFiltroStore } from "@/lib/lojas-filtro-store";
+import { useTabelasOrdenaveis } from "@/lib/tabelas-ordenaveis";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AuthenticatedLayout() {
   const ehDemo = useEhDemo();
+  useTabelasOrdenaveis();
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full bg-background">
