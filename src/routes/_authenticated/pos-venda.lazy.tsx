@@ -1074,6 +1074,8 @@ function Contatos() {
           soRecorrentes,
         },
       }),
+    staleTime: 60_000,
+    placeholderData: (prev) => prev,
   });
 
   const regras = status.data?.regras;

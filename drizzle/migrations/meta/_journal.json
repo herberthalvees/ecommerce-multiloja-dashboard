@@ -190,6 +190,20 @@
       "when": 1792631637147,
       "tag": "0026_pos_venda_contatos_ordem_pedidos",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1792634426760,
+      "tag": "0027_pos_venda_contatos_rapido",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1792634610434,
+      "tag": "0028_pos_venda_contatos_aval_direta",
+      "breakpoints": true
     }
   ]
 }
