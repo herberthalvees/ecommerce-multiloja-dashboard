@@ -1056,6 +1056,46 @@ function Contatos() {
   const [alvo, setAlvo] = useState<ContatoDetalhe | null>(null);
   const porPagina = 50;
 
+  type ColunaOrdem =
+    | "comprador"
+    | "pedidos"
+    | "total_gasto"
+    | "ultimo_ticket"
+    | "nota_media"
+    | "avaliacoes"
+    | "ultimo_pedido_em"
+    | "ultimo_contato_em";
+
+  const [ordem, setOrdem] = useState<ColunaOrdem>("pedidos");
+  const [direcao, setDirecao] = useState<"asc" | "desc">("desc");
+
+  const clicarColuna = (col: ColunaOrdem) => {
+    setPagina(0);
+    if (col === ordem) {
+      setDirecao((d) => (d === "desc" ? "asc" : "desc"));
+    } else {
+      setOrdem(col);
+      setDirecao(col === "comprador" ? "asc" : "desc");
+    }
+  };
+
+  const Th = ({ col, label, align }: { col: ColunaOrdem; label: string; align: string }) => (
+    <th
+      className={`px-3 py-2 ${align}`}
+      aria-sort={ordem === col ? (direcao === "asc" ? "ascending" : "descending") : "none"}
+    >
+      <button
+        type="button"
+        onClick={() => clicarColuna(col)}
+        title="Clique para ordenar"
+        className="inline-flex items-center gap-1 uppercase hover:text-foreground"
+      >
+        {label}
+        <span className="text-[10px]">{ordem === col ? (direcao === "asc" ? "▲" : "▼") : "↕"}</span>
+      </button>
+    </th>
+  );
+
   const status = useQuery({
     queryKey: ["pv-status-manual"],
     queryFn: () => statusFn({}),
@@ -1063,7 +1103,15 @@ function Contatos() {
   });
 
   const lista = useQuery({
-    queryKey: ["pv-contatos-lista", buscaAtiva, pagina, soAvaliaram, soRecorrentes],
+    queryKey: [
+      "pv-contatos-lista",
+      buscaAtiva,
+      pagina,
+      soAvaliaram,
+      soRecorrentes,
+      ordem,
+      direcao,
+    ],
     queryFn: () =>
       listarFn({
         data: {
@@ -1072,6 +1120,8 @@ function Contatos() {
           offset: pagina * porPagina,
           soAvaliaram,
           soRecorrentes,
+          ordem,
+          direcao,
         },
       }),
     staleTime: 60_000,
@@ -1218,46 +1268,91 @@ function Contatos() {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-2">
-          {itens.map((c) => (
-            <Card key={c.to_id}>
-              <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div className="min-w-0 space-y-1">
-                  <p className="flex items-center gap-2 text-sm font-medium">
+        <div className="overflow-auto rounded-md border">
+          <table className="w-full min-w-[900px] text-sm">
+            <thead className="sticky top-0 z-10 bg-muted/60 text-xs uppercase text-muted-foreground">
+              <tr>
+                <Th col="comprador" label="Cliente" align="text-left" />
+                <Th col="pedidos" label="Pedidos" align="text-right" />
+                <Th col="total_gasto" label="Gasto" align="text-right" />
+                <Th col="ultimo_ticket" label="Ticket" align="text-right" />
+                <Th col="nota_media" label="Nota" align="text-right" />
+                <Th col="avaliacoes" label="Aval." align="text-right" />
+                <Th col="ultimo_pedido_em" label="Últ. pedido" align="text-right" />
+                <Th col="ultimo_contato_em" label="Últ. contato" align="text-right" />
+                <th className="px-3 py-2 text-left">
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    className="cursor-default uppercase"
+                    aria-hidden="true"
+                  >
+                    Produto
+                  </button>
+                </th>
+                <th className="px-2 py-2" aria-label="Ações" />
+              </tr>
+            </thead>
+            <tbody>
+              {itens.map((c) => (
+                <tr key={c.to_id} className="border-t hover:bg-muted/30">
+                  <td
+                    className="max-w-[220px] truncate px-3 py-2 font-medium"
+                    title={c.comprador ?? c.to_id}
+                  >
                     {c.comprador ?? c.to_id}
                     {c.bloqueado && (
-                      <Badge className="bg-muted text-muted-foreground">
+                      <Badge className="ml-2 bg-muted text-muted-foreground">
                         <Lock className="mr-1 size-3" />
                         {c.optout ? "opt-out" : "em janela"}
                       </Badge>
                     )}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {c.pedidos} pedido{c.pedidos === 1 ? "" : "s"} · {moeda(c.total_gasto)} · último{" "}
-                    {dataCurta(c.ultimo_pedido_em)}
-                    {c.ultimo_produto ? ` · ${c.ultimo_produto}` : ""}
-                  </p>
-                  <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                    {c.avaliacoes > 0 ? (
-                      <span className="flex items-center gap-1 text-yellow-500">
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">{c.pedidos}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{moeda(c.total_gasto)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    {c.ultimo_ticket != null ? moeda(c.ultimo_ticket) : "—"}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    {c.nota_media != null ? (
+                      <span className="inline-flex items-center gap-1 text-yellow-500">
                         <Star className="size-3" />
-                        {c.nota_media} ({c.avaliacoes})
+                        {c.nota_media}
                       </span>
                     ) : (
-                      <span>sem avaliação</span>
+                      <span className="text-muted-foreground">—</span>
                     )}
-                    <span>
-                      · último contato: {c.ultimo_contato_em ? dataCurta(c.ultimo_contato_em) : "nunca"}
-                    </span>
-                  </p>
-                </div>
-                <Button size="sm" variant="outline" disabled={c.bloqueado} onClick={() => setAlvo(c)}>
-                  <Send className="size-4" />
-                  Mensagem
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    {c.avaliacoes > 0 ? c.avaliacoes : <span className="text-muted-foreground">—</span>}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                    {dataCurta(c.ultimo_pedido_em)}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                    {c.ultimo_contato_em ? dataCurta(c.ultimo_contato_em) : "nunca"}
+                  </td>
+                  <td
+                    className="max-w-[220px] truncate px-3 py-2 text-xs text-muted-foreground"
+                    title={c.ultimo_produto ?? ""}
+                  >
+                    {c.ultimo_produto ?? "—"}
+                  </td>
+                  <td className="px-2 py-2 text-right">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={c.bloqueado}
+                      onClick={() => setAlvo(c)}
+                    >
+                      <Send className="size-4" />
+                      Mensagem
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 
