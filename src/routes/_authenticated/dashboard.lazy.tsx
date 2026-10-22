@@ -1419,6 +1419,26 @@ function CurvaAbcTable({
   }>;
   loading: boolean;
 }) {
+  type Col = "produto" | "sku" | "unidades" | "receita" | "participacao" | "acumulado" | "classe";
+  const [sort, setSort] = useState<{ col: Col; dir: "asc" | "desc" } | null>(null);
+  const ordenados = useMemo(() => {
+    if (!sort) return data;
+    const m = sort.dir === "asc" ? 1 : -1;
+    return [...data].sort((a, b) => {
+      const va = a[sort.col];
+      const vb = b[sort.col];
+      if (typeof va === "number" && typeof vb === "number") return (va - vb) * m;
+      return String(va ?? "").localeCompare(String(vb ?? ""), "pt-BR", { numeric: true }) * m;
+    });
+  }, [data, sort]);
+  const clicar = (col: Col) =>
+    setSort((s) =>
+      s?.col !== col
+        ? { col, dir: col === "produto" || col === "sku" || col === "classe" ? "asc" : "desc" }
+        : s.dir === "desc"
+          ? { col, dir: "asc" }
+          : { col, dir: "desc" },
+    );
   if (loading) return <Skeleton className="h-72 w-full" />;
   if (!data.length)
     return (
@@ -1434,6 +1454,20 @@ function CurvaAbcTable({
       : c === "B"
         ? "bg-[color:var(--warning)]/15 text-[color:var(--warning)] border-[color:var(--warning)]/30"
         : "bg-muted text-muted-foreground border-border";
+  const Th = ({ col, label, align }: { col: Col; label: string; align: string }) => (
+    <th className={`px-3 py-2 ${align}`}>
+      <button
+        type="button"
+        onClick={() => clicar(col)}
+        className="inline-flex items-center gap-1 uppercase hover:text-foreground"
+      >
+        {label}
+        <span className="text-[10px]">
+          {sort?.col === col ? (sort.dir === "asc" ? "▲" : "▼") : "↕"}
+        </span>
+      </button>
+    </th>
+  );
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">
@@ -1444,17 +1478,17 @@ function CurvaAbcTable({
         <table className="w-full min-w-[600px] text-sm">
           <thead className="sticky top-0 bg-muted/50 text-xs uppercase text-muted-foreground">
             <tr>
-              <th className="px-3 py-2 text-left">Produto</th>
-              <th className="px-3 py-2 text-left">SKU</th>
-              <th className="px-3 py-2 text-right">Un.</th>
-              <th className="px-3 py-2 text-right">Receita</th>
-              <th className="px-3 py-2 text-right">Part.</th>
-              <th className="px-3 py-2 text-right">Acum.</th>
-              <th className="px-3 py-2 text-center">Classe</th>
+              <Th col="produto" label="Produto" align="text-left" />
+              <Th col="sku" label="SKU" align="text-left" />
+              <Th col="unidades" label="Un." align="text-right" />
+              <Th col="receita" label="Receita" align="text-right" />
+              <Th col="participacao" label="Part." align="text-right" />
+              <Th col="acumulado" label="Acum." align="text-right" />
+              <Th col="classe" label="Classe" align="text-center" />
             </tr>
           </thead>
           <tbody>
-            {data.map((r, i) => (
+            {ordenados.map((r, i) => (
               <tr key={r.sku + i} className="border-t hover:bg-muted/30">
                 <td className="max-w-[200px] truncate px-3 py-2 sm:max-w-[240px]" title={r.produto}>
                   {r.produto}
