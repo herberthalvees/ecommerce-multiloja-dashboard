@@ -11,7 +11,8 @@ export type FiltrosPublico = {
   ticket_min?: number | null;
   ticket_max?: number | null;
   inativo_dias?: number | null;
-  avaliacao?: "positiva" | "negativa" | "sem" | null;
+  avaliacao?: "avaliou" | "positiva" | "negativa" | "sem" | null;
+  recorrente?: boolean | null;
   sku?: string | null;
   janela_dias?: number | null;
 };
