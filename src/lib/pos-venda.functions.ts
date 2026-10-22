@@ -135,6 +135,8 @@ export const sugerirVariacoesPosVenda = createServerFn({ method: "POST" })
 export type ContatoDetalhe = {
   to_id: string;
   conversation_id: string | null;
+  loja_id: number | null;
+  loja_nome: string | null;
   comprador: string | null;
   ultima_em: string | null;
   pedidos: number;
@@ -161,6 +163,8 @@ export const listarContatosPosVenda = createServerFn({ method: "POST" })
       offset?: number;
       soAvaliaram?: boolean;
       soRecorrentes?: boolean;
+      ordem?: string;
+      direcao?: string;
     }) => ({
       busca: String(data?.busca ?? "").trim().slice(0, 60),
       janelaDias: Math.min(Math.max(Number(data?.janelaDias ?? 30) || 30, 0), 365),
@@ -168,6 +172,8 @@ export const listarContatosPosVenda = createServerFn({ method: "POST" })
       offset: Math.max(Number(data?.offset ?? 0) || 0, 0),
       soAvaliaram: data?.soAvaliaram === true,
       soRecorrentes: data?.soRecorrentes === true,
+      ordem: String(data?.ordem ?? "pedidos"),
+      direcao: String(data?.direcao ?? "desc") === "asc" ? "asc" : "desc",
     }),
   )
   .handler(async ({ data, context }) => {
@@ -178,6 +184,8 @@ export const listarContatosPosVenda = createServerFn({ method: "POST" })
       _offset: data.offset,
       _so_avaliaram: data.soAvaliaram,
       _so_recorrentes: data.soRecorrentes,
+      _ordem: data.ordem,
+      _direcao: data.direcao,
     });
     if (error) throw new Error(error.message);
     return res as unknown as ListaContatos;

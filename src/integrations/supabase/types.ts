@@ -2897,9 +2897,11 @@ export type Database = {
       pv_contatos_lista: {
         Args: {
           _busca?: string
+          _direcao?: string
           _janela_dias?: number
           _limite?: number
           _offset?: number
+          _ordem?: string
           _so_avaliaram?: boolean
           _so_recorrentes?: boolean
         }

@@ -18,3 +18,8 @@
 - [x] Filtro "só quem comprou mais de 1 vez" na lista de contatos
 - [x] Mesmos filtros no público de campanhas (avaliou qualquer nota / recorrente)
 - [x] Ordenar contatos por quem fez mais pedidos
+
+# Pós-venda — aba Contatos em tabela
+- [x] Lista em tabela com colunas ordenáveis (cliente, loja, pedidos, gasto, ticket, nota, avaliações, datas)
+- [x] Ordenação no banco, valendo para todas as páginas
+- [x] Coluna Loja em cada contato e botão de mensagem fixo na direita
