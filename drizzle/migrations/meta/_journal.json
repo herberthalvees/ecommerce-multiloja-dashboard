@@ -176,6 +176,13 @@
       "when": 1792631452329,
       "tag": "0024_pos_venda_filtros_avaliou_recorrente",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1792631497314,
+      "tag": "0025_pos_venda_contatos_lista_limpa",
+      "breakpoints": true
     }
   ]
 }
