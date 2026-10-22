@@ -1270,7 +1270,7 @@ function Contatos() {
         </Card>
       ) : (
         <div className="overflow-auto rounded-md border">
-          <table className="w-full min-w-[980px] text-sm">
+          <table className="w-full min-w-[900px] text-sm">
             <thead className="sticky top-0 z-10 bg-muted/60 text-xs uppercase text-muted-foreground">
               <tr>
                 <Th col="comprador" label="Cliente" align="text-left" />
@@ -1292,23 +1292,27 @@ function Contatos() {
                     Produto
                   </button>
                 </th>
-                <th className="px-2 py-2" aria-label="Ações" />
+                <th
+                  className="sticky right-0 z-20 border-l border-border bg-muted px-2 py-2"
+                  aria-label="Ações"
+                />
               </tr>
             </thead>
             <tbody>
               {itens.map((c) => (
                 <tr key={`${c.to_id}-${c.loja_id ?? ""}`} className="border-t hover:bg-muted/30">
-                  <td
-                    className="max-w-[220px] truncate px-3 py-2 font-medium"
-                    title={c.comprador ?? c.to_id}
-                  >
-                    {c.comprador ?? c.to_id}
-                    {c.bloqueado && (
-                      <Badge className="ml-2 bg-muted text-muted-foreground">
-                        <Lock className="mr-1 size-3" />
-                        {c.optout ? "opt-out" : "em janela"}
-                      </Badge>
-                    )}
+                  <td className="px-3 py-2 font-medium">
+                    <div className="flex items-center gap-2">
+                      <span className="max-w-[180px] truncate" title={c.comprador ?? c.to_id}>
+                        {c.comprador ?? c.to_id}
+                      </span>
+                      {c.bloqueado && (
+                        <Badge className="bg-muted text-muted-foreground">
+                          <Lock className="mr-1 size-3" />
+                          {c.optout ? "opt-out" : "em janela"}
+                        </Badge>
+                      )}
+                    </div>
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap text-xs text-muted-foreground">
                     {c.loja_nome ?? "—"}
@@ -1337,13 +1341,12 @@ function Contatos() {
                   <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
                     {c.ultimo_contato_em ? dataCurta(c.ultimo_contato_em) : "nunca"}
                   </td>
-                  <td
-                    className="max-w-[220px] truncate px-3 py-2 text-xs text-muted-foreground"
-                    title={c.ultimo_produto ?? ""}
-                  >
-                    {c.ultimo_produto ?? "—"}
+                  <td className="px-3 py-2 text-xs text-muted-foreground">
+                    <div className="max-w-[180px] truncate" title={c.ultimo_produto ?? ""}>
+                      {c.ultimo_produto ?? "—"}
+                    </div>
                   </td>
-                  <td className="px-2 py-2 text-right">
+                  <td className="sticky right-0 z-10 border-l border-border bg-background px-2 py-2 text-right">
                     <Button
                       size="sm"
                       variant="outline"
