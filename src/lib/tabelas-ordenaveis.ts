@@ -8,7 +8,8 @@ export function valorCelula(txt: string): number | string {
   if (!t || t === "—" || t === "-") return "";
   const limpo = t.replace(/R\$|%|x|\s/gi, "");
   if (/^-?[\d.]*,?\d+$/.test(limpo) && /\d/.test(limpo)) {
-    const n = Number(limpo.replace(/\./g, "").replace(",", "."));
+    const pontoDecimal = !limpo.includes(",") && /^-?\d+\.\d{1,2}$/.test(limpo);
+    const n = Number(pontoDecimal ? limpo : limpo.replace(/\./g, "").replace(",", "."));
     if (!Number.isNaN(n)) return n;
   }
   const d = t.match(/^(\d{2})\/(\d{2})(?:\/(\d{2,4}))?(?:\s+(\d{2}):(\d{2}))?/);
