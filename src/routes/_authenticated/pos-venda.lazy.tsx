@@ -1303,7 +1303,7 @@ function Contatos() {
                 <tr key={`${c.to_id}-${c.loja_id ?? ""}`} className="border-t hover:bg-muted/30">
                   <td className="px-3 py-2 font-medium">
                     <div className="flex items-center gap-2">
-                      <span className="max-w-[180px] truncate" title={c.comprador ?? c.to_id}>
+                      <span className="max-w-[150px] truncate" title={c.comprador ?? c.to_id}>
                         {c.comprador ?? c.to_id}
                       </span>
                       {c.bloqueado && (
@@ -1342,7 +1342,7 @@ function Contatos() {
                     {c.ultimo_contato_em ? dataCurta(c.ultimo_contato_em) : "nunca"}
                   </td>
                   <td className="px-3 py-2 text-xs text-muted-foreground">
-                    <div className="max-w-[180px] truncate" title={c.ultimo_produto ?? ""}>
+                    <div className="max-w-[150px] truncate" title={c.ultimo_produto ?? ""}>
                       {c.ultimo_produto ?? "—"}
                     </div>
                   </td>
@@ -1352,9 +1352,11 @@ function Contatos() {
                       variant="outline"
                       disabled={c.bloqueado}
                       onClick={() => setAlvo(c)}
+                      aria-label={`Mensagem para ${c.comprador ?? c.to_id}`}
+                      title={`Mensagem para ${c.comprador ?? c.to_id}`}
+                      className="px-2"
                     >
                       <Send className="size-4" />
-                      Mensagem
                     </Button>
                   </td>
                 </tr>
