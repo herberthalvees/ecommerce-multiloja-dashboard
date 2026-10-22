@@ -14,7 +14,7 @@
 - [x] Mostrar consulta em andamento e permitir interromper a resposta.
 - [x] Executar testes e verificar pergunta, continuação e interrupção no chat.
 # Pós-venda — filtros na aba Contatos
-- [ ] Filtro "só quem já avaliou a loja" na lista de contatos
-- [ ] Filtro "só quem comprou mais de 1 vez" na lista de contatos
-- [ ] Mesmos filtros no público de campanhas (avaliou qualquer nota / recorrente)
-- [ ] Ordenar contatos por quem fez mais pedidos
+- [x] Filtro "só quem já avaliou a loja" na lista de contatos
+- [x] Filtro "só quem comprou mais de 1 vez" na lista de contatos
+- [x] Mesmos filtros no público de campanhas (avaliou qualquer nota / recorrente)
+- [x] Ordenar contatos por quem fez mais pedidos
