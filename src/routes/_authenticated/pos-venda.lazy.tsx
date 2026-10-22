@@ -119,6 +119,7 @@ const filtrosVazios: FiltrosPublico = {
   ticket_max: null,
   inativo_dias: null,
   avaliacao: null,
+  recorrente: null,
   sku: null,
 };
 
@@ -632,9 +633,26 @@ function EditorCampanha({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="qualquer">Qualquer</SelectItem>
+                    <SelectItem value="avaliou">Já avaliou (qualquer nota)</SelectItem>
                     <SelectItem value="positiva">Avaliou 4–5 estrelas</SelectItem>
                     <SelectItem value="negativa">Avaliou 3 estrelas ou menos</SelectItem>
                     <SelectItem value="sem">Nunca avaliou</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Campo>
+              <Campo label="Recorrência">
+                <Select
+                  value={filtros.recorrente ? "recorrente" : "qualquer"}
+                  onValueChange={(v) =>
+                    setFiltros({ ...filtros, recorrente: v === "recorrente" ? true : null })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="qualquer">Qualquer</SelectItem>
+                    <SelectItem value="recorrente">Comprou mais de 1 vez</SelectItem>
                   </SelectContent>
                 </Select>
               </Campo>
