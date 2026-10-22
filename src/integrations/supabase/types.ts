@@ -2894,6 +2894,10 @@ export type Database = {
         }[]
       }
       pv_campanha_resultado: { Args: { _campanha: string }; Returns: Json }
+      pv_contato_pedidos: {
+        Args: { _loja_id: number; _to_id: string }
+        Returns: Json
+      }
       pv_contatos_lista: {
         Args: {
           _busca?: string
