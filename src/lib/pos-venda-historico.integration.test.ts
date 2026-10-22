@@ -4,6 +4,7 @@ import { loadEnv } from "vite";
 import { createClient } from "@supabase/supabase-js";
 import { describe, it, expect } from "vitest";
 import type { PedidoContato } from "./pos-venda.functions";
+import { resumirPedidosContato } from "./pos-venda-historico";
 
 // Local authenticated integration check; no credentials are stored in the project.
 const sessionPath = `${homedir()}/.cache/lovable-auth/session.json`;
@@ -26,6 +27,7 @@ describe.skipIf(!existsSync(sessionPath))("histórico real de contatos", () => {
     });
     expect(erroHistorico).toBeNull();
     const historico = resultado as PedidoContato[];
+    expect(resumirPedidosContato(historico)).toEqual({ total: 5, validos: 4, cancelados: 1, naoPagos: 0, devolucoes: 0 });
     const { data: pedidos, error: erroPedidos } = await db.from("pedidos")
       .select("order_sn,status").eq("loja_id", 1).eq("comprador_username", contato.comprador_username);
     expect(erroPedidos).toBeNull();
