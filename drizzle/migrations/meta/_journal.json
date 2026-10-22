@@ -169,6 +169,27 @@
       "when": 1792630552216,
       "tag": "0023_top_produtos_por_loja_e_variacao",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1792631452329,
+      "tag": "0024_pos_venda_filtros_avaliou_recorrente",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1792631497314,
+      "tag": "0025_pos_venda_contatos_lista_limpa",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1792631637147,
+      "tag": "0026_pos_venda_contatos_ordem_pedidos",
+      "breakpoints": true
     }
   ]
 }

@@ -2900,6 +2900,8 @@ export type Database = {
           _janela_dias?: number
           _limite?: number
           _offset?: number
+          _so_avaliaram?: boolean
+          _so_recorrentes?: boolean
         }
         Returns: Json
       }

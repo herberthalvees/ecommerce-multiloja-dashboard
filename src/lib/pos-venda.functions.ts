@@ -11,7 +11,8 @@ export type FiltrosPublico = {
   ticket_min?: number | null;
   ticket_max?: number | null;
   inativo_dias?: number | null;
-  avaliacao?: "positiva" | "negativa" | "sem" | null;
+  avaliacao?: "avaliou" | "positiva" | "negativa" | "sem" | null;
+  recorrente?: boolean | null;
   sku?: string | null;
   janela_dias?: number | null;
 };
@@ -152,18 +153,31 @@ export type ListaContatos = { total: number; itens: ContatoDetalhe[] };
 
 export const listarContatosPosVenda = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, exigirDono])
-  .inputValidator((data: { busca?: string; janelaDias?: number; limite?: number; offset?: number }) => ({
-    busca: String(data?.busca ?? "").trim().slice(0, 60),
-    janelaDias: Math.min(Math.max(Number(data?.janelaDias ?? 30) || 30, 0), 365),
-    limite: Math.min(Math.max(Number(data?.limite ?? 50) || 50, 1), 200),
-    offset: Math.max(Number(data?.offset ?? 0) || 0, 0),
-  }))
+  .inputValidator(
+    (data: {
+      busca?: string;
+      janelaDias?: number;
+      limite?: number;
+      offset?: number;
+      soAvaliaram?: boolean;
+      soRecorrentes?: boolean;
+    }) => ({
+      busca: String(data?.busca ?? "").trim().slice(0, 60),
+      janelaDias: Math.min(Math.max(Number(data?.janelaDias ?? 30) || 30, 0), 365),
+      limite: Math.min(Math.max(Number(data?.limite ?? 50) || 50, 1), 200),
+      offset: Math.max(Number(data?.offset ?? 0) || 0, 0),
+      soAvaliaram: data?.soAvaliaram === true,
+      soRecorrentes: data?.soRecorrentes === true,
+    }),
+  )
   .handler(async ({ data, context }) => {
     const { data: res, error } = await context.supabase.rpc("pv_contatos_lista", {
       _busca: data.busca || undefined,
       _janela_dias: data.janelaDias,
       _limite: data.limite,
       _offset: data.offset,
+      _so_avaliaram: data.soAvaliaram,
+      _so_recorrentes: data.soRecorrentes,
     });
     if (error) throw new Error(error.message);
     return res as unknown as ListaContatos;

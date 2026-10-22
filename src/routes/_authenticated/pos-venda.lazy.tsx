@@ -119,6 +119,7 @@ const filtrosVazios: FiltrosPublico = {
   ticket_max: null,
   inativo_dias: null,
   avaliacao: null,
+  recorrente: null,
   sku: null,
 };
 
@@ -632,9 +633,26 @@ function EditorCampanha({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="qualquer">Qualquer</SelectItem>
+                    <SelectItem value="avaliou">Já avaliou (qualquer nota)</SelectItem>
                     <SelectItem value="positiva">Avaliou 4–5 estrelas</SelectItem>
                     <SelectItem value="negativa">Avaliou 3 estrelas ou menos</SelectItem>
                     <SelectItem value="sem">Nunca avaliou</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Campo>
+              <Campo label="Recorrência">
+                <Select
+                  value={filtros.recorrente ? "recorrente" : "qualquer"}
+                  onValueChange={(v) =>
+                    setFiltros({ ...filtros, recorrente: v === "recorrente" ? true : null })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="qualquer">Qualquer</SelectItem>
+                    <SelectItem value="recorrente">Comprou mais de 1 vez</SelectItem>
                   </SelectContent>
                 </Select>
               </Campo>
@@ -1033,6 +1051,8 @@ function Contatos() {
   const [buscaAtiva, setBuscaAtiva] = useState("");
   const [pagina, setPagina] = useState(0);
   const [somenteLiberados, setSomenteLiberados] = useState(false);
+  const [soAvaliaram, setSoAvaliaram] = useState(false);
+  const [soRecorrentes, setSoRecorrentes] = useState(false);
   const [alvo, setAlvo] = useState<ContatoDetalhe | null>(null);
   const porPagina = 50;
 
@@ -1043,9 +1063,17 @@ function Contatos() {
   });
 
   const lista = useQuery({
-    queryKey: ["pv-contatos-lista", buscaAtiva, pagina],
+    queryKey: ["pv-contatos-lista", buscaAtiva, pagina, soAvaliaram, soRecorrentes],
     queryFn: () =>
-      listarFn({ data: { busca: buscaAtiva, limite: porPagina, offset: pagina * porPagina } }),
+      listarFn({
+        data: {
+          busca: buscaAtiva,
+          limite: porPagina,
+          offset: pagina * porPagina,
+          soAvaliaram,
+          soRecorrentes,
+        },
+      }),
   });
 
   const regras = status.data?.regras;
@@ -1149,6 +1177,28 @@ function Contatos() {
           onClick={() => setSomenteLiberados((v) => !v)}
         >
           Só liberados
+        </Button>
+        <Button
+          size="sm"
+          variant={soAvaliaram ? "default" : "outline"}
+          onClick={() => {
+            setPagina(0);
+            setSoAvaliaram((v) => !v);
+          }}
+        >
+          <Star className="size-4" />
+          Já avaliaram
+        </Button>
+        <Button
+          size="sm"
+          variant={soRecorrentes ? "default" : "outline"}
+          onClick={() => {
+            setPagina(0);
+            setSoRecorrentes((v) => !v);
+          }}
+        >
+          <RefreshCw className="size-4" />
+          Mais de 1 compra
         </Button>
         <span className="text-xs text-muted-foreground">{total} contatos</span>
       </div>
