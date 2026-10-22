@@ -204,6 +204,13 @@
       "when": 1792634610434,
       "tag": "0028_pos_venda_contatos_aval_direta",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1792634776502,
+      "tag": "0029_pos_venda_contatos_ordem_coluna",
+      "breakpoints": true
     }
   ]
 }
