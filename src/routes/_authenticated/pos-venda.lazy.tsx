@@ -1033,6 +1033,8 @@ function Contatos() {
   const [buscaAtiva, setBuscaAtiva] = useState("");
   const [pagina, setPagina] = useState(0);
   const [somenteLiberados, setSomenteLiberados] = useState(false);
+  const [soAvaliaram, setSoAvaliaram] = useState(false);
+  const [soRecorrentes, setSoRecorrentes] = useState(false);
   const [alvo, setAlvo] = useState<ContatoDetalhe | null>(null);
   const porPagina = 50;
 
