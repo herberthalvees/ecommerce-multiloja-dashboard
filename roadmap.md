@@ -23,3 +23,7 @@
 - [x] Lista em tabela com colunas ordenáveis (cliente, loja, pedidos, gasto, ticket, nota, avaliações, datas)
 - [x] Ordenação no banco, valendo para todas as páginas
 - [x] Coluna Loja em cada contato e botão de mensagem fixo na direita
+
+# Pós-venda — produtos comprados
+- [ ] Mostrar foto e tooltip com todos os produtos comprados, separados por loja e variação.
+- [ ] Verificar o contato real com mais de um produto e o carregamento da tabela.
