@@ -147,3 +147,9 @@
     color: var(--color-foreground);
   }
 }
+
+/* Modo apresentação: oculta valores (botão olhinho no topo) */
+html.ocultar-valores main :is(.tabular-nums, td, [class*="text-2xl"], [class*="text-3xl"], [class*="text-xl"], .recharts-text, .recharts-tooltip-wrapper) {
+  filter: blur(7px);
+  user-select: none;
+}
