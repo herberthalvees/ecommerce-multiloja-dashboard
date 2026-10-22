@@ -17,3 +17,4 @@
 - [ ] Filtro "só quem já avaliou a loja" na lista de contatos
 - [ ] Filtro "só quem comprou mais de 1 vez" na lista de contatos
 - [ ] Mesmos filtros no público de campanhas (avaliou qualquer nota / recorrente)
+- [ ] Ordenar contatos por quem fez mais pedidos
