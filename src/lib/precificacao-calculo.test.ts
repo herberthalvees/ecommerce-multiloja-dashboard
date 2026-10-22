@@ -15,3 +15,10 @@ describe("precificação", () => {
     expect(d.lucro).toBeCloseTo(41.1, 6);
   });
 });
+
+import { decomporCustos as dc2 } from "./precificacao-calculo";
+import { test as t2, expect as e2 } from "vitest";
+t2("abaixo de R$8 a taxa fixa é 50% do preço", () => {
+  e2(dc2(5.89, 0.15).taxaFixa).toBeCloseTo(2.945, 3);
+  e2(dc2(10, 1).taxaFixa).toBe(4.5);
+});
