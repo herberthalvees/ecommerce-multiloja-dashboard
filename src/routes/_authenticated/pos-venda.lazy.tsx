@@ -1064,7 +1064,8 @@ function Contatos() {
     | "nota_media"
     | "avaliacoes"
     | "ultimo_pedido_em"
-    | "ultimo_contato_em";
+    | "ultimo_contato_em"
+    | "loja_nome";
 
   const [ordem, setOrdem] = useState<ColunaOrdem>("pedidos");
   const [direcao, setDirecao] = useState<"asc" | "desc">("desc");
@@ -1269,10 +1270,11 @@ function Contatos() {
         </Card>
       ) : (
         <div className="overflow-auto rounded-md border">
-          <table className="w-full min-w-[900px] text-sm">
+          <table className="w-full min-w-[980px] text-sm">
             <thead className="sticky top-0 z-10 bg-muted/60 text-xs uppercase text-muted-foreground">
               <tr>
                 <Th col="comprador" label="Cliente" align="text-left" />
+                <Th col="loja_nome" label="Loja" align="text-left" />
                 <Th col="pedidos" label="Pedidos" align="text-right" />
                 <Th col="total_gasto" label="Gasto" align="text-right" />
                 <Th col="ultimo_ticket" label="Ticket" align="text-right" />
@@ -1295,7 +1297,7 @@ function Contatos() {
             </thead>
             <tbody>
               {itens.map((c) => (
-                <tr key={c.to_id} className="border-t hover:bg-muted/30">
+                <tr key={`${c.to_id}-${c.loja_id ?? ""}`} className="border-t hover:bg-muted/30">
                   <td
                     className="max-w-[220px] truncate px-3 py-2 font-medium"
                     title={c.comprador ?? c.to_id}
@@ -1307,6 +1309,9 @@ function Contatos() {
                         {c.optout ? "opt-out" : "em janela"}
                       </Badge>
                     )}
+                  </td>
+                  <td className="px-3 py-2 whitespace-nowrap text-xs text-muted-foreground">
+                    {c.loja_nome ?? "—"}
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">{c.pedidos}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{moeda(c.total_gasto)}</td>
