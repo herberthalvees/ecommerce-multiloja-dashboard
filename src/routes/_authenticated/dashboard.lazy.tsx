@@ -713,6 +713,22 @@ function DashboardPage() {
         </Card>
       )}
 
+      {comProd && (
+        <div className="flex flex-col gap-2 rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <span className="font-medium">Filtrando por produto:</span>{" "}
+            <span className="truncate">{prodSel?.produto ?? `ID ${prodItemId}`}</span>
+            <div className="text-xs text-muted-foreground">
+              Cards, comparativo e gráficos mostram só este produto (Ads da campanha dele).
+              Em trânsito, Top 10, Curva ABC e cancelados continuam da loja toda. Ads por hora não
+              existe por produto.
+            </div>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => setProdChave("todos")}>
+            Limpar filtro
+          </Button>
+        </div>
+      )}
       {erroKpis && (
         <Card className="border-destructive/40 bg-destructive/10">
           <CardContent className="flex items-center gap-3 p-4 text-sm">
