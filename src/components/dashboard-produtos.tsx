@@ -26,6 +26,8 @@ type Variacao = {
   unidades: number;
   receita: number;
   custo: number;
+  taxas: number;
+  imposto: number;
 };
 
 export type Produto = {
@@ -38,18 +40,21 @@ export type Produto = {
   unidades: number;
   receita: number;
   custo: number;
+  taxas: number;
+  imposto: number;
   adsInv: number;
   adsRec: number;
   variacoes: Variacao[];
 };
 
-type Col = "produto" | "pedidos" | "unidades" | "receita" | "preco" | "custo" | "adsInv" | "lucro";
+type Col = "produto" | "pedidos" | "unidades" | "receita" | "preco" | "custo" | "taxas" | "imposto" | "adsInv" | "lucro";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const int = (v: number) => v.toLocaleString("pt-BR");
 
-const lucroDe = (p: { receita: number; custo: number; adsInv?: number }) =>
-  p.receita - p.custo - (p.adsInv ?? 0);
+// Mesma conta dos cards: faturamento − tarifas − imposto − custo − Ads.
+const lucroDe = (p: { receita: number; custo: number; taxas: number; imposto: number; adsInv?: number }) =>
+  p.receita - p.taxas - p.imposto - p.custo - (p.adsInv ?? 0);
 
 export function produtosVariacoesQuery(p_de: string, p_ate: string, lojaId: number | null) {
   return {
@@ -76,6 +81,8 @@ export function produtosVariacoesQuery(p_de: string, p_ate: string, lojaId: numb
               unidades: 0,
               receita: 0,
               custo: 0,
+              taxas: 0,
+              imposto: 0,
               adsInv: Number(r.ads_investimento ?? 0),
               adsRec: Number(r.ads_receita ?? 0),
               variacoes: [],
@@ -94,12 +101,16 @@ export function produtosVariacoesQuery(p_de: string, p_ate: string, lojaId: numb
             unidades: Number(r.unidades ?? 0),
             receita: Number(r.receita ?? 0),
             custo: Number(r.custo ?? 0),
+            taxas: Number(r.taxas ?? 0),
+            imposto: Number(r.imposto ?? 0),
           };
           // pedidos do produto: soma por variação (um pedido com 2 variações conta 2)
           p.pedidos += v.pedidos;
           p.unidades += v.unidades;
           p.receita += v.receita;
           p.custo += v.custo;
+          p.taxas += v.taxas;
+          p.imposto += v.imposto;
           if (!p.imagem_url && v.imagem_url) p.imagem_url = v.imagem_url;
           p.variacoes.push(v);
         }
@@ -176,12 +187,14 @@ export function DashboardProdutos({
   }, [produtos, filtro, busca, ord]);
 
   const total = useMemo(() => {
-    const t = { pedidos: 0, unidades: 0, receita: 0, custo: 0, adsInv: 0, adsRec: 0 };
+    const t = { pedidos: 0, unidades: 0, receita: 0, custo: 0, taxas: 0, imposto: 0, adsInv: 0, adsRec: 0 };
     for (const p of visiveis) {
       t.pedidos += p.pedidos;
       t.unidades += p.unidades;
       t.receita += p.receita;
       t.custo += p.custo;
+      t.taxas += p.taxas;
+      t.imposto += p.imposto;
       t.adsInv += p.adsInv;
       t.adsRec += p.adsRec;
     }
@@ -225,6 +238,8 @@ export function DashboardProdutos({
           {brl(p.unidades ? p.receita / p.unidades : 0)}
         </td>
         <td className="px-3 py-2 text-right tabular-nums">{brl(p.custo)}</td>
+        <td className="px-3 py-2 text-right tabular-nums">{brl(p.taxas)}</td>
+        <td className="px-3 py-2 text-right tabular-nums">{brl(p.imposto)}</td>
         <td className="px-3 py-2 text-right tabular-nums">
           {ehProduto ? brl((p as Produto).adsInv) : "—"}
         </td>
@@ -261,7 +276,7 @@ export function DashboardProdutos({
               <X className="mr-1 h-4 w-4" /> Limpar
             </Button>
           </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+          <CardContent className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-9">
             {[
               ["Pedidos", int(selecionado.pedidos)],
               ["Unidades", int(selecionado.unidades)],
@@ -278,7 +293,8 @@ export function DashboardProdutos({
                   ? (selecionado.adsRec / selecionado.adsInv).toFixed(2).replace(".", ",")
                   : "—",
               ],
-              ["Lucro após CMV e Ads", brl(lucroDe(selecionado))],
+              ["Tarifas + imposto", brl(selecionado.taxas + selecionado.imposto)],
+              ["Lucro com Ads", brl(lucroDe(selecionado))],
             ].map(([l, v]) => (
               <div key={l} className="rounded-md border border-border p-3">
                 <div className="text-[11px] text-muted-foreground">{l}</div>
@@ -295,7 +311,7 @@ export function DashboardProdutos({
             <CardTitle className="text-base">Vendas por produto</CardTitle>
             <div className="text-xs text-muted-foreground">
               Clique no produto para ver as variações. Sem pedidos não pagos, cancelados e
-              devolvidos. Lucro aqui = faturamento − custo − Ads (sem tarifas Shopee e imposto).
+              devolvidos. Lucro = faturamento − tarifas − imposto − custo − Ads (mesma conta dos cards). Nas variações, lucro antes de Ads.
             </div>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -333,7 +349,7 @@ export function DashboardProdutos({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-sm">
+              <table className="w-full min-w-[1100px] text-sm">
                 <thead className="text-xs text-muted-foreground">
                   <tr className="border-b border-border">
                     <Th c="produto" label="Produto" right={false} />
@@ -342,6 +358,8 @@ export function DashboardProdutos({
                     <Th c="receita" label="Faturamento" />
                     <Th c="preco" label="Preço médio" />
                     <Th c="custo" label="Custo" />
+                    <Th c="taxas" label="Tarifas" />
+                    <Th c="imposto" label="Imposto" />
                     <Th c="adsInv" label="Ads" />
                     <Th c="lucro" label="Lucro" />
                   </tr>
