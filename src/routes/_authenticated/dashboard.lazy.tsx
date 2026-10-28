@@ -1204,18 +1204,7 @@ function DashboardPage() {
                           strokeWidth={1.5}
                           dot={{ r: 2.5, fill: "var(--color-chart-2)" }}
                           activeDot={{ r: 4 }}
-                        >
-                          <LabelList
-                            dataKey="pedidos"
-                            position="top"
-                            formatter={(v: number) => (Number(v) > 0 ? String(v) : "")}
-                            style={{
-                              fontSize: isMobile ? 9 : 10,
-                              fill: "var(--color-chart-2)",
-                              fontWeight: 600,
-                            }}
-                          />
-                        </Line>
+                        />
                       </ComposedChart>
                     </ResponsiveContainer>
                   )}
