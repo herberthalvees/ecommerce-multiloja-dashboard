@@ -60,6 +60,36 @@ const brlAbrev = (v: number) => {
   if (abs >= 1_000) return `R$ ${(v / 1_000).toFixed(1)}k`;
   return `R$ ${v.toFixed(0)}`;
 };
+
+// Rótulo de dados com contorno escuro atrás do texto, para ler bem sobre linhas e barras.
+const rotuloGrafico = (
+  props: any,
+  fmt: (v: number) => string,
+  cor: string,
+  dy: number,
+  fonte: number,
+) => {
+  const { x, y, value } = props;
+  const v = Number(value);
+  if (!v || v <= 0 || x == null || y == null) return null;
+  return (
+    <text
+      x={x}
+      y={y + dy}
+      textAnchor="middle"
+      fontSize={fonte}
+      fontWeight={700}
+      fill={cor}
+      stroke="var(--background)"
+      strokeWidth={3}
+      paintOrder="stroke"
+      style={{ pointerEvents: "none" }}
+    >
+      {fmt(v)}
+    </text>
+  );
+};
+};
 const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
 const toISO = (d: Date) => format(d, "yyyy-MM-dd");
 const fmtBR = (d: Date) => format(d, "dd/MM/yyyy");
