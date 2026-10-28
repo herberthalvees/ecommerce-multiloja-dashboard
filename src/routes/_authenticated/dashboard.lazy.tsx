@@ -89,6 +89,18 @@ const rotuloGrafico = (
     </text>
   );
 };
+// Topo "arredondado" de um eixo (0..max), como o gráfico escolheria, para compararmos
+// a altura das linhas sem precisar da escala interna do recharts.
+const MULTIPLICADORES_EIXO = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+const topoEixo = (max: number, inteiro = false) => {
+  if (!max || max <= 0) return 1;
+  const expoente = Math.pow(10, Math.floor(Math.log10(max)));
+  const base = max / expoente;
+  const mult = MULTIPLICADORES_EIXO.find((m) => base <= m + 1e-9) ?? 10;
+  const topo = mult * expoente;
+  return inteiro ? Math.max(1, Math.round(topo)) : topo;
+};
+
 const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
 const toISO = (d: Date) => format(d, "yyyy-MM-dd");
 const fmtBR = (d: Date) => format(d, "dd/MM/yyyy");
@@ -575,6 +587,27 @@ function DashboardPage() {
   });
 
   const semDadosHora = (serieHora ?? []).every((h) => h.pedidos === 0 && h.faturamento === 0);
+
+  // Topo de cada eixo calculado do mesmo jeito que o gráfico faria. Serve para saber a
+  // altura relativa de cada linha e esconder o rótulo de Ads quando ele cola em cima do
+  // valor de Vendido ou de Pedidos (ex.: madrugadas em que as três linhas se encostam).
+  const serieHoraData = serieHora ?? [];
+  const topoEixoEsq = topoEixo(
+    Math.max(0, ...serieHoraData.map((h) => Math.max(h.faturamento, h.ads))),
+  );
+  const topoEixoDir = topoEixo(
+    Math.max(0, ...serieHoraData.map((h) => h.pedidos)),
+    true,
+  );
+  const rotuloAds = (p: any) => {
+    const h = serieHoraData[p.index ?? 0];
+    if (!h) return null;
+    const altura = (v: number, topo: number) => v / topo;
+    const doAds = altura(h.ads, topoEixoEsq);
+    if (Math.abs(doAds - altura(h.faturamento, topoEixoEsq)) < 0.07) return null;
+    if (Math.abs(doAds - altura(h.pedidos, topoEixoDir)) < 0.07) return null;
+    return rotuloGrafico(p, brlAbrev, "var(--color-chart-3)", -8, isMobile ? 9 : 10);
+  };
   const rangeLabel = de.getTime() === ate.getTime() ? fmtBR(de) : `${fmtBR(de)} a ${fmtBR(ate)}`;
 
   return (
@@ -1340,6 +1373,8 @@ function DashboardPage() {
                   <YAxis
                     yAxisId="left"
                     width={isMobile ? 46 : 60}
+                    domain={[0, topoEixoEsq]}
+                    allowDecimals={false}
                     tick={{ fontSize: isMobile ? 10 : 11, fill: "var(--muted-foreground)" }}
                     stroke="var(--border)"
                     tickFormatter={(v) => brlAbrev(Number(v))}
@@ -1348,6 +1383,7 @@ function DashboardPage() {
                     yAxisId="right"
                     orientation="right"
                     width={isMobile ? 32 : 60}
+                    domain={[0, topoEixoDir]}
                     allowDecimals={false}
                     tick={{ fontSize: isMobile ? 10 : 11, fill: "var(--muted-foreground)" }}
                     stroke="var(--border)"
@@ -1423,7 +1459,9 @@ function DashboardPage() {
                     strokeWidth={1.5}
                     strokeDasharray="4 4"
                     dot={false}
-                  />
+                  >
+                    <LabelList dataKey="ads" content={rotuloAds} />
+                  </Line>
                 </ComposedChart>
               </ResponsiveContainer>
             )}
