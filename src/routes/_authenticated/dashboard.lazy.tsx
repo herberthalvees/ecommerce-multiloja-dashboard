@@ -1450,9 +1450,7 @@ function DashboardPage() {
                   >
                     <LabelList
                       dataKey="faturamento"
-                      content={(p: any) =>
-                        rotuloGrafico(p, brlAbrev, "var(--color-chart-1)", -8, isMobile ? 9 : 10)
-                      }
+                      content={rotuloVendido}
                     />
                   </Line>
                   <Line
@@ -1467,15 +1465,7 @@ function DashboardPage() {
                   >
                     <LabelList
                       dataKey="pedidos"
-                      content={(p: any) =>
-                        rotuloGrafico(
-                          p,
-                          (v) => String(v),
-                          "var(--color-chart-2)",
-                          14,
-                          isMobile ? 9 : 10,
-                        )
-                      }
+                      content={rotuloPedidos}
                     />
                   </Line>
                   <Line
