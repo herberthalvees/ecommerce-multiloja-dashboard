@@ -239,6 +239,13 @@
       "when": 1793146750520,
       "tag": "0033_dashboard_produto_painel",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1793147179039,
+      "tag": "0034_dashboard_produtos_variacoes_taxas",
+      "breakpoints": true
     }
   ]
 }

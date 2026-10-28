@@ -2426,6 +2426,7 @@ export type Database = {
           ads_receita: number
           custo: number
           imagem_url: string
+          imposto: number
           item_id: number
           loja_id: number
           model_id: number
@@ -2433,6 +2434,7 @@ export type Database = {
           produto: string
           receita: number
           sku: string
+          taxas: number
           unidades: number
           variacao: string
         }[]
