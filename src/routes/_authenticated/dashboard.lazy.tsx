@@ -1215,15 +1215,17 @@ function DashboardPage() {
                           ))}
                           <LabelList
                             dataKey="faturamento"
-                            content={(p: any) =>
-                              rotuloGrafico(
+                            content={(p: any) => {
+                              const total = (serie ?? []).length;
+                              if (total > 14 && (p.index ?? 0) % 2 !== 0) return null;
+                              return rotuloGrafico(
                                 p,
                                 brlAbrev,
                                 "var(--muted-foreground)",
                                 -6,
                                 isMobile ? 9 : 10,
-                              )
-                            }
+                              );
+                            }}
                           />
                         </Bar>
                         <Line
