@@ -44,7 +44,7 @@ import {
 import { CheckCircle2, AlertCircle, XCircle } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { DashboardProdutos } from "@/components/dashboard-produtos";
+import { DashboardProdutos, produtosVariacoesQuery } from "@/components/dashboard-produtos";
 
 export const Route = createLazyFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
@@ -205,8 +205,8 @@ function DashboardPage() {
   const ehDemo = useEhDemo();
 
   const {
-    data: kpis,
-    isLoading: loadKpis,
+    data: kpisLoja,
+    isLoading: loadKpisLoja,
     error: erroKpis,
   } = useQuery({
     queryKey: ["kpis", p_de, p_ate, lojaId],
@@ -249,7 +249,7 @@ function DashboardPage() {
     retry: 2,
   });
 
-  const { data: kpisPrev, isLoading: loadKpisPrev } = useQuery({
+  const { data: kpisPrevLoja, isLoading: loadKpisPrevLoja } = useQuery({
     queryKey: ["kpis-anterior", p_prev_de, p_prev_ate, minutoMax, lojaId],
     queryFn: async () => {
       const { data, error } =
@@ -290,7 +290,7 @@ function DashboardPage() {
     retry: 2,
   });
 
-  const { data: serie, isLoading: loadSerie } = useQuery({
+  const { data: serieLoja, isLoading: loadSerieLoja } = useQuery({
     queryKey: ["serie", p_de, p_ate, lojaId],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("dashboard_serie_periodo" as any, {
@@ -339,7 +339,7 @@ function DashboardPage() {
   });
 
 
-  const { data: serieHora, isLoading: loadHora } = useQuery({
+  const { data: serieHoraLoja, isLoading: loadHoraLoja } = useQuery({
     queryKey: ["serie-horaria", p_de, p_ate, lojaId],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("dashboard_serie_horaria" as any, {
@@ -360,7 +360,6 @@ function DashboardPage() {
     retry: 2,
   });
 
-  const semDadosHora = (serieHora ?? []).every((h) => h.pedidos === 0 && h.faturamento === 0);
 
   const { data: transito, isLoading: loadTransito } = useQuery({
     queryKey: ["pedidos-em-transito", lojaId],
@@ -383,7 +382,7 @@ function DashboardPage() {
     retry: 2,
   });
 
-  const { data: ads, isLoading: loadAds } = useQuery({
+  const { data: adsLoja, isLoading: loadAdsLoja } = useQuery({
     queryKey: ["ads-resumo", p_de, p_ate, lojaId],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("ads_resumo" as any, {
@@ -406,6 +405,96 @@ function DashboardPage() {
     staleTime: 60_000,
     retry: 2,
   });
+
+  // Filtro de produto: uma única chamada traz cards, comparativo e gráficos do produto.
+  const [prodChave, setProdChave] = useState<string>("todos");
+  const { data: listaProdutos } = useQuery(produtosVariacoesQuery(p_de, p_ate, lojaId));
+  const prodSel =
+    prodChave !== "todos" ? (listaProdutos ?? []).find((p) => p.chave === prodChave) : undefined;
+  const prodItemId = prodChave !== "todos" ? Number(prodChave.split("-")[1]) : null;
+  const prodLojaId = prodChave !== "todos" ? Number(prodChave.split("-")[0]) : null;
+  const { data: painelProd, isLoading: loadProd } = useQuery({
+    queryKey: ["dash-produto-painel", p_de, p_ate, p_prev_de, p_prev_ate, minutoMax, prodLojaId, prodItemId],
+    enabled: prodItemId != null,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("dashboard_produto_painel" as any, {
+        p_de,
+        p_ate,
+        p_prev_de,
+        p_prev_ate,
+        p_minuto_max: minutoMax,
+        p_loja_id: prodLojaId,
+        p_item_id: prodItemId,
+      });
+      if (error) throw error;
+      const d = (data ?? {}) as any;
+      const mapK = (r: any) => ({
+        pedidosValidos: Number(r?.pedidos_validos ?? 0),
+        unidades: Number(r?.unidades ?? 0),
+        faturamento: Number(r?.faturamento ?? 0),
+        ticketMedio: Number(r?.ticket_medio ?? 0),
+        cancelados: Number(r?.pedidos_cancelados ?? 0),
+        valorCancelado: Number(r?.valor_cancelado ?? 0),
+        devolvidos: Number(r?.pedidos_devolvidos ?? 0),
+        valorDevolvido: Number(r?.valor_devolvido ?? 0),
+        taxas: Number(r?.taxas ?? 0),
+        taxasPct: Number(r?.taxas_pct ?? 0),
+        custoTotal: Number(r?.custo_total ?? 0),
+        custoPct: Number(r?.custo_pct ?? 0),
+        coberturaCusto: Number(r?.cobertura_custo ?? 0),
+        imposto: Number(r?.imposto ?? 0),
+        impostoPct: Number(r?.imposto_pct ?? 0),
+        valorLiquido: Number(r?.valor_liquido ?? 0),
+        lucroSemAds: Number(r?.lucro_sem_ads ?? 0),
+        lucroSemAdsPct: Number(r?.lucro_sem_ads_pct ?? 0),
+        lucroComAds: Number(r?.lucro_com_ads ?? 0),
+        lucroComAdsPct: Number(r?.lucro_com_ads_pct ?? 0),
+        lucroMedio: Number(r?.lucro_medio ?? 0),
+      });
+      const k = mapK(d.kpis);
+      const inv = Number(d.kpis?.ads_investimento ?? 0);
+      const rec = Number(d.kpis?.ads_receita ?? 0);
+      return {
+        kpis: k,
+        kpisPrev: mapK(d.kpis_prev),
+        serie: ((d.serie as any[]) ?? []).map((r) => ({
+          periodo: String(r.periodo),
+          rotulo: String(r.rotulo),
+          pedidos: Number(r.pedidos ?? 0),
+          faturamento: Number(r.faturamento ?? 0),
+          parcial: Boolean(r.parcial),
+        })),
+        serieHora: ((d.serie_hora as any[]) ?? []).map((r) => ({
+          rotulo: String(r.rotulo),
+          pedidos: Number(r.pedidos ?? 0),
+          faturamento: Number(r.faturamento ?? 0),
+          ads: 0,
+        })),
+        ads: {
+          investimento: inv,
+          receita: rec,
+          pedidos: Number(d.kpis?.ads_pedidos ?? 0),
+          roas: inv ? rec / inv : 0,
+          acos: rec ? (100 * inv) / rec : 0,
+          tacos: k.faturamento ? (100 * inv) / k.faturamento : 0,
+        },
+      };
+    },
+    placeholderData: (prev) => prev,
+    staleTime: 60_000,
+    retry: 2,
+  });
+  const comProd = prodItemId != null;
+  const kpis = comProd ? painelProd?.kpis : kpisLoja;
+  const kpisPrev = comProd ? painelProd?.kpisPrev : kpisPrevLoja;
+  const serie = comProd ? painelProd?.serie : serieLoja;
+  const serieHora = comProd ? painelProd?.serieHora : serieHoraLoja;
+  const ads = comProd ? painelProd?.ads : adsLoja;
+  const loadKpis = comProd ? loadProd : loadKpisLoja;
+  const loadKpisPrev = comProd ? loadProd : loadKpisPrevLoja;
+  const loadSerie = comProd ? loadProd : loadSerieLoja;
+  const loadHora = comProd ? loadProd : loadHoraLoja;
+  const loadAds = comProd ? loadProd : loadAdsLoja;
 
   const { data: cancelados, isLoading: loadCanc } = useQuery({
     queryKey: ["cancelados", p_de, p_ate, lojaId],
@@ -454,6 +543,7 @@ function DashboardPage() {
     retry: 2,
   });
 
+  const semDadosHora = (serieHora ?? []).every((h) => h.pedidos === 0 && h.faturamento === 0);
   const rangeLabel = de.getTime() === ate.getTime() ? fmtBR(de) : `${fmtBR(de)} a ${fmtBR(ate)}`;
 
   return (
@@ -516,6 +606,21 @@ function DashboardPage() {
           <span className="hidden text-xs text-muted-foreground md:inline tabular-nums">
             {rangeLabel}
           </span>
+          <Select value={prodChave} onValueChange={setProdChave}>
+            <SelectTrigger className="w-full min-w-44 flex-1 sm:w-64 sm:flex-none" title="Filtrar todo o painel por um produto">
+              <SelectValue placeholder="Todos os produtos" />
+            </SelectTrigger>
+            <SelectContent className="max-h-80">
+              <SelectItem value="todos">Todos os produtos</SelectItem>
+              {[...(listaProdutos ?? [])]
+                .sort((a, b) => b.receita - a.receita)
+                .map((p) => (
+                  <SelectItem key={p.chave} value={p.chave}>
+                    {p.produto.length > 55 ? p.produto.slice(0, 55) + "…" : p.produto}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
           <Select
             value={preset}
             onValueChange={(v) => {
@@ -608,6 +713,22 @@ function DashboardPage() {
         </Card>
       )}
 
+      {comProd && (
+        <div className="flex flex-col gap-2 rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <span className="font-medium">Filtrando por produto:</span>{" "}
+            <span className="truncate">{prodSel?.produto ?? `ID ${prodItemId}`}</span>
+            <div className="text-xs text-muted-foreground">
+              Cards, comparativo e gráficos mostram só este produto (Ads da campanha dele).
+              Em trânsito, Top 10, Curva ABC e cancelados continuam da loja toda. Ads por hora não
+              existe por produto.
+            </div>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => setProdChave("todos")}>
+            Limpar filtro
+          </Button>
+        </div>
+      )}
       {erroKpis && (
         <Card className="border-destructive/40 bg-destructive/10">
           <CardContent className="flex items-center gap-3 p-4 text-sm">
@@ -1245,7 +1366,13 @@ function DashboardPage() {
         </CardContent>
       </Card>
 
-      <DashboardProdutos p_de={p_de} p_ate={p_ate} lojaId={lojaId} />
+      <DashboardProdutos
+        p_de={p_de}
+        p_ate={p_ate}
+        lojaId={lojaId}
+        filtro={prodChave}
+        setFiltro={setProdChave}
+      />
     </div>
   );
 }

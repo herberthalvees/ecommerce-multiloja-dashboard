@@ -28,7 +28,7 @@ type Variacao = {
   custo: number;
 };
 
-type Produto = {
+export type Produto = {
   chave: string;
   loja_id: number;
   item_id: number;
@@ -51,76 +51,83 @@ const int = (v: number) => v.toLocaleString("pt-BR");
 const lucroDe = (p: { receita: number; custo: number; adsInv?: number }) =>
   p.receita - p.custo - (p.adsInv ?? 0);
 
+export function produtosVariacoesQuery(p_de: string, p_ate: string, lojaId: number | null) {
+  return {
+    queryKey: ["dash-produtos-variacoes", p_de, p_ate, lojaId],
+    queryFn: async (): Promise<Produto[]> => {
+        const { data, error } = await supabase.rpc("dashboard_produtos_variacoes" as any, {
+          p_de,
+          p_ate,
+          p_loja_id: lojaId,
+        });
+        if (error) throw error;
+        const mapa = new Map<string, Produto>();
+        for (const r of (data as any[]) ?? []) {
+          const chave = `${r.loja_id}-${r.item_id}`;
+          let p = mapa.get(chave);
+          if (!p) {
+            p = {
+              chave,
+              loja_id: Number(r.loja_id),
+              item_id: Number(r.item_id),
+              produto: String(r.produto ?? r.sku ?? r.item_id),
+              imagem_url: r.imagem_url ?? null,
+              pedidos: 0,
+              unidades: 0,
+              receita: 0,
+              custo: 0,
+              adsInv: Number(r.ads_investimento ?? 0),
+              adsRec: Number(r.ads_receita ?? 0),
+              variacoes: [],
+            };
+            mapa.set(chave, p);
+          }
+          const v: Variacao = {
+            loja_id: Number(r.loja_id),
+            item_id: Number(r.item_id),
+            model_id: Number(r.model_id),
+            produto: String(r.produto ?? ""),
+            variacao: r.variacao ?? null,
+            sku: r.sku ?? null,
+            imagem_url: r.imagem_url ?? null,
+            pedidos: Number(r.pedidos ?? 0),
+            unidades: Number(r.unidades ?? 0),
+            receita: Number(r.receita ?? 0),
+            custo: Number(r.custo ?? 0),
+          };
+          // pedidos do produto: soma por variação (um pedido com 2 variações conta 2)
+          p.pedidos += v.pedidos;
+          p.unidades += v.unidades;
+          p.receita += v.receita;
+          p.custo += v.custo;
+          if (!p.imagem_url && v.imagem_url) p.imagem_url = v.imagem_url;
+          p.variacoes.push(v);
+        }
+        return [...mapa.values()];
+      },
+    placeholderData: (prev: Produto[] | undefined) => prev,
+    staleTime: 60_000,
+  };
+}
+
 export function DashboardProdutos({
   p_de,
   p_ate,
   lojaId,
+  filtro,
+  setFiltro,
 }: {
   p_de: string;
   p_ate: string;
   lojaId: number | null;
+  filtro: string;
+  setFiltro: (v: string) => void;
 }) {
-  const [filtro, setFiltro] = useState<string>("todos");
   const [busca, setBusca] = useState("");
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
   const [ord, setOrd] = useState<{ col: Col; desc: boolean }>({ col: "pedidos", desc: true });
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["dash-produtos-variacoes", p_de, p_ate, lojaId],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("dashboard_produtos_variacoes" as any, {
-        p_de,
-        p_ate,
-        p_loja_id: lojaId,
-      });
-      if (error) throw error;
-      const mapa = new Map<string, Produto>();
-      for (const r of (data as any[]) ?? []) {
-        const chave = `${r.loja_id}-${r.item_id}`;
-        let p = mapa.get(chave);
-        if (!p) {
-          p = {
-            chave,
-            loja_id: Number(r.loja_id),
-            item_id: Number(r.item_id),
-            produto: String(r.produto ?? r.sku ?? r.item_id),
-            imagem_url: r.imagem_url ?? null,
-            pedidos: 0,
-            unidades: 0,
-            receita: 0,
-            custo: 0,
-            adsInv: Number(r.ads_investimento ?? 0),
-            adsRec: Number(r.ads_receita ?? 0),
-            variacoes: [],
-          };
-          mapa.set(chave, p);
-        }
-        const v: Variacao = {
-          loja_id: Number(r.loja_id),
-          item_id: Number(r.item_id),
-          model_id: Number(r.model_id),
-          produto: String(r.produto ?? ""),
-          variacao: r.variacao ?? null,
-          sku: r.sku ?? null,
-          imagem_url: r.imagem_url ?? null,
-          pedidos: Number(r.pedidos ?? 0),
-          unidades: Number(r.unidades ?? 0),
-          receita: Number(r.receita ?? 0),
-          custo: Number(r.custo ?? 0),
-        };
-        // pedidos do produto: soma por variação (um pedido com 2 variações conta 2)
-        p.pedidos += v.pedidos;
-        p.unidades += v.unidades;
-        p.receita += v.receita;
-        p.custo += v.custo;
-        if (!p.imagem_url && v.imagem_url) p.imagem_url = v.imagem_url;
-        p.variacoes.push(v);
-      }
-      return [...mapa.values()];
-    },
-    placeholderData: (prev) => prev,
-    staleTime: 60_000,
-  });
+  const { data, isLoading } = useQuery(produtosVariacoesQuery(p_de, p_ate, lojaId));
 
   const produtos = data ?? [];
   const opcoes = useMemo(
