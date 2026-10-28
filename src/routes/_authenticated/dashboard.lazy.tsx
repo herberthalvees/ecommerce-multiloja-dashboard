@@ -45,6 +45,7 @@ import { CheckCircle2, AlertCircle, XCircle } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { DashboardProdutos, produtosVariacoesQuery } from "@/components/dashboard-produtos";
+import { OpcaoProduto } from "@/components/opcao-produto";
 
 export const Route = createLazyFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
@@ -616,7 +617,7 @@ function DashboardPage() {
                 .sort((a, b) => b.receita - a.receita)
                 .map((p) => (
                   <SelectItem key={p.chave} value={p.chave}>
-                    {p.produto.length > 55 ? p.produto.slice(0, 55) + "…" : p.produto}
+                    <OpcaoProduto imagem={p.imagem_url} nome={p.produto} max={55} />
                   </SelectItem>
                 ))}
             </SelectContent>
