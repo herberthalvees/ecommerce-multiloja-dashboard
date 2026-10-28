@@ -599,14 +599,42 @@ function DashboardPage() {
     Math.max(0, ...serieHoraData.map((h) => h.pedidos)),
     true,
   );
-  const rotuloAds = (p: any) => {
-    const h = serieHoraData[p.index ?? 0];
+  // Rótulos sem "R$" (o eixo já mostra) para caber nos 24 horários.
+  const numCurto = (v: number) => {
+    if (v >= 1_000) return `${(v / 1_000).toFixed(1).replace(".", ",")}k`;
+    return v.toFixed(0);
+  };
+  const fonteHora = isMobile ? 8 : 9;
+  const alturas = (i: number) => {
+    const h = serieHoraData[i];
     if (!h) return null;
-    const altura = (v: number, topo: number) => v / topo;
-    const doAds = altura(h.ads, topoEixoEsq);
-    if (Math.abs(doAds - altura(h.faturamento, topoEixoEsq)) < 0.07) return null;
-    if (Math.abs(doAds - altura(h.pedidos, topoEixoDir)) < 0.07) return null;
-    return rotuloGrafico(p, brlAbrev, "var(--color-chart-3)", -8, isMobile ? 9 : 10);
+    return {
+      f: h.faturamento / topoEixoEsq,
+      p: h.pedidos / topoEixoDir,
+      a: h.ads / topoEixoEsq,
+    };
+  };
+  // No celular, só horários pares, para não amontoar.
+  const pulaHora = (i: number) => isMobile && i % 2 === 1;
+  // Vendido fica do lado de fora: acima se for a linha mais alta, abaixo se for a mais baixa.
+  const rotuloVendido = (p: any) => {
+    const al = alturas(p.index ?? 0);
+    if (!al || pulaHora(p.index ?? 0)) return null;
+    const acima = al.f >= al.p - 0.02;
+    return rotuloGrafico(p, numCurto, "var(--color-chart-1)", acima ? -9 : 15, fonteHora);
+  };
+  const rotuloPedidos = (p: any) => {
+    const al = alturas(p.index ?? 0);
+    if (!al || pulaHora(p.index ?? 0)) return null;
+    const vendidoAcima = al.f >= al.p - 0.02;
+    return rotuloGrafico(p, (v) => String(v), "var(--color-chart-2)", vendidoAcima ? 15 : -9, fonteHora);
+  };
+  const rotuloAds = (p: any) => {
+    const al = alturas(p.index ?? 0);
+    if (!al || pulaHora(p.index ?? 0)) return null;
+    // Só mostra quando o Ads está bem abaixo das outras duas linhas (sem disputar espaço).
+    if (Math.min(al.f, al.p) - al.a < 0.2) return null;
+    return rotuloGrafico(p, numCurto, "var(--color-chart-3)", -7, fonteHora);
   };
   const rangeLabel = de.getTime() === ate.getTime() ? fmtBR(de) : `${fmtBR(de)} a ${fmtBR(ate)}`;
 
@@ -1422,9 +1450,7 @@ function DashboardPage() {
                   >
                     <LabelList
                       dataKey="faturamento"
-                      content={(p: any) =>
-                        rotuloGrafico(p, brlAbrev, "var(--color-chart-1)", -8, isMobile ? 9 : 10)
-                      }
+                      content={rotuloVendido}
                     />
                   </Line>
                   <Line
@@ -1439,15 +1465,7 @@ function DashboardPage() {
                   >
                     <LabelList
                       dataKey="pedidos"
-                      content={(p: any) =>
-                        rotuloGrafico(
-                          p,
-                          (v) => String(v),
-                          "var(--color-chart-2)",
-                          14,
-                          isMobile ? 9 : 10,
-                        )
-                      }
+                      content={rotuloPedidos}
                     />
                   </Line>
                   <Line
