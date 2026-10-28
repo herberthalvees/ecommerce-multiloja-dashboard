@@ -225,6 +225,13 @@
       "when": 1792635612496,
       "tag": "0031_pos_venda_historico_pedidos_contato",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1793146371013,
+      "tag": "0032_dashboard_produtos_variacoes",
+      "breakpoints": true
     }
   ]
 }
