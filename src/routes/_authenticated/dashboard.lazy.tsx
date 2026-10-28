@@ -1216,13 +1216,15 @@ function DashboardPage() {
                           ))}
                           <LabelList
                             dataKey="faturamento"
-                            position="top"
-                            formatter={(v: number) => (Number(v) > 0 ? brlAbrev(Number(v)) : "")}
-                            style={{
-                              fontSize: isMobile ? 9 : 10,
-                              fill: "var(--muted-foreground)",
-                              fontWeight: 600,
-                            }}
+                            content={(p: any) =>
+                              rotuloGrafico(
+                                p,
+                                brlAbrev,
+                                "var(--muted-foreground)",
+                                -6,
+                                isMobile ? 9 : 10,
+                              )
+                            }
                           />
                         </Bar>
                         <Line
@@ -1383,13 +1385,9 @@ function DashboardPage() {
                   >
                     <LabelList
                       dataKey="faturamento"
-                      position="top"
-                      formatter={(v: number) => (Number(v) > 0 ? brlAbrev(Number(v)) : "")}
-                      style={{
-                        fontSize: isMobile ? 9 : 10,
-                        fill: "var(--color-chart-1)",
-                        fontWeight: 600,
-                      }}
+                      content={(p: any) =>
+                        rotuloGrafico(p, brlAbrev, "var(--color-chart-1)", -8, isMobile ? 9 : 10)
+                      }
                     />
                   </Line>
                   <Line
@@ -1404,13 +1402,15 @@ function DashboardPage() {
                   >
                     <LabelList
                       dataKey="pedidos"
-                      position="bottom"
-                      formatter={(v: number) => (Number(v) > 0 ? String(v) : "")}
-                      style={{
-                        fontSize: isMobile ? 9 : 10,
-                        fill: "var(--color-chart-2)",
-                        fontWeight: 600,
-                      }}
+                      content={(p: any) =>
+                        rotuloGrafico(
+                          p,
+                          (v) => String(v),
+                          "var(--color-chart-2)",
+                          14,
+                          isMobile ? 9 : 10,
+                        )
+                      }
                     />
                   </Line>
                   <Line
