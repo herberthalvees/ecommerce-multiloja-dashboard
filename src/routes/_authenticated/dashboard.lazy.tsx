@@ -89,7 +89,6 @@ const rotuloGrafico = (
     </text>
   );
 };
-};
 const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
 const toISO = (d: Date) => format(d, "yyyy-MM-dd");
 const fmtBR = (d: Date) => format(d, "dd/MM/yyyy");
