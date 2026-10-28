@@ -44,6 +44,7 @@ import {
 import { CheckCircle2, AlertCircle, XCircle } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { DashboardProdutos } from "@/components/dashboard-produtos";
 
 export const Route = createLazyFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
@@ -337,22 +338,6 @@ function DashboardPage() {
     retry: 2,
   });
 
-  const { data: recentes, isLoading: loadRec } = useQuery({
-    queryKey: ["recentes", lojaId],
-    queryFn: async () => {
-      let q = supabase
-        .from("pedidos")
-        .select("order_sn, status, valor_total, comprador_username, data_criacao_pedido")
-        .order("data_criacao_pedido", { ascending: false, nullsFirst: false })
-        .limit(10);
-      if (lojaId != null) q = (q as any).eq("loja_id", lojaId);
-      const { data, error } = await q;
-      if (error) throw error;
-      return data ?? [];
-    },
-    placeholderData: (prev) => prev,
-    staleTime: 60_000,
-  });
 
   const { data: serieHora, isLoading: loadHora } = useQuery({
     queryKey: ["serie-horaria", p_de, p_ate, lojaId],
@@ -1260,52 +1245,7 @@ function DashboardPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Pedidos recentes</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {loadRec ? (
-            <div className="space-y-2">
-              {[...Array(5)].map((_, i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ))}
-            </div>
-          ) : (recentes ?? []).length === 0 ? (
-            <EmptyMini msg="Nenhum pedido ainda. Conecte a loja em Configurações." />
-          ) : (
-            <div className="divide-y divide-border">
-              {(recentes ?? []).map((p) => (
-                <div
-                  key={p.order_sn}
-                  className="flex items-center justify-between gap-3 py-3 text-sm"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="font-medium truncate">#{p.order_sn}</div>
-                    <div className="text-xs text-muted-foreground truncate">
-                      {p.comprador_username ?? "—"} ·{" "}
-                      {p.data_criacao_pedido
-                        ? new Date(p.data_criacao_pedido).toLocaleString("pt-BR")
-                        : "—"}
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
-                    <Badge
-                      variant="secondary"
-                      className="max-w-[9rem] truncate text-[10px] sm:text-xs"
-                    >
-                      {p.status ?? "—"}
-                    </Badge>
-                    <span className="tabular-nums font-medium">
-                      {brl(Number(p.valor_total ?? 0))}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <DashboardProdutos p_de={p_de} p_ate={p_ate} lojaId={lojaId} />
     </div>
   );
 }
