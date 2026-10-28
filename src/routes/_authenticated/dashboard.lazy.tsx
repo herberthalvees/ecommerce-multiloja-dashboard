@@ -60,6 +60,35 @@ const brlAbrev = (v: number) => {
   if (abs >= 1_000) return `R$ ${(v / 1_000).toFixed(1)}k`;
   return `R$ ${v.toFixed(0)}`;
 };
+
+// Rótulo de dados com contorno escuro atrás do texto, para ler bem sobre linhas e barras.
+const rotuloGrafico = (
+  props: any,
+  fmt: (v: number) => string,
+  cor: string,
+  dy: number,
+  fonte: number,
+) => {
+  const { x, y, value } = props;
+  const v = Number(value);
+  if (!v || v <= 0 || x == null || y == null) return null;
+  return (
+    <text
+      x={x}
+      y={y + dy}
+      textAnchor="middle"
+      fontSize={fonte}
+      fontWeight={700}
+      fill={cor}
+      stroke="var(--background)"
+      strokeWidth={3}
+      paintOrder="stroke"
+      style={{ pointerEvents: "none" }}
+    >
+      {fmt(v)}
+    </text>
+  );
+};
 const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
 const toISO = (d: Date) => format(d, "yyyy-MM-dd");
 const fmtBR = (d: Date) => format(d, "dd/MM/yyyy");
@@ -1186,12 +1215,16 @@ function DashboardPage() {
                           ))}
                           <LabelList
                             dataKey="faturamento"
-                            position="top"
-                            formatter={(v: number) => (Number(v) > 0 ? brlAbrev(Number(v)) : "")}
-                            style={{
-                              fontSize: isMobile ? 9 : 10,
-                              fill: "var(--muted-foreground)",
-                              fontWeight: 600,
+                            content={(p: any) => {
+                              const total = (serie ?? []).length;
+                              if (total > 14 && (p.index ?? 0) % 2 !== 0) return null;
+                              return rotuloGrafico(
+                                p,
+                                brlAbrev,
+                                "var(--muted-foreground)",
+                                -6,
+                                isMobile ? 9 : 10,
+                              );
                             }}
                           />
                         </Bar>
@@ -1353,13 +1386,9 @@ function DashboardPage() {
                   >
                     <LabelList
                       dataKey="faturamento"
-                      position="top"
-                      formatter={(v: number) => (Number(v) > 0 ? brlAbrev(Number(v)) : "")}
-                      style={{
-                        fontSize: isMobile ? 9 : 10,
-                        fill: "var(--color-chart-1)",
-                        fontWeight: 600,
-                      }}
+                      content={(p: any) =>
+                        rotuloGrafico(p, brlAbrev, "var(--color-chart-1)", -8, isMobile ? 9 : 10)
+                      }
                     />
                   </Line>
                   <Line
@@ -1374,13 +1403,15 @@ function DashboardPage() {
                   >
                     <LabelList
                       dataKey="pedidos"
-                      position="bottom"
-                      formatter={(v: number) => (Number(v) > 0 ? String(v) : "")}
-                      style={{
-                        fontSize: isMobile ? 9 : 10,
-                        fill: "var(--color-chart-2)",
-                        fontWeight: 600,
-                      }}
+                      content={(p: any) =>
+                        rotuloGrafico(
+                          p,
+                          (v) => String(v),
+                          "var(--color-chart-2)",
+                          14,
+                          isMobile ? 9 : 10,
+                        )
+                      }
                     />
                   </Line>
                   <Line
