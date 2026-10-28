@@ -32,6 +32,7 @@ import {
   CartesianGrid,
   Legend,
   Cell,
+  LabelList,
 } from "recharts";
 import {
   Snowflake,
@@ -1183,6 +1184,16 @@ function DashboardPage() {
                           {(serie ?? []).map((entry, i) => (
                             <Cell key={i} fillOpacity={entry.parcial ? 0.4 : 1} />
                           ))}
+                          <LabelList
+                            dataKey="faturamento"
+                            position="top"
+                            formatter={(v: number) => (Number(v) > 0 ? brlAbrev(Number(v)) : "")}
+                            style={{
+                              fontSize: isMobile ? 9 : 10,
+                              fill: "var(--muted-foreground)",
+                              fontWeight: 600,
+                            }}
+                          />
                         </Bar>
                         <Line
                           yAxisId="right"
@@ -1193,7 +1204,18 @@ function DashboardPage() {
                           strokeWidth={1.5}
                           dot={{ r: 2.5, fill: "var(--color-chart-2)" }}
                           activeDot={{ r: 4 }}
-                        />
+                        >
+                          <LabelList
+                            dataKey="pedidos"
+                            position="top"
+                            formatter={(v: number) => (Number(v) > 0 ? String(v) : "")}
+                            style={{
+                              fontSize: isMobile ? 9 : 10,
+                              fill: "var(--color-chart-2)",
+                              fontWeight: 600,
+                            }}
+                          />
+                        </Line>
                       </ComposedChart>
                     </ResponsiveContainer>
                   )}
@@ -1339,7 +1361,18 @@ function DashboardPage() {
                     strokeWidth={2}
                     dot={{ r: 2 }}
                     activeDot={{ r: 4 }}
-                  />
+                  >
+                    <LabelList
+                      dataKey="faturamento"
+                      position="top"
+                      formatter={(v: number) => (Number(v) > 0 ? brlAbrev(Number(v)) : "")}
+                      style={{
+                        fontSize: isMobile ? 9 : 10,
+                        fill: "var(--color-chart-1)",
+                        fontWeight: 600,
+                      }}
+                    />
+                  </Line>
                   <Line
                     yAxisId="right"
                     type="monotone"
@@ -1349,7 +1382,18 @@ function DashboardPage() {
                     strokeWidth={1.5}
                     dot={{ r: 2 }}
                     activeDot={{ r: 4 }}
-                  />
+                  >
+                    <LabelList
+                      dataKey="pedidos"
+                      position="bottom"
+                      formatter={(v: number) => (Number(v) > 0 ? String(v) : "")}
+                      style={{
+                        fontSize: isMobile ? 9 : 10,
+                        fill: "var(--color-chart-2)",
+                        fontWeight: 600,
+                      }}
+                    />
+                  </Line>
                   <Line
                     yAxisId="left"
                     type="monotone"
