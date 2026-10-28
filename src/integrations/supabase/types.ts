@@ -2397,6 +2397,24 @@ export type Database = {
           valor_liquido: number
         }[]
       }
+      dashboard_produtos_variacoes: {
+        Args: { p_ate: string; p_de: string; p_loja_id?: number }
+        Returns: {
+          ads_investimento: number
+          ads_receita: number
+          custo: number
+          imagem_url: string
+          item_id: number
+          loja_id: number
+          model_id: number
+          pedidos: number
+          produto: string
+          receita: number
+          sku: string
+          unidades: number
+          variacao: string
+        }[]
+      }
       dashboard_serie_diaria: {
         Args: { p_dias: number }
         Returns: {
