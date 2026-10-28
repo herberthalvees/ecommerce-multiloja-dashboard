@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { OpcaoProduto } from "@/components/opcao-produto";
 import {
   Select,
   SelectContent,
@@ -329,7 +330,7 @@ export function DashboardProdutos({
                 <SelectItem value="todos">Todos os produtos</SelectItem>
                 {opcoes.map((p) => (
                   <SelectItem key={p.chave} value={p.chave}>
-                    {p.produto.length > 60 ? p.produto.slice(0, 60) + "…" : p.produto}
+                    <OpcaoProduto imagem={p.imagem_url} nome={p.produto} max={60} />
                   </SelectItem>
                 ))}
               </SelectContent>
