@@ -2397,6 +2397,28 @@ export type Database = {
           valor_liquido: number
         }[]
       }
+      dashboard_produto_kpis_impl: {
+        Args: {
+          p_ate: string
+          p_de: string
+          p_item_id: number
+          p_loja_id: number
+          p_minuto_max: number
+        }
+        Returns: Json
+      }
+      dashboard_produto_painel: {
+        Args: {
+          p_ate: string
+          p_de: string
+          p_item_id: number
+          p_loja_id: number
+          p_minuto_max: number
+          p_prev_ate: string
+          p_prev_de: string
+        }
+        Returns: Json
+      }
       dashboard_produtos_variacoes: {
         Args: { p_ate: string; p_de: string; p_loja_id?: number }
         Returns: {

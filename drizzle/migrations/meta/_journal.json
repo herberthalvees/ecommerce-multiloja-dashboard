@@ -232,6 +232,13 @@
       "when": 1793146371013,
       "tag": "0032_dashboard_produtos_variacoes",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1793146750520,
+      "tag": "0033_dashboard_produto_painel",
+      "breakpoints": true
     }
   ]
 }
