@@ -58,7 +58,11 @@ export async function listarConversas(lojaId?: number) {
   );
   if (!r.ok) return r;
   const lista = ((r.data as any)?.response?.conversations ?? []) as any[];
-  const conversas: Conversa[] = lista.map((c) => {
+  // Conversas cuja última mensagem é só um card de produto (comprador abriu o chat
+  // pela página do anúncio) não são interação real: ficam fora da lista.
+  const conversas: Conversa[] = lista
+    .filter((c) => String(c.latest_message_type ?? "").toLowerCase() !== "product")
+    .map((c) => {
     const remetente =
       c.latest_message_from_id ?? c.last_message_from_id ?? c.latest_message_sender_id ?? null;
     const naoLidas = Number(c.unread_count ?? 0);
