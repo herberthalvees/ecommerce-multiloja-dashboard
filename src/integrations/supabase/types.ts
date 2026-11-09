@@ -2610,6 +2610,8 @@ export type Database = {
           despesas_variaveis_pct: number
           devolucoes: number
           devolucoes_pct: number
+          difal: number
+          difal_pct: number
           estornos_cmv: number
           estornos_receita: number
           estornos_taxas: number

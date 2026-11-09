@@ -400,6 +400,14 @@ function DrePage() {
                 tone="negative"
                 badge={<Badge variant="secondary">{pct(data?.devolucoes_pct)}</Badge>}
               />
+              {Number(data?.difal ?? 0) !== 0 && (
+                <Linha
+                  label="(-) DIFAL (ICMS descontado pela Shopee)"
+                  valor={data?.difal}
+                  tone="negative"
+                  badge={<Badge variant="secondary">{pct(data?.difal_pct)}</Badge>}
+                />
+              )}
               <div className="pt-2">
                 <Linha
                   label="= Resultado Operacional"

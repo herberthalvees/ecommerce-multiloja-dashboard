@@ -246,6 +246,20 @@
       "when": 1793147179039,
       "tag": "0034_dashboard_produtos_variacoes_taxas",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1794224801580,
+      "tag": "0035_dre_linha_difal",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1794224843752,
+      "tag": "0036_dre_linha_difal_funcoes",
+      "breakpoints": true
     }
   ]
 }
