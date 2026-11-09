@@ -124,6 +124,15 @@ function RootShell({ children }: { children: ReactNode }) {
               'try{if(localStorage.getItem("dreamice:tema")==="claro"){document.documentElement.classList.remove("dark");document.documentElement.style.colorScheme="light"}else{document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark"}}catch(e){}',
           }}
         />
+        <script
+          dangerouslySetInnerHTML={{
+            // Quando o navegador tenta carregar um pedaço do app que já não
+            // existe (deploy novo com aba antiga aberta), recarrega uma vez
+            // para buscar a versão atual em vez de ficar numa tela em branco.
+            __html:
+              '(function(){var k="dreamice:chunk-reload";function falhou(m){return/Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module|Loading chunk \\d+ failed/i.test(m||"")}function recarregar(){try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}location.reload()}window.addEventListener("error",function(e){var m=e&&(e.message||(e.error&&e.error.message));if(falhou(m))recarregar()},true);window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;var m=r&&(r.message||String(r));if(falhou(m))recarregar()})})();',
+          }}
+        />
         <HeadContent />
       </head>
       <body>
