@@ -2125,6 +2125,19 @@ export type Database = {
           receita: number
         }[]
       }
+      agente_vendas_diario: {
+        Args: { p_fim: string; p_inicio: string }
+        Returns: {
+          cancelados: number
+          dia: string
+          faturamento: number
+          loja_id: number
+          lucro_com_ads: number
+          lucro_sem_ads: number
+          pedidos: number
+          ticket_medio: number
+        }[]
+      }
       analise_margem_sku: {
         Args: { p_ate: string; p_de: string; p_loja_id?: number }
         Returns: {

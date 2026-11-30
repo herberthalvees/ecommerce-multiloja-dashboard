@@ -260,6 +260,13 @@
       "when": 1794224843752,
       "tag": "0036_dre_linha_difal_funcoes",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796078010980,
+      "tag": "0037_agente_vendas_diario_rpc",
+      "breakpoints": true
     }
   ]
 }

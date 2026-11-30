@@ -7,6 +7,12 @@ export const Route = createFileRoute("/api/public/consulta-agente")({
       GET: async ({ request }) => responderAgente(request, process.env["AGENT_READ_SECRET"], async (p, colunas) => {
         // Privileged client is loaded only AFTER the header and all parameters have been verified.
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        if (p.view === "vw_agente_vendas_diario" && p.inicio && p.fim) {
+          // Date-bounded RPC: the view aggregates every order before filtering and times out.
+          const { data, error } = await supabaseAdmin.rpc("agente_vendas_diario", { p_inicio: p.inicio, p_fim: p.fim });
+          if (error) throw new Error("Consulta indisponível");
+          return ((data ?? []) as unknown as Record<string, unknown>[]).slice(0, p.limite);
+        }
         const linhas: Record<string, unknown>[] = [];
         // Data API may cap each response at 1000; read two bounded pages for limits up to 2000.
         for (let offset = 0; offset < p.limite; offset += 1000) {

@@ -15,3 +15,4 @@
 - DreamAI prioritizes authenticated dashboard/product/closed-DRE RPCs, caps detailed tool payloads with partial-result warnings, and forces the selected store (demo always 999) to reduce tokens without changing accounting.
 - External agent reads use a shared-header-authenticated TanStack public GET endpoint and explicit column allowlists over service-role-only security-invoker views; exclude demo and preserve store IDs to prevent credential/PII exposure and cross-store ambiguity.
 - Post-sale contact history is fetched on demand with a store/contact-scoped, owner-checked security-invoker RPC; keep orders and product variations joined by store to prevent cross-store history mixing and avoid loading every history with the contact table.
+- Agent vendas_diario reads go through date-bounded RPC agente_vendas_diario (service_role only); the view aggregates all orders before filtering and times out.
