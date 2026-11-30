@@ -2125,6 +2125,22 @@ export type Database = {
           receita: number
         }[]
       }
+      agente_ads_diario: {
+        Args: { p_fim: string; p_inicio: string }
+        Returns: {
+          acos: number
+          cliques: number
+          ctr: number
+          dia: string
+          impressoes: number
+          investimento: number
+          loja_id: number
+          pedidos_ads: number
+          receita_ads: number
+          roas: number
+          tacos: number
+        }[]
+      }
       agente_vendas_diario: {
         Args: { p_fim: string; p_inicio: string }
         Returns: {

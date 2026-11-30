@@ -13,6 +13,12 @@ export const Route = createFileRoute("/api/public/consulta-agente")({
           if (error) throw new Error("Consulta indisponível");
           return ((data ?? []) as unknown as Record<string, unknown>[]).slice(0, p.limite);
         }
+        if (p.view === "vw_agente_ads_diario" && p.inicio && p.fim) {
+          // The view joins the all-orders sales view (slow); the RPC bounds sales to the period.
+          const { data, error } = await supabaseAdmin.rpc("agente_ads_diario", { p_inicio: p.inicio, p_fim: p.fim });
+          if (error) throw new Error("Consulta indisponível");
+          return ((data ?? []) as unknown as Record<string, unknown>[]).slice(0, p.limite);
+        }
         const linhas: Record<string, unknown>[] = [];
         // Data API may cap each response at 1000; read two bounded pages for limits up to 2000.
         for (let offset = 0; offset < p.limite; offset += 1000) {
