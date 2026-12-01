@@ -274,6 +274,13 @@
       "when": 1796081758872,
       "tag": "0038_agente_ads_diario_rpc",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796119576485,
+      "tag": "0039_produtos_ads_sem_venda",
+      "breakpoints": true
     }
   ]
 }

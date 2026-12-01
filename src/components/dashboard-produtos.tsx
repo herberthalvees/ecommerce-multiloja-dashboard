@@ -113,7 +113,7 @@ export function produtosVariacoesQuery(p_de: string, p_ate: string, lojaId: numb
           p.taxas += v.taxas;
           p.imposto += v.imposto;
           if (!p.imagem_url && v.imagem_url) p.imagem_url = v.imagem_url;
-          p.variacoes.push(v);
+          if (v.unidades > 0 || v.pedidos > 0) p.variacoes.push(v);
         }
         return [...mapa.values()];
       },
@@ -136,6 +136,7 @@ export function DashboardProdutos({
   setFiltro: (v: string) => void;
 }) {
   const [busca, setBusca] = useState("");
+  const [vendaFiltro, setVendaFiltro] = useState<"todos" | "vendidos" | "sem_venda">("todos");
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
   const [ord, setOrd] = useState<{ col: Col; desc: boolean }>({ col: "pedidos", desc: true });
 
@@ -175,6 +176,8 @@ export function DashboardProdutos({
   const visiveis = useMemo(() => {
     let l = produtos;
     if (filtro !== "todos") l = l.filter((p) => p.chave === filtro);
+    if (vendaFiltro === "vendidos") l = l.filter((p) => p.unidades > 0);
+    if (vendaFiltro === "sem_venda") l = l.filter((p) => p.unidades === 0);
     const b = busca.trim().toLowerCase();
     if (b)
       l = l.filter(
@@ -185,7 +188,7 @@ export function DashboardProdutos({
       );
     return ordenar(l);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [produtos, filtro, busca, ord]);
+  }, [produtos, filtro, busca, ord, vendaFiltro]);
 
   const total = useMemo(() => {
     const t = { pedidos: 0, unidades: 0, receita: 0, custo: 0, taxas: 0, imposto: 0, adsInv: 0, adsRec: 0 };
@@ -322,6 +325,16 @@ export function DashboardProdutos({
               onChange={(e) => setBusca(e.target.value)}
               className="h-9 sm:w-56"
             />
+            <Select value={vendaFiltro} onValueChange={(v) => setVendaFiltro(v as any)}>
+              <SelectTrigger className="h-9 sm:w-52">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Vendidos e sem venda</SelectItem>
+                <SelectItem value="vendidos">Só vendidos</SelectItem>
+                <SelectItem value="sem_venda">Ads sem venda</SelectItem>
+              </SelectContent>
+            </Select>
             <Select value={filtro} onValueChange={setFiltro}>
               <SelectTrigger className="h-9 sm:w-72">
                 <SelectValue placeholder="Filtrar produto" />
@@ -346,7 +359,7 @@ export function DashboardProdutos({
             </div>
           ) : visiveis.length === 0 ? (
             <div className="py-8 text-center text-sm text-muted-foreground">
-              Nenhuma venda no período.
+              Nenhum produto neste filtro.
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -399,7 +412,8 @@ export function DashboardProdutos({
                                   {p.produto}
                                 </div>
                                 <div className="text-xs text-muted-foreground">
-                                  ID {p.item_id} · {p.variacoes.length} variação(ões)
+                                  ID {p.item_id} ·{" "}
+                                  {p.unidades > 0 ? `${p.variacoes.length} variação(ões)` : "gastou Ads sem vender"}
                                 </div>
                               </div>
                             </div>
