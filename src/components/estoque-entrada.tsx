@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check, ChevronsUpDown, Loader2, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { validarEntradaEstoque } from "@/lib/estoque-calculo";
+import { resolverSkuReferenciaEstoque, validarEntradaEstoque } from "@/lib/estoque-calculo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,6 +14,7 @@ type ItemEntrada = {
   id: string;
   nome: string;
   descricao: string | null;
+  sku_referencia: string | null;
   ativo: boolean;
   vinculos: Array<{ sku: string | null; ativo: boolean }>;
 };
@@ -29,7 +30,7 @@ export function EstoqueEntrada({ itens, onClose, onSalvo }: {
   const [salvando, setSalvando] = useState(false);
   const opcoes = itens.filter((item) => item.ativo).flatMap((item) => {
     const skus = [...new Set(item.vinculos.filter((v) => v.ativo && v.sku?.trim()).map((v) => v.sku?.trim() ?? ""))];
-    const manual = item.descricao?.match(/^\s*SKU\s+(.+?)\s*$/i)?.[1]?.trim();
+    const manual = resolverSkuReferenciaEstoque(item.nome, item.descricao, item.sku_referencia);
     if (!skus.length && manual) skus.push(manual);
     return skus.map((sku) => ({ chave: `${item.id}:${sku}`, itemId: item.id, sku, nome: item.nome }));
   });
@@ -60,21 +61,28 @@ export function EstoqueEntrada({ itens, onClose, onSalvo }: {
   }
 
   return <Dialog open onOpenChange={(aberto) => !aberto && !salvando && onClose()}>
-    <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
+    <DialogContent
+      className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl p-4 sm:max-w-md sm:rounded-lg sm:p-6"
+      aria-describedby={undefined}
+    >
       <DialogHeader><DialogTitle>Entrada de estoque</DialogTitle></DialogHeader>
-      <form onSubmit={salvar} className="space-y-5">
+      <form onSubmit={salvar} className="space-y-4 sm:space-y-5">
         <div className="space-y-2">
           <Label htmlFor="entrada-sku">Selecionar SKU</Label>
           <Popover open={seletorAberto} onOpenChange={setSeletorAberto}>
             <PopoverTrigger asChild>
-              <Button id="entrada-sku" variant="outline" role="combobox" aria-expanded={seletorAberto} disabled={salvando} className="w-full justify-between">
+              <Button id="entrada-sku" variant="outline" role="combobox" aria-expanded={seletorAberto} disabled={salvando} className="min-h-11 w-full justify-between sm:min-h-9">
                 <span className="truncate">{opcao?.sku ?? "Selecionar SKU"}</span><ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+            <PopoverContent
+              className="w-[calc(100vw-4rem)] max-w-[calc(100vw-2rem)] p-0 sm:w-[var(--radix-popover-trigger-width)]"
+              align="start"
+              collisionPadding={16}
+            >
               <Command>
                 <CommandInput placeholder="Pesquisar SKU..." />
-                <CommandList className="max-h-52">
+                <CommandList className="max-h-[min(13rem,45dvh)]">
                   <CommandEmpty>Nenhum SKU encontrado</CommandEmpty>
                   {opcoes.map((o) => <CommandItem key={o.chave} value={o.chave} keywords={[o.sku, o.nome]} onSelect={() => { setSelecionado(o.chave); setSeletorAberto(false); }}>
                     <div className="min-w-0 flex-1"><p className="truncate font-medium">{o.sku}</p><p className="truncate text-xs text-muted-foreground">{o.nome}</p></div>
@@ -88,12 +96,12 @@ export function EstoqueEntrada({ itens, onClose, onSalvo }: {
         <div className="space-y-2">
           <Label htmlFor="entrada-quantidade">Quantidade</Label>
           <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" size="icon" aria-label="Diminuir quantidade" disabled={salvando || !Number.isFinite(numero) || numero <= 1} onClick={() => setQuantidade(String(Math.max(1, numero - 1)))}><Minus className="size-4" /></Button>
-            <Input id="entrada-quantidade" className="min-w-0 flex-1 text-center tabular-nums" type="number" inputMode="decimal" min="0" step="any" value={quantidade} disabled={salvando} onChange={(e) => setQuantidade(e.target.value)} />
-            <Button type="button" variant="outline" size="icon" aria-label="Aumentar quantidade" disabled={salvando} onClick={() => setQuantidade(String((Number.isFinite(numero) ? numero : 0) + 1))}><Plus className="size-4" /></Button>
+            <Button type="button" variant="outline" size="icon" aria-label="Diminuir quantidade" className="size-11 shrink-0 sm:size-9" disabled={salvando || !Number.isFinite(numero) || numero <= 1} onClick={() => setQuantidade(String(Math.max(1, numero - 1)))}><Minus className="size-4" /></Button>
+            <Input id="entrada-quantidade" className="min-h-11 min-w-0 flex-1 text-center tabular-nums sm:min-h-9" type="number" inputMode="decimal" min="0" step="any" value={quantidade} disabled={salvando} onChange={(e) => setQuantidade(e.target.value)} />
+            <Button type="button" variant="outline" size="icon" aria-label="Aumentar quantidade" className="size-11 shrink-0 sm:size-9" disabled={salvando} onClick={() => setQuantidade(String((Number.isFinite(numero) ? numero : 0) + 1))}><Plus className="size-4" /></Button>
           </div>
         </div>
-        <DialogFooter><Button type="submit" className="w-full" disabled={salvando || Boolean(erro)}>{salvando && <Loader2 className="size-4 animate-spin" />}Cadastrar entrada</Button></DialogFooter>
+        <DialogFooter><Button type="submit" className="min-h-11 w-full sm:min-h-9" disabled={salvando || Boolean(erro)}>{salvando && <Loader2 className="size-4 animate-spin" />}Cadastrar entrada</Button></DialogFooter>
       </form>
     </DialogContent>
   </Dialog>;

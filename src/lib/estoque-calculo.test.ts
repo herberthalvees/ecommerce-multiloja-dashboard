@@ -6,6 +6,8 @@ import {
   custosPorProdutoEstoque,
   fatorDoSku,
   rotuloCompactoEstoque,
+  ordenarEstoquePorSaldo,
+  resolverSkuReferenciaEstoque,
   validarEntradaEstoque,
   type ProdutoEstoqueBase,
 } from "./estoque-calculo";
@@ -92,5 +94,28 @@ describe("estoque compartilhado por produto", () => {
 
   it("mostra o título curto editado mesmo quando o produto possui SKU", () => {
     expect(rotuloCompactoEstoque("Antena retrátil", "SKU ANTENA-100", ["ANTENA-2UN"])).toBe("Antena retrátil");
+  });
+
+  it("preserva a referência de SKU original quando título e descrição mudam", () => {
+    expect(resolverSkuReferenciaEstoque("Novo título", "SKU NOVO-SKU", "ZE-0874")).toBe("ZE-0874");
+    expect(resolverSkuReferenciaEstoque("Antena", "SKU ANTENA-100")).toBe("ANTENA-100");
+  });
+
+  it("ordena do menor para o maior saldo, com zerados antes dos positivos", () => {
+    const itens = [
+      { id: "c", saldo: 12 },
+      { id: "a", saldo: 0 },
+      { id: "b", saldo: 3 },
+    ];
+    expect(ordenarEstoquePorSaldo(itens).map((item) => item.id)).toEqual(["a", "b", "c"]);
+    expect(itens.map((item) => item.id)).toEqual(["c", "a", "b"]);
+  });
+
+  it("reposiciona o mesmo identificador interno quando seu saldo muda", () => {
+    const atualizados = [
+      { id: "item-a", saldo: 20 },
+      { id: "item-b", saldo: 2 },
+    ];
+    expect(ordenarEstoquePorSaldo(atualizados).map((item) => item.id)).toEqual(["item-b", "item-a"]);
   });
 });

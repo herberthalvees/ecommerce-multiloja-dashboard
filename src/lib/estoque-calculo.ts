@@ -71,6 +71,23 @@ export function validarEntradaEstoque(itemId: string, quantidade: number): strin
   return null;
 }
 
+/** A referência capturada no cadastro nunca é substituída por um novo título. */
+export function resolverSkuReferenciaEstoque(
+  nome: string,
+  descricao: string | null,
+  skuReferencia?: string | null,
+): string | null {
+  const referenciaFixa = skuReferencia?.trim();
+  if (referenciaFixa) return referenciaFixa;
+  const skuDaDescricao = descricao?.match(/^\s*SKU\s+(.+?)\s*$/i)?.[1]?.trim();
+  return skuDaDescricao || nome.trim() || null;
+}
+
+/** Ordena uma cópia para que qualquer saldo atualizado reposicione o item pelo ID fixo. */
+export function ordenarEstoquePorSaldo<T extends { id: string; saldo: number }>(itens: T[]): T[] {
+  return [...itens].sort((a, b) => a.saldo - b.saldo || a.id.localeCompare(b.id));
+}
+
 /** Valoriza uma única vez o saldo físico; custo do kit é dividido pelo fator. */
 export function fatorDoSku(sku: string | null): number {
   const unidades = sku?.trim().match(/-(\d+)UN$/i)?.[1];
@@ -109,12 +126,11 @@ export function rotuloCompactoEstoque(
   nome: string,
   descricao: string | null,
   skus: Array<string | null>,
+  skuReferencia?: string | null,
 ): string {
   const titulo = nome.trim();
   if (titulo && titulo.length <= 32) return titulo;
   const sku = skus.find((valor) => valor?.trim())?.trim();
   if (sku) return sku;
-
-  const skuDaDescricao = descricao?.match(/^\s*SKU\s+(.+?)\s*$/i)?.[1]?.trim();
-  return skuDaDescricao || nome;
+  return resolverSkuReferenciaEstoque(nome, descricao, skuReferencia) || nome;
 }

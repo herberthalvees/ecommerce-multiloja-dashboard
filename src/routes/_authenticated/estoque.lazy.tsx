@@ -52,6 +52,8 @@ import {
   calcularValorEstoque,
   custosPorProdutoEstoque,
   fatorDoSku,
+  ordenarEstoquePorSaldo,
+  resolverSkuReferenciaEstoque,
   rotuloCompactoEstoque,
   type GrupoProdutoEstoque,
 } from "@/lib/estoque-calculo";
@@ -105,6 +107,7 @@ type ItemEstoque = {
   estoque_minimo: number;
   unidades_por_caixa: number | null;
   ativo: boolean;
+  sku_referencia: string | null;
   vinculos: Vinculo[];
   vendidos_30d: number;
 };
@@ -164,18 +167,16 @@ function Miniatura({ url, alt, className }: { url: string | null; alt: string; c
 function EstoquePage() {
   const qc = useQueryClient();
   const [busca, setBusca] = useState("");
-  const [somenteBaixo, setSomenteBaixo] = useState(false);
   const [editando, setEditando] = useState<ItemEstoque | "novo" | null>(null);
   const [criandoDeProduto, setCriandoDeProduto] = useState(false);
   const [entradaAberta, setEntradaAberta] = useState(false);
-  const [movimentando, setMovimentando] = useState<ItemEstoque | null>(null);
   const [vinculando, setVinculando] = useState<ItemEstoque | null>(null);
   const [historico, setHistorico] = useState<ItemEstoque | null>(null);
 
   const { data: itens, isLoading } = useQuery({
     queryKey: ["estoque-itens"],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("estoque_listar_v2" as any);
+      const { data, error } = await supabase.rpc("estoque_listar_v3" as any);
       if (error) throw error;
       return ((data as any[]) ?? []).map((r) => ({
         id: String(r.id),
@@ -188,6 +189,7 @@ function EstoquePage() {
         unidades_por_caixa:
           r.unidades_por_caixa == null ? null : Number(r.unidades_por_caixa),
         ativo: Boolean(r.ativo),
+        sku_referencia: r.sku_referencia ?? null,
         vendidos_30d: Number(r.vendidos_30d ?? 0),
         vinculos: ((r.vinculos as any[]) ?? []).map((v) => ({
           id: String(v.id),
@@ -262,7 +264,7 @@ function EstoquePage() {
     return (itens ?? []).map((item) => {
     const ativos = item.vinculos.filter((v) => v.ativo);
     const skuBase = (sku: string) => sku.trim().toUpperCase().replace(/-\d+UN$/i, "");
-    const skuManual = item.descricao?.match(/^\s*SKU\s+(.+?)\s*$/i)?.[1] ?? item.nome;
+    const skuManual = resolverSkuReferenciaEstoque(item.nome, item.descricao, item.sku_referencia) ?? "";
     const candidatos = ativos.length > 0
       ? ativos.flatMap((v) => (produtos ?? [])
           .filter((p) => p.marketplace === v.marketplace && p.item_id === v.item_id && p.model_id === v.model_id)
@@ -291,9 +293,8 @@ function EstoquePage() {
           ),
       );
     }
-    if (somenteBaixo) base = base.filter((i) => i.saldo <= i.estoque_minimo);
-    return base;
-  }, [itens, busca, somenteBaixo]);
+    return ordenarEstoquePorSaldo(base);
+  }, [itens, busca]);
 
   const recarregar = () => qc.invalidateQueries({ queryKey: ["estoque-itens"] });
 
@@ -353,12 +354,6 @@ function EstoquePage() {
               className="pl-9"
             />
           </div>
-          <div className="flex items-center gap-2">
-            <Switch id="baixo" checked={somenteBaixo} onCheckedChange={setSomenteBaixo} />
-            <Label htmlFor="baixo" className="text-sm">
-              Só estoque baixo
-            </Label>
-          </div>
           <div className="grid grid-cols-2 gap-2 sm:flex">
             <Button variant="outline" onClick={() => setCriandoDeProduto(true)}>
               <PackagePlus className="size-4" /> Novo item
@@ -395,7 +390,6 @@ function EstoquePage() {
                 key={item.id}
                 item={item}
                 onEditar={() => setEditando(item)}
-                onMovimentar={() => setMovimentando(item)}
                 onVincular={() => setVinculando(item)}
                 onHistorico={() => setHistorico(item)}
                 onMudou={recarregar}
@@ -425,14 +419,6 @@ function EstoquePage() {
           setEditando("novo");
         }}
       />
-      <DialogMovimento
-        item={movimentando}
-        onClose={() => setMovimentando(null)}
-        onSalvo={() => {
-          setMovimentando(null);
-          recarregar();
-        }}
-      />
       <DialogVincular
         item={vinculando}
         produtos={produtos ?? []}
@@ -448,14 +434,12 @@ function EstoquePage() {
 function ItemCard({
   item,
   onEditar,
-  onMovimentar,
   onVincular,
   onHistorico,
   onMudou,
 }: {
   item: ItemEstoque;
   onEditar: () => void;
-  onMovimentar: () => void;
   onVincular: () => void;
   onHistorico: () => void;
   onMudou: () => void;
@@ -466,6 +450,7 @@ function ItemCard({
     item.nome,
     item.descricao,
     item.vinculos.map((v) => v.sku),
+    item.sku_referencia,
   );
 
   async function removerVinculo(id: string) {
@@ -531,9 +516,6 @@ function ItemCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" size="sm" onClick={onMovimentar}>
-            Movimentar
-          </Button>
           <Button variant="outline" size="sm" onClick={onVincular}>
             <Link2 className="size-4" /> Vincular produtos
           </Button>
@@ -688,7 +670,11 @@ function DialogItem({
       if (novo) {
         const { error } = await supabase
           .from("estoque_itens" as any)
-          .insert({ ...base, saldo: Number(form.saldo) || 0 });
+          .insert({
+            ...base,
+            saldo: Number(form.saldo) || 0,
+            sku_referencia: resolverSkuReferenciaEstoque(form.nome, form.descricao),
+          });
         if (error) throw error;
         toast.success("Item criado");
       } else if (item) {
@@ -810,18 +796,6 @@ function DialogItem({
       </DialogContent>
     </Dialog>
   );
-}
-
-function DialogMovimento({
-  item,
-  onClose,
-  onSalvo,
-}: {
-  item: ItemEstoque | null;
-  onClose: () => void;
-  onSalvo: () => void;
-}) {
-  return <DialogMovimentoBase item={item} onClose={onClose} onSalvo={onSalvo} />;
 }
 
 function DialogNovoDeProduto({
@@ -1102,174 +1076,6 @@ function DialogNovoDeProduto({
           </Button>
           <Button variant="outline" onClick={fechar}>
             Fechar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function DialogMovimentoBase({
-  item,
-  onClose,
-  onSalvo,
-}: {
-  item: ItemEstoque | null;
-  onClose: () => void;
-  onSalvo: () => void;
-}) {
-  const [tipo, setTipo] = useState("entrada");
-  const [qtd, setQtd] = useState("");
-  const [modo, setModo] = useState("unidade");
-  const [porCaixa, setPorCaixa] = useState("100");
-  const [obs, setObs] = useState("");
-  const [salvando, setSalvando] = useState(false);
-  const [itemId, setItemId] = useState<string | null>(null);
-
-  if (item && item.id !== itemId) {
-    setItemId(item.id);
-    setTipo("entrada");
-    setQtd("");
-    setModo("unidade");
-    setPorCaixa(String(item.unidades_por_caixa ?? 100));
-    setObs("");
-  }
-
-  const convertido =
-    tipo !== "saldo" && modo === "caixa" && qtd.trim()
-      ? Number(qtd) * Number(porCaixa)
-      : Number(qtd);
-
-  async function salvar() {
-    if (!item) return;
-    const n = Number(qtd);
-    if (!Number.isFinite(n) || n < 0) return toast.error("Informe uma quantidade válida");
-    setSalvando(true);
-
-    try {
-      let quantidadeFinal = n;
-      let observacao = obs.trim();
-      if (tipo !== "saldo" && modo === "caixa") {
-        const unidadesPorCaixa = Number(porCaixa);
-        quantidadeFinal = converterCaixasParaUnidades(n, unidadesPorCaixa);
-        const conversao = `${nf(n)} cx × ${nf(unidadesPorCaixa)} = ${nf(quantidadeFinal)} un`;
-        observacao = observacao ? `${observacao} · ${conversao}` : conversao;
-
-        const { error: erroEmbalagem } = await supabase
-          .from("estoque_itens" as any)
-          .update({ unidades_por_caixa: unidadesPorCaixa })
-          .eq("id", item.id);
-        if (erroEmbalagem) throw erroEmbalagem;
-      }
-
-      const { error } = await supabase.rpc("estoque_movimentar" as any, {
-        p_estoque_item_id: item.id,
-        p_quantidade: quantidadeFinal,
-        p_tipo: tipo,
-        p_observacao: observacao || null,
-      });
-      if (error) throw error;
-
-      toast.success(
-        tipo !== "saldo" && modo === "caixa"
-          ? `${nf(quantidadeFinal)} unidades movimentadas`
-          : "Estoque atualizado",
-      );
-      setQtd("");
-      setObs("");
-      onSalvo();
-    } catch (e: any) {
-      toast.error(e?.message ?? "Erro ao movimentar estoque");
-    } finally {
-      setSalvando(false);
-    }
-  }
-
-  return (
-    <Dialog open={item !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Movimentar estoque</DialogTitle>
-          <DialogDescription>
-            {item?.nome} · saldo atual {nf(item?.saldo ?? 0)} {item?.unidade}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3">
-          <div className="space-y-1.5">
-            <Label>Tipo</Label>
-            <Select value={tipo} onValueChange={setTipo}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="entrada">Entrada (compra / reposição)</SelectItem>
-                <SelectItem value="saida">Saída (perda, brinde, uso)</SelectItem>
-                <SelectItem value="saldo">Definir saldo exato (contagem)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          {tipo !== "saldo" && (
-            <div className="space-y-1.5">
-              <Label>Informar quantidade em</Label>
-              <Select value={modo} onValueChange={setModo}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="unidade">Unidades</SelectItem>
-                  <SelectItem value="caixa">Caixas</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>
-                {tipo === "saldo"
-                  ? "Saldo contado (un)"
-                  : modo === "caixa"
-                    ? "Quantidade de caixas"
-                    : "Quantidade (un)"}
-              </Label>
-              <Input
-                type="number"
-                min="0"
-                step="any"
-                value={qtd}
-                onChange={(e) => setQtd(e.target.value)}
-                placeholder={modo === "caixa" && tipo !== "saldo" ? "Ex.: 3" : "0"}
-              />
-            </div>
-            {tipo !== "saldo" && modo === "caixa" && (
-              <div className="space-y-1.5">
-                <Label>Unidades por caixa</Label>
-                <Input
-                  type="number"
-                  min="1"
-                  step="any"
-                  value={porCaixa}
-                  onChange={(e) => setPorCaixa(e.target.value)}
-                  placeholder="Ex.: 100"
-                />
-              </div>
-            )}
-          </div>
-          {tipo !== "saldo" && modo === "caixa" && qtd.trim() && Number.isFinite(convertido) && (
-            <p className="rounded-md bg-muted/40 p-3 text-sm">
-              Serão movimentadas <strong>{nf(convertido)} unidades</strong>.
-            </p>
-          )}
-          <div className="space-y-1.5">
-            <Label>Observação (opcional)</Label>
-            <Input value={obs} onChange={(e) => setObs(e.target.value)} />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button onClick={salvar} disabled={salvando}>
-            Confirmar
           </Button>
         </DialogFooter>
       </DialogContent>
