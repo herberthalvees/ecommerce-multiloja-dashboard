@@ -62,3 +62,7 @@
 - [x] Reutilizar movimentação de entrada do saldo compartilhado e validar SKU/quantidade.
 - [x] Testar busca, quantidade, bloqueios e janela em celular/computador; 14 testes passaram.
 - [ ] Verificar gravação, confirmação e saldo lido após entrada real: teste com conta temporária não autorizado; nenhum estoque real foi alterado.
+
+# Estoque — botões e visual do saldo
+- [x] Alinhar Novo item e Entrada lado a lado, trocar as cores entre eles e usar um ícone diferente em cada botão.
+- [x] Aplicar ao saldo o mesmo fundo, contorno e formato das caixas de resumo.

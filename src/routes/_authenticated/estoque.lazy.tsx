@@ -36,6 +36,8 @@ import {
   ImageOff,
   Link2,
   Package,
+  PackagePlus,
+  PackageOpen,
   Pencil,
   Plus,
   Search,
@@ -357,12 +359,12 @@ function EstoquePage() {
               Só estoque baixo
             </Label>
           </div>
-          <div className="flex flex-col gap-2">
-            <Button onClick={() => setCriandoDeProduto(true)}>
-              <Plus className="size-4" /> Novo item
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <Button variant="outline" onClick={() => setCriandoDeProduto(true)}>
+              <PackagePlus className="size-4" /> Novo item
             </Button>
-            <Button variant="outline" onClick={() => setEntradaAberta(true)} disabled={isLoading}>
-              <Plus className="size-4" /> Entrada
+            <Button onClick={() => setEntradaAberta(true)} disabled={isLoading}>
+              <PackageOpen className="size-4" /> Entrada
             </Button>
           </div>
         </div>
@@ -497,9 +499,9 @@ function ItemCard({
                   {nomeCompacto}
                 </p>
                 </div>
-                <Badge variant="outline" className="shrink-0 border-primary bg-background px-3 py-0.5 text-lg font-bold leading-tight tabular-nums text-foreground" aria-label={`Saldo: ${nf(item.saldo)}`}>
+                <span className="shrink-0 rounded-xl border border-border bg-card px-3 py-1.5 text-center text-sm font-semibold leading-snug tabular-nums text-card-foreground shadow sm:text-xl" aria-label={`Saldo: ${nf(item.saldo)}`}>
                   {nf(item.saldo)}
-                </Badge>
+                </span>
               </div>
               <Tooltip>
                 <TooltipTrigger asChild>
