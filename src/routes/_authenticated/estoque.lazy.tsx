@@ -284,41 +284,37 @@ function EstoquePage() {
             <Boxes className="size-6 text-primary" />
             Estoque real
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Um saldo total por produto. Cada variação desconta desse total conforme seu fator:
-            2 un abatem 2, 3 un abatem 3.
-          </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">Itens cadastrados</p>
-              <p className="text-xl font-semibold">{(itens ?? []).length}</p>
+        <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
+          <Card className="min-w-0">
+            <CardContent className="p-2 sm:p-4">
+              <p className="min-h-8 text-[10px] leading-4 text-muted-foreground sm:min-h-0 sm:text-xs">Itens cadastrados</p>
+              <p className="break-all text-sm font-semibold sm:text-xl">{(itens ?? []).length}</p>
             </CardContent>
           </Card>
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">Unidades em estoque</p>
-              <p className="text-xl font-semibold">{nf(totalUnidades)}</p>
+          <Card className="min-w-0">
+            <CardContent className="p-2 sm:p-4">
+              <p className="min-h-8 text-[10px] leading-4 text-muted-foreground sm:min-h-0 sm:text-xs">Unidades em estoque</p>
+              <p className="break-all text-sm font-semibold sm:text-xl">{nf(totalUnidades)}</p>
             </CardContent>
           </Card>
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">Abaixo do mínimo</p>
-              <p className={cn("text-xl font-semibold", emAlerta > 0 && "text-destructive")}>
+          <Card className="min-w-0">
+            <CardContent className="p-2 sm:p-4">
+              <p className="min-h-8 text-[10px] leading-4 text-muted-foreground sm:min-h-0 sm:text-xs">Abaixo do mínimo</p>
+              <p className={cn("break-all text-sm font-semibold sm:text-xl", emAlerta > 0 && "text-destructive")}>
                 {emAlerta}
               </p>
             </CardContent>
           </Card>
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">Valor do Estoque</p>
-              <p className="break-words text-xl font-semibold tabular-nums">
+          <Card className="min-w-0">
+            <CardContent className="p-2 sm:p-4">
+              <p className="min-h-8 text-[10px] leading-4 text-muted-foreground sm:min-h-0 sm:text-xs">Valor do Estoque</p>
+              <p className="break-all text-sm font-semibold tabular-nums sm:text-xl">
                 {isLoading || carregandoCustos || !produtos ? "—" : erroCustos ? "Indisponível" : moeda(valorEstoque)}
               </p>
               {!carregandoCustos && !erroCustos && semCusto > 0 && (
-                <p className="mt-1 text-xs text-muted-foreground">{semCusto} item(ns) sem custo de compra definido</p>
+                <p className="mt-1 break-words text-[10px] text-muted-foreground sm:text-xs">{semCusto} item(ns) sem custo de compra definido</p>
               )}
             </CardContent>
           </Card>
@@ -474,7 +470,7 @@ function ItemCard({
                   {nomeCompacto}
                 </p>
                 </div>
-                <Badge className="shrink-0 border-0 bg-primary px-3 py-0.5 text-lg font-bold leading-tight tabular-nums text-stock-count hover:bg-primary" aria-label={`Saldo: ${nf(item.saldo)}`}>
+                <Badge variant="outline" className="shrink-0 border-primary bg-background px-3 py-0.5 text-lg font-bold leading-tight tabular-nums text-foreground" aria-label={`Saldo: ${nf(item.saldo)}`}>
                   {nf(item.saldo)}
                 </Badge>
               </div>

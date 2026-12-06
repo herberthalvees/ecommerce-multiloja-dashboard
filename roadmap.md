@@ -51,3 +51,8 @@
 - [x] Colocar somente o número do saldo em balão laranja com texto preto ao lado do SKU.
 - [x] Usar custos de Produtos por SKU sem confundir o código do produto com a quantidade do kit.
 - [x] Conferir cálculo real e layout em celular e computador.
+
+# Estoque — resumo compacto
+- [x] Trocar o fundo do saldo pela cor do site, mantendo contorno laranja.
+- [x] Remover explicação abaixo do título e alinhar os quatro indicadores em uma fileira.
+- [x] Conferir a página em celular e computador.
