@@ -47,6 +47,8 @@ import {
   agruparProdutosEstoque,
   converterCaixasParaUnidades,
   calcularValorEstoque,
+  custosPorProdutoEstoque,
+  fatorDoSku,
   rotuloCompactoEstoque,
   type GrupoProdutoEstoque,
 } from "@/lib/estoque-calculo";
@@ -211,30 +213,42 @@ function EstoquePage() {
     queryKey: ["estoque-custos-compra"],
     staleTime: 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("produto_custos" as any)
-        .select("item_id, model_id, custo_unitario").is("vigencia_fim", null);
+      const [{ data, error }, principal] = await Promise.all([
+        supabase.from("produto_custos" as any)
+          .select("loja_id, item_id, model_id, custo_unitario").is("vigencia_fim", null),
+        supabase.from("lojas").select("id").eq("status", "ativa").order("id").limit(1).maybeSingle(),
+      ]);
       if (error) throw error;
-      return new Map<string, number | null>(((data ?? []) as any[]).map((c) => [
-        `${c.item_id}:${c.model_id}`,
-        c.custo_unitario == null ? null : Number(c.custo_unitario),
-      ]));
+      if (principal.error) throw principal.error;
+      return {
+        lojaPrincipal: principal.data?.id ?? null,
+        linhas: ((data ?? []) as any[]).map((c) => ({
+          loja_id: Number(c.loja_id), item_id: Number(c.item_id), model_id: Number(c.model_id),
+          custo_unitario: c.custo_unitario == null ? null : Number(c.custo_unitario),
+        })),
+      };
     },
   });
 
-  const valoresEstoque = useMemo(() => (itens ?? []).map((item) => {
+  const valoresEstoque = useMemo(() => {
+    const porProduto = custosPorProdutoEstoque(produtos ?? [], custos?.linhas ?? [], custos?.lojaPrincipal ?? null);
+    const custoProduto = (p: ProdutoRef) => porProduto.get(`${p.loja_id}:${p.item_id}:${p.model_id}`) ?? null;
+    return (itens ?? []).map((item) => {
     const ativos = item.vinculos.filter((v) => v.ativo);
     const skuBase = (sku: string) => sku.trim().toUpperCase().replace(/-\d+UN$/i, "");
     const skuManual = item.descricao?.match(/^\s*SKU\s+(.+?)\s*$/i)?.[1] ?? item.nome;
     const candidatos = ativos.length > 0
-      ? ativos.map((v) => ({ custo: custos?.get(`${v.item_id}:${v.model_id}`) ?? null, fator: v.fator }))
+      ? ativos.flatMap((v) => (produtos ?? [])
+          .filter((p) => p.marketplace === v.marketplace && p.item_id === v.item_id && p.model_id === v.model_id)
+          .map((p) => ({ custo: custoProduto(p), fator: v.fator })))
       : (produtos ?? []).filter((p) => p.sku && skuBase(p.sku) === skuBase(skuManual))
         .map((p) => ({
-          custo: custos?.get(`${p.item_id}:${p.model_id}`) ?? null,
-          fator: p.sku?.trim().toUpperCase() === skuManual.trim().toUpperCase()
-            ? 1 : sugerirFator(p.sku),
+          custo: custoProduto(p),
+          fator: fatorDoSku(p.sku),
         }));
     return calcularValorEstoque(item.saldo, candidatos);
-  }), [itens, produtos, custos]);
+    });
+  }, [itens, produtos, custos]);
 
   const lista = useMemo(() => {
     let base = itens ?? [];
@@ -447,17 +461,22 @@ function ItemCard({
   return (
     <Card className={cn("min-w-0", !item.ativo && "opacity-60")}>
       <CardContent className="min-w-0 space-y-3 p-4">
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3">
           <Miniatura url={item.imagem_url} alt={item.nome} className="size-12 shrink-0 sm:size-16" />
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-start gap-1">
-              <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <div className="min-w-0">
                 <p className="line-clamp-2 hidden font-medium sm:block" title={item.nome}>
                   {item.nome}
                 </p>
                 <p className="truncate font-medium sm:hidden" title={item.nome}>
                   {nomeCompacto}
                 </p>
+                </div>
+                <Badge className="shrink-0 border-0 bg-primary px-3 py-0.5 text-lg font-bold leading-tight tabular-nums text-stock-count hover:bg-primary" aria-label={`Saldo: ${nf(item.saldo)}`}>
+                  {nf(item.saldo)}
+                </Badge>
               </div>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -483,14 +502,6 @@ function ItemCard({
               Mínimo {nf(item.estoque_minimo)} {item.unidade} · saíram {nf(item.vendidos_30d)} nos
               últimos 30 dias
             </p>
-          </div>
-          <div className="col-span-2 flex items-center gap-2 sm:col-span-1">
-            <div className="min-w-0">
-              <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                <span className="text-foreground">Estoque atual:</span>
-                <strong className="text-2xl font-bold tabular-nums text-primary">{nf(item.saldo)}</strong>
-              </p>
-            </div>
           </div>
         </div>
 

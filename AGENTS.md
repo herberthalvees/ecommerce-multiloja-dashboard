@@ -17,4 +17,4 @@
 - Post-sale contact history is fetched on demand with a store/contact-scoped, owner-checked security-invoker RPC; keep orders and product variations joined by store to prevent cross-store history mixing and avoid loading every history with the contact table.
 - Agent vendas_diario reads go through date-bounded RPC agente_vendas_diario (service_role only); the view aggregates all orders before filtering and times out.
 - Agent vw_agente_ads_diario reads go through date-bounded RPC agente_ads_diario; the view joins the all-orders sales view and times out.
-- Inventory valuation uses current SKU purchase costs client-side, normalizes linked kit costs by stock factors, and counts each physical balance once; missing or conflicting costs remain explicitly unvalued to avoid fabricated totals.
+- Inventory valuation uses store-scoped current purchase costs with the Products screen's principal-store SKU fallback; manual kit factors come only from the SKU unit suffix, linked factors remain authoritative, and each physical balance is counted once. Missing or conflicting costs stay unvalued to avoid fabricated totals.

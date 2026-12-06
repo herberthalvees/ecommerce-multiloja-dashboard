@@ -3,6 +3,8 @@ import {
   agruparProdutosEstoque,
   converterCaixasParaUnidades,
   calcularValorEstoque,
+  custosPorProdutoEstoque,
+  fatorDoSku,
   rotuloCompactoEstoque,
   type ProdutoEstoqueBase,
 } from "./estoque-calculo";
@@ -19,6 +21,21 @@ const variacao = (model_id: number, sku: string): ProdutoEstoqueBase => ({
 });
 
 describe("estoque compartilhado por produto", () => {
+  it("usa o número de unidades do SKU, nunca os dígitos do código ZE-0874", () => {
+    expect(fatorDoSku("ZE-0874-2UN")).toBe(2);
+    expect(fatorDoSku("ZE-0874-4UN")).toBe(4);
+    expect(fatorDoSku("ZE-0874")).toBe(1);
+    expect(calcularValorEstoque(20, [{ custo: 10.3, fator: fatorDoSku("ZE-0874-2UN") }, { custo: 20.6, fator: fatorDoSku("ZE-0874-4UN") }])).toBe(103);
+  });
+
+  it("usa o custo de Produtos por loja e reaproveita o mesmo SKU da loja principal quando ausente", () => {
+    const produtos = [variacao(1, "ZE-0874-2UN"), { ...variacao(1, "ZE-0874-2UN"), loja_id: 2 }];
+    const custos = custosPorProdutoEstoque(produtos, [{ loja_id: 1, item_id: 123, model_id: 1, custo_unitario: 10.3 }], 1);
+    expect(custos.get("1:123:1")).toBe(10.3);
+    expect(custos.get("2:123:1")).toBe(10.3);
+    expect(calcularValorEstoque(820, [{ custo: custos.get("2:123:1") ?? null, fator: 2 }])).toBe(4223);
+  });
+
   it("valoriza 892 unidades pelo custo de compra cadastrado de R$ 5", () => {
     expect(calcularValorEstoque(892, [{ custo: 5, fator: 1 }])).toBe(4460);
   });

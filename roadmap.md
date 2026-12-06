@@ -46,3 +46,8 @@
 - [x] Exibir Estoque atual com quantidade em laranja e negrito.
 - [x] Substituir Sem produto vinculado por Valor do Estoque usando custo de compra do SKU.
 - [x] Testar cálculo e conferir dados reais e layout no celular.
+
+# Estoque — balão e vínculo de custos
+- [x] Colocar somente o número do saldo em balão laranja com texto preto ao lado do SKU.
+- [x] Usar custos de Produtos por SKU sem confundir o código do produto com a quantidade do kit.
+- [x] Conferir cálculo real e layout em celular e computador.

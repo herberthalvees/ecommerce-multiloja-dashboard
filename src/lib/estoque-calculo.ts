@@ -66,6 +66,26 @@ export function converterCaixasParaUnidades(
 }
 
 /** Valoriza uma única vez o saldo físico; custo do kit é dividido pelo fator. */
+export function fatorDoSku(sku: string | null): number {
+  const unidades = sku?.trim().match(/-(\d+)UN$/i)?.[1];
+  return unidades && Number(unidades) > 0 ? Number(unidades) : 1;
+}
+
+export function custosPorProdutoEstoque(
+  produtos: ProdutoEstoqueBase[],
+  custos: Array<{ loja_id: number; item_id: number; model_id: number; custo_unitario: number | null }>,
+  lojaPrincipal: number | null,
+): Map<string, number | null> {
+  const chave = (p: { loja_id: number; item_id: number; model_id: number }) => `${p.loja_id}:${p.item_id}:${p.model_id}`;
+  const diretos = new Map(custos.map((c) => [chave(c), c.custo_unitario]));
+  const porSku = new Map<string, number>();
+  for (const p of produtos) {
+    const custo = diretos.get(chave(p));
+    if (p.loja_id === lojaPrincipal && p.sku && custo != null) porSku.set(p.sku, custo);
+  }
+  return new Map(produtos.map((p) => [chave(p), diretos.get(chave(p)) ?? (p.sku ? porSku.get(p.sku) : null) ?? null]));
+}
+
 export function calcularValorEstoque(
   quantidade: number,
   custos: Array<{ custo: number | null; fator: number }>,
