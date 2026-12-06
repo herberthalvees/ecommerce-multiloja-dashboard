@@ -31,6 +31,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import {
   Boxes,
+  ChevronDown,
   ImageOff,
   Link2,
   Minus,
@@ -385,6 +386,7 @@ function ItemCard({
   onMudou: () => void;
 }) {
   const baixo = item.saldo <= item.estoque_minimo;
+  const [variacoesAbertas, setVariacoesAbertas] = useState(false);
   const nomeCompacto = rotuloCompactoEstoque(
     item.nome,
     item.descricao,
@@ -418,10 +420,10 @@ function ItemCard({
   }
 
   return (
-    <Card className={cn(!item.ativo && "opacity-60")}>
-      <CardContent className="space-y-3 p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-          <Miniatura url={item.imagem_url} alt={item.nome} className="size-16 shrink-0" />
+    <Card className={cn("min-w-0", !item.ativo && "opacity-60")}>
+      <CardContent className="min-w-0 space-y-3 p-4">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+          <Miniatura url={item.imagem_url} alt={item.nome} className="size-12 shrink-0 sm:size-16" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <p className="line-clamp-2 hidden font-medium sm:block" title={item.nome}>
@@ -438,14 +440,14 @@ function ItemCard({
               {!item.ativo && <Badge variant="secondary">inativo</Badge>}
             </div>
             {item.descricao && (
-              <p className="line-clamp-2 text-xs text-muted-foreground">{item.descricao}</p>
+              <p className="hidden text-xs text-muted-foreground sm:line-clamp-2">{item.descricao}</p>
             )}
             <p className="mt-1 text-xs text-muted-foreground">
               Mínimo {nf(item.estoque_minimo)} {item.unidade} · saíram {nf(item.vendidos_30d)} nos
               últimos 30 dias
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="col-span-2 flex items-center gap-2 sm:col-span-1">
             <Button variant="outline" size="icon" onClick={() => rapido(-1)} aria-label="Baixar 1">
               <Minus className="size-4" />
             </Button>
@@ -491,36 +493,43 @@ function ItemCard({
           </Button>
         </div>
 
-        {item.vinculos.length > 0 && (
-          <p className="text-xs text-muted-foreground">
-            Saldo total compartilhado · as variações abaixo só definem o fator de baixa.
-          </p>
-        )}
-
         {item.vinculos.length === 0 ? (
           <p className="rounded-md border border-dashed border-border/70 p-3 text-xs text-muted-foreground">
             Nenhum produto vinculado — as vendas ainda não abatem deste item.
           </p>
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="min-w-0 space-y-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full justify-between"
+              aria-expanded={variacoesAbertas}
+              aria-controls={`variacoes-${item.id}`}
+              onClick={() => setVariacoesAbertas((abertas) => !abertas)}
+            >
+              Variações ({item.vinculos.length})
+              <ChevronDown className={cn("size-4 shrink-0", variacoesAbertas && "rotate-180")} />
+            </Button>
+            {variacoesAbertas && (
+          <div id={`variacoes-${item.id}`} className="grid min-w-0 gap-2 sm:grid-cols-2">
             {item.vinculos.map((v) => (
               <div
                 key={v.id}
-                className="flex items-center gap-2 rounded-md border border-border/60 bg-muted/20 p-2"
+                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-md border border-border/60 bg-muted/20 p-2 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]"
               >
                 <Miniatura
                   url={v.imagem_url}
                   alt={v.produto ?? "produto"}
-                  className="size-10 shrink-0"
+                  className="hidden size-10 shrink-0 sm:block"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="hidden truncate text-xs font-medium sm:block">
                     {v.produto ?? `item ${v.item_id}`}
                   </p>
-                  <p className="truncate text-xs font-medium sm:hidden">
+                  <p className="truncate text-xs font-medium sm:hidden" title={`${v.sku ?? `Item ${v.item_id}`} · ${v.variacao ?? ""}`}>
                     {v.sku ?? `Item ${v.item_id}`}
                   </p>
-                  <p className="truncate text-[11px] text-muted-foreground">
+                  <p className="hidden truncate text-[11px] text-muted-foreground sm:block">
                     {v.variacao ?? "—"} {v.sku ? `· ${v.sku}` : ""}
                   </p>
                 </div>
@@ -545,6 +554,8 @@ function ItemCard({
                 </Button>
               </div>
             ))}
+          </div>
+            )}
           </div>
         )}
       </CardContent>

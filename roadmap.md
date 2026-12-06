@@ -33,3 +33,7 @@
 - [x] Permitir entradas em caixas convertidas para unidades.
 - [x] Cadastrar um saldo total por produto e vincular todas as variações com seus fatores.
 - [x] Testar conversões, agrupamento das variações e a tela no celular.
+
+# Estoque — organização no celular
+- [x] Colocar SKU ao lado da foto e recolher a lista de variações.
+- [x] Conferir variações abertas sem ultrapassar a largura no celular.

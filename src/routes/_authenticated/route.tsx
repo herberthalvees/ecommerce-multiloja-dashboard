@@ -61,12 +61,12 @@ function AuthenticatedLayout() {
               Modo demonstração — todos os dados são fictícios. Envios e configurações estão desativados.
             </div>
           )}
-          <header className="h-14 flex items-center gap-3 border-b bg-background/60 backdrop-blur px-4 sticky top-0 z-10">
+          <header className="h-14 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1 border-b bg-background/60 backdrop-blur px-2 sticky top-0 z-10 sm:flex sm:gap-3 sm:px-4">
             <SidebarTrigger />
-            <span className="text-sm font-medium text-muted-foreground">
+            <span className="min-w-0 truncate text-sm font-medium text-muted-foreground">
               {ehDemo ? "Painel · Demo" : "Painel"}
             </span>
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
               <BotaoTema />
               <BotaoOcultar />
               {!ehDemo && <SeletorLoja />}
