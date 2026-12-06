@@ -46,6 +46,7 @@ import { cn } from "@/lib/utils";
 import {
   agruparProdutosEstoque,
   converterCaixasParaUnidades,
+  calcularValorEstoque,
   rotuloCompactoEstoque,
   type GrupoProdutoEstoque,
 } from "@/lib/estoque-calculo";
@@ -93,6 +94,7 @@ type ProdutoRef = {
 };
 
 const nf = (v: number) => Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+const moeda = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 /** Tenta adivinhar quantas unidades do estoque saem por venda a partir da variação. */
 export function sugerirFator(texto: string | null | undefined): number {
@@ -205,6 +207,35 @@ function EstoquePage() {
     return s;
   }, [itens]);
 
+  const { data: custos, isLoading: carregandoCustos, isError: erroCustos } = useQuery({
+    queryKey: ["estoque-custos-compra"],
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("produto_custos" as any)
+        .select("item_id, model_id, custo_unitario").is("vigencia_fim", null);
+      if (error) throw error;
+      return new Map<string, number | null>(((data ?? []) as any[]).map((c) => [
+        `${c.item_id}:${c.model_id}`,
+        c.custo_unitario == null ? null : Number(c.custo_unitario),
+      ]));
+    },
+  });
+
+  const valoresEstoque = useMemo(() => (itens ?? []).map((item) => {
+    const ativos = item.vinculos.filter((v) => v.ativo);
+    const skuBase = (sku: string) => sku.trim().toUpperCase().replace(/-\d+UN$/i, "");
+    const skuManual = item.descricao?.match(/^\s*SKU\s+(.+?)\s*$/i)?.[1] ?? item.nome;
+    const candidatos = ativos.length > 0
+      ? ativos.map((v) => ({ custo: custos?.get(`${v.item_id}:${v.model_id}`) ?? null, fator: v.fator }))
+      : (produtos ?? []).filter((p) => p.sku && skuBase(p.sku) === skuBase(skuManual))
+        .map((p) => ({
+          custo: custos?.get(`${p.item_id}:${p.model_id}`) ?? null,
+          fator: p.sku?.trim().toUpperCase() === skuManual.trim().toUpperCase()
+            ? 1 : sugerirFator(p.sku),
+        }));
+    return calcularValorEstoque(item.saldo, candidatos);
+  }), [itens, produtos, custos]);
+
   const lista = useMemo(() => {
     let base = itens ?? [];
     const b = busca.trim().toLowerCase();
@@ -228,7 +259,8 @@ function EstoquePage() {
 
   const totalUnidades = (itens ?? []).reduce((a, i) => a + i.saldo, 0);
   const emAlerta = (itens ?? []).filter((i) => i.saldo <= i.estoque_minimo).length;
-  const semVinculo = (itens ?? []).filter((i) => i.vinculos.length === 0).length;
+  const valorEstoque = valoresEstoque.reduce<number>((total, valor) => total + (valor ?? 0), 0);
+  const semCusto = valoresEstoque.filter((valor) => valor == null).length;
 
   return (
     <TooltipProvider>
@@ -267,8 +299,13 @@ function EstoquePage() {
           </Card>
           <Card>
             <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">Sem produto vinculado</p>
-              <p className="text-xl font-semibold">{semVinculo}</p>
+              <p className="text-xs text-muted-foreground">Valor do Estoque</p>
+              <p className="break-words text-xl font-semibold tabular-nums">
+                {isLoading || carregandoCustos || !produtos ? "—" : erroCustos ? "Indisponível" : moeda(valorEstoque)}
+              </p>
+              {!carregandoCustos && !erroCustos && semCusto > 0 && (
+                <p className="mt-1 text-xs text-muted-foreground">{semCusto} item(ns) sem custo de compra definido</p>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -448,17 +485,10 @@ function ItemCard({
             </p>
           </div>
           <div className="col-span-2 flex items-center gap-2 sm:col-span-1">
-            <div className="min-w-20 text-center">
-              <p
-                className={cn(
-                  "text-2xl font-semibold tabular-nums",
-                  baixo ? "text-destructive" : "text-primary",
-                )}
-              >
-                {nf(item.saldo)}
-              </p>
-              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                {item.unidade}
+            <div className="min-w-0">
+              <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                <span className="text-foreground">Estoque atual:</span>
+                <strong className="text-2xl font-bold tabular-nums text-primary">{nf(item.saldo)}</strong>
               </p>
             </div>
           </div>

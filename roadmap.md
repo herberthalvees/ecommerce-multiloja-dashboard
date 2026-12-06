@@ -41,3 +41,8 @@
 # Estoque — título e controles
 - [x] Permitir editar o título ao lado da foto, mantendo nomes compactos no celular.
 - [x] Retirar botões de somar e baixar uma unidade e conferir a tela.
+
+# Estoque — saldo destacado e valor
+- [x] Exibir Estoque atual com quantidade em laranja e negrito.
+- [x] Substituir Sem produto vinculado por Valor do Estoque usando custo de compra do SKU.
+- [x] Testar cálculo e conferir dados reais e layout no celular.

@@ -65,6 +65,19 @@ export function converterCaixasParaUnidades(
   return caixas * unidadesPorCaixa;
 }
 
+/** Valoriza uma única vez o saldo físico; custo do kit é dividido pelo fator. */
+export function calcularValorEstoque(
+  quantidade: number,
+  custos: Array<{ custo: number | null; fator: number }>,
+): number | null {
+  const unitarios = custos
+    .filter((c) => c.custo != null && Number.isFinite(c.custo) && c.custo >= 0 && c.fator > 0)
+    .map((c) => Number(c.custo) / c.fator);
+  const unitario = unitarios[0];
+  if (unitario == null || unitarios.some((c) => Math.abs(c - unitario) > 0.01)) return null;
+  return quantidade * unitario;
+}
+
 /** Mantém títulos curtos; usa SKU quando o nome é longo no celular. */
 export function rotuloCompactoEstoque(
   nome: string,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   agruparProdutosEstoque,
   converterCaixasParaUnidades,
+  calcularValorEstoque,
   rotuloCompactoEstoque,
   type ProdutoEstoqueBase,
 } from "./estoque-calculo";
@@ -18,6 +19,22 @@ const variacao = (model_id: number, sku: string): ProdutoEstoqueBase => ({
 });
 
 describe("estoque compartilhado por produto", () => {
+  it("valoriza 892 unidades pelo custo de compra cadastrado de R$ 5", () => {
+    expect(calcularValorEstoque(892, [{ custo: 5, fator: 1 }])).toBe(4460);
+  });
+
+  it("valoriza o saldo físico de 829 pelo custo cadastrado de R$ 10,30 por kit de 2", () => {
+    expect(calcularValorEstoque(829, [{ custo: 10.3, fator: 2 }, { custo: 20.6, fator: 4 }])).toBeCloseTo(4269.35, 2);
+  });
+
+  it("não duplica o saldo entre variações e converte custo de kit para unidade", () => {
+    expect(calcularValorEstoque(892, [{ custo: 10, fator: 2 }, { custo: 20, fator: 4 }])).toBe(4460);
+  });
+
+  it("não inventa valor quando o SKU não tem custo ou os custos são incompatíveis", () => {
+    expect(calcularValorEstoque(892, [])).toBeNull();
+    expect(calcularValorEstoque(892, [{ custo: 10, fator: 2 }, { custo: 24, fator: 4 }])).toBeNull();
+  });
   it("agrupa as variações 2un e 3un no mesmo produto, sem criar saldos separados", () => {
     const grupos = agruparProdutosEstoque([
       variacao(1, "ANTENA-2UN"),
