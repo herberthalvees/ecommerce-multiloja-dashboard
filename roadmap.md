@@ -56,3 +56,8 @@
 - [x] Trocar o fundo do saldo pela cor do site, mantendo contorno laranja.
 - [x] Remover explicação abaixo do título e alinhar os quatro indicadores em uma fileira.
 - [x] Conferir a página em celular e computador.
+
+# Estoque — entrada rápida
+- [x] Criar botão Entrada abaixo de Novo item, busca por SKU e quantidade com controles.
+- [x] Reutilizar movimentação de entrada do saldo compartilhado e validar SKU/quantidade.
+- [ ] Testar confirmação, atualização do saldo e fechamento da janela.

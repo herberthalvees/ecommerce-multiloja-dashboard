@@ -65,6 +65,12 @@ export function converterCaixasParaUnidades(
   return caixas * unidadesPorCaixa;
 }
 
+export function validarEntradaEstoque(itemId: string, quantidade: number): string | null {
+  if (!itemId) return "Selecione um SKU";
+  if (!Number.isFinite(quantidade) || quantidade <= 0) return "Informe uma quantidade maior que zero";
+  return null;
+}
+
 /** Valoriza uma única vez o saldo físico; custo do kit é dividido pelo fator. */
 export function fatorDoSku(sku: string | null): number {
   const unidades = sku?.trim().match(/-(\d+)UN$/i)?.[1];

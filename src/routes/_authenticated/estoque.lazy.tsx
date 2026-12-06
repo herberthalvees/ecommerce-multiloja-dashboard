@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
+import { EstoqueEntrada } from "@/components/estoque-entrada";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -164,6 +165,7 @@ function EstoquePage() {
   const [somenteBaixo, setSomenteBaixo] = useState(false);
   const [editando, setEditando] = useState<ItemEstoque | "novo" | null>(null);
   const [criandoDeProduto, setCriandoDeProduto] = useState(false);
+  const [entradaAberta, setEntradaAberta] = useState(false);
   const [movimentando, setMovimentando] = useState<ItemEstoque | null>(null);
   const [vinculando, setVinculando] = useState<ItemEstoque | null>(null);
   const [historico, setHistorico] = useState<ItemEstoque | null>(null);
@@ -355,9 +357,14 @@ function EstoquePage() {
               Só estoque baixo
             </Label>
           </div>
-          <Button onClick={() => setCriandoDeProduto(true)}>
-            <Plus className="size-4" /> Novo item
-          </Button>
+          <div className="flex flex-col gap-2">
+            <Button onClick={() => setCriandoDeProduto(true)}>
+              <Plus className="size-4" /> Novo item
+            </Button>
+            <Button variant="outline" onClick={() => setEntradaAberta(true)} disabled={isLoading}>
+              <Plus className="size-4" /> Entrada
+            </Button>
+          </div>
         </div>
 
         {isLoading ? (
@@ -396,6 +403,7 @@ function EstoquePage() {
         )}
       </div>
 
+      {entradaAberta && <EstoqueEntrada itens={itens ?? []} onClose={() => setEntradaAberta(false)} onSalvo={recarregar} />}
       <DialogItem
         alvo={editando}
         onClose={() => setEditando(null)}

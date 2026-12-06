@@ -6,6 +6,7 @@ import {
   custosPorProdutoEstoque,
   fatorDoSku,
   rotuloCompactoEstoque,
+  validarEntradaEstoque,
   type ProdutoEstoqueBase,
 } from "./estoque-calculo";
 
@@ -21,6 +22,17 @@ const variacao = (model_id: number, sku: string): ProdutoEstoqueBase => ({
 });
 
 describe("estoque compartilhado por produto", () => {
+  it("impede entrada sem SKU selecionado", () => {
+    expect(validarEntradaEstoque("", 10)).toBe("Selecione um SKU");
+  });
+  it("impede entrada com quantidade zero ou negativa", () => {
+    expect(validarEntradaEstoque("item-1", 0)).toBe("Informe uma quantidade maior que zero");
+    expect(validarEntradaEstoque("item-1", -1)).toBe("Informe uma quantidade maior que zero");
+  });
+  it("aceita entrada positiva para um SKU selecionado", () => {
+    expect(validarEntradaEstoque("item-1", 3)).toBeNull();
+    expect(validarEntradaEstoque("item-1", NaN)).toBe("Informe uma quantidade maior que zero");
+  });
   it("usa o número de unidades do SKU, nunca os dígitos do código ZE-0874", () => {
     expect(fatorDoSku("ZE-0874-2UN")).toBe(2);
     expect(fatorDoSku("ZE-0874-4UN")).toBe(4);
