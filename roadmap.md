@@ -27,3 +27,9 @@
 # Pós-venda — produtos comprados
 - [x] Mostrar foto e tooltip na linha inteira com todos os pedidos e seus produtos, separados por loja e variação.
 - [x] Verificar o contato real com mais de um produto e o carregamento da tabela.
+
+# Estoque — cadastro e saldo compartilhado
+- [x] Encurtar nomes no celular, priorizando SKU quando necessário.
+- [x] Permitir entradas em caixas convertidas para unidades.
+- [x] Cadastrar um saldo total por produto e vincular todas as variações com seus fatores.
+- [x] Testar conversões, agrupamento das variações e a tela no celular.

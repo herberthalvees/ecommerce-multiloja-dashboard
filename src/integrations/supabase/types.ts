@@ -663,6 +663,7 @@ export type Database = {
           nome: string
           saldo: number
           unidade: string
+          unidades_por_caixa: number | null
           updated_at: string
         }
         ComputedFields: never
@@ -676,6 +677,7 @@ export type Database = {
           nome: string
           saldo?: number
           unidade?: string
+          unidades_por_caixa?: number | null
           updated_at?: string
         }
         Update: {
@@ -688,6 +690,7 @@ export type Database = {
           nome?: string
           saldo?: number
           unidade?: string
+          unidades_por_caixa?: number | null
           updated_at?: string
         }
         Relationships: []
@@ -2790,6 +2793,18 @@ export type Database = {
         Returns: boolean
       }
       eh_usuario_demo: { Args: { _uid: string }; Returns: boolean }
+      estoque_cadastrar_produto: {
+        Args: {
+          p_fatores?: Json
+          p_imagem_url?: string
+          p_item_id: number
+          p_marketplace: string
+          p_nome: string
+          p_quantidade?: number
+          p_unidades_por_caixa?: number
+        }
+        Returns: string
+      }
       estoque_listar: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2801,6 +2816,22 @@ export type Database = {
           nome: string
           saldo: number
           unidade: string
+          vendidos_30d: number
+          vinculos: Json
+        }[]
+      }
+      estoque_listar_v2: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ativo: boolean
+          descricao: string
+          estoque_minimo: number
+          id: string
+          imagem_url: string
+          nome: string
+          saldo: number
+          unidade: string
+          unidades_por_caixa: number
           vendidos_30d: number
           vinculos: Json
         }[]

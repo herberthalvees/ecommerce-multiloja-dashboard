@@ -43,6 +43,12 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  agruparProdutosEstoque,
+  converterCaixasParaUnidades,
+  rotuloCompactoEstoque,
+  type GrupoProdutoEstoque,
+} from "@/lib/estoque-calculo";
 
 export const Route = createLazyFileRoute("/_authenticated/estoque")({
   component: EstoquePage,
@@ -69,6 +75,7 @@ type ItemEstoque = {
   unidade: string;
   saldo: number;
   estoque_minimo: number;
+  unidades_por_caixa: number | null;
   ativo: boolean;
   vinculos: Vinculo[];
   vendidos_30d: number;
@@ -78,6 +85,7 @@ type ProdutoRef = {
   item_id: number;
   model_id: number;
   marketplace: string;
+  loja_id: number;
   produto: string | null;
   variacao: string | null;
   sku: string | null;
@@ -137,7 +145,7 @@ function EstoquePage() {
   const { data: itens, isLoading } = useQuery({
     queryKey: ["estoque-itens"],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("estoque_listar" as any);
+      const { data, error } = await supabase.rpc("estoque_listar_v2" as any);
       if (error) throw error;
       return ((data as any[]) ?? []).map((r) => ({
         id: String(r.id),
@@ -147,6 +155,8 @@ function EstoquePage() {
         unidade: r.unidade ?? "un",
         saldo: Number(r.saldo ?? 0),
         estoque_minimo: Number(r.estoque_minimo ?? 0),
+        unidades_por_caixa:
+          r.unidades_por_caixa == null ? null : Number(r.unidades_por_caixa),
         ativo: Boolean(r.ativo),
         vendidos_30d: Number(r.vendidos_30d ?? 0),
         vinculos: ((r.vinculos as any[]) ?? []).map((v) => ({
@@ -170,13 +180,15 @@ function EstoquePage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("produtos" as any)
-        .select("item_id, model_id, marketplace, produto, variacao, sku, imagem_url")
+        .select("item_id, model_id, marketplace, loja_id, produto, variacao, sku, imagem_url")
+        .neq("loja_id", 999)
         .order("produto", { ascending: true });
       if (error) throw error;
       return ((data as any[]) ?? []).map((p) => ({
         item_id: Number(p.item_id),
         model_id: Number(p.model_id ?? 0),
         marketplace: p.marketplace ?? "shopee",
+        loja_id: Number(p.loja_id ?? 0),
         produto: p.produto ?? null,
         variacao: p.variacao ?? null,
         sku: p.sku ?? null,
@@ -227,8 +239,8 @@ function EstoquePage() {
             Estoque real
           </h1>
           <p className="text-sm text-muted-foreground">
-            Seu estoque físico, único para todos os canais. Cada venda sincronizada abate
-            automaticamente a quantidade vinculada.
+            Um saldo total por produto. Cada variação desconta desse total conforme seu fator:
+            2 un abatem 2, 3 un abatem 3.
           </p>
         </div>
 
@@ -373,6 +385,11 @@ function ItemCard({
   onMudou: () => void;
 }) {
   const baixo = item.saldo <= item.estoque_minimo;
+  const nomeCompacto = rotuloCompactoEstoque(
+    item.nome,
+    item.descricao,
+    item.vinculos.map((v) => v.sku),
+  );
 
   async function rapido(delta: number) {
     const { error } = await supabase.rpc("estoque_movimentar" as any, {
@@ -407,7 +424,12 @@ function ItemCard({
           <Miniatura url={item.imagem_url} alt={item.nome} className="size-16 shrink-0" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-medium">{item.nome}</p>
+              <p className="line-clamp-2 hidden font-medium sm:block" title={item.nome}>
+                {item.nome}
+              </p>
+              <p className="max-w-full truncate font-medium sm:hidden" title={item.nome}>
+                {nomeCompacto}
+              </p>
               {baixo && (
                 <Badge variant="destructive" className="gap-1">
                   <AlertTriangle className="size-3" /> estoque baixo
@@ -469,6 +491,12 @@ function ItemCard({
           </Button>
         </div>
 
+        {item.vinculos.length > 0 && (
+          <p className="text-xs text-muted-foreground">
+            Saldo total compartilhado · as variações abaixo só definem o fator de baixa.
+          </p>
+        )}
+
         {item.vinculos.length === 0 ? (
           <p className="rounded-md border border-dashed border-border/70 p-3 text-xs text-muted-foreground">
             Nenhum produto vinculado — as vendas ainda não abatem deste item.
@@ -486,7 +514,12 @@ function ItemCard({
                   className="size-10 shrink-0"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium">{v.produto ?? `item ${v.item_id}`}</p>
+                  <p className="hidden truncate text-xs font-medium sm:block">
+                    {v.produto ?? `item ${v.item_id}`}
+                  </p>
+                  <p className="truncate text-xs font-medium sm:hidden">
+                    {v.sku ?? `Item ${v.item_id}`}
+                  </p>
                   <p className="truncate text-[11px] text-muted-foreground">
                     {v.variacao ?? "—"} {v.sku ? `· ${v.sku}` : ""}
                   </p>
@@ -536,6 +569,7 @@ function DialogItem({
     imagem_url: "",
     unidade: "un",
     estoque_minimo: "0",
+    unidades_por_caixa: "",
     saldo: "0",
     ativo: true,
   });
@@ -549,6 +583,8 @@ function DialogItem({
       imagem_url: item?.imagem_url ?? "",
       unidade: item?.unidade ?? "un",
       estoque_minimo: String(item?.estoque_minimo ?? 0),
+      unidades_por_caixa:
+        item?.unidades_por_caixa == null ? "" : String(item.unidades_por_caixa),
       saldo: String(item?.saldo ?? 0),
       ativo: item?.ativo ?? true,
     });
@@ -558,6 +594,13 @@ function DialogItem({
 
   async function salvar() {
     if (!form.nome.trim()) return toast.error("Informe o nome do item");
+    if (
+      form.unidades_por_caixa.trim() &&
+      (!Number.isFinite(Number(form.unidades_por_caixa)) ||
+        Number(form.unidades_por_caixa) <= 0)
+    ) {
+      return toast.error("A quantidade por caixa deve ser maior que zero");
+    }
     setSalvando(true);
     try {
       const base = {
@@ -566,6 +609,9 @@ function DialogItem({
         imagem_url: form.imagem_url.trim() || null,
         unidade: form.unidade.trim() || "un",
         estoque_minimo: Number(form.estoque_minimo) || 0,
+        unidades_por_caixa: form.unidades_por_caixa.trim()
+          ? Number(form.unidades_por_caixa)
+          : null,
         ativo: form.ativo,
       };
       if (novo) {
@@ -642,7 +688,7 @@ function DialogItem({
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Saldo</Label>
+              <Label>Saldo (unidades)</Label>
               <Input
                 type="number"
                 value={form.saldo}
@@ -657,6 +703,20 @@ function DialogItem({
                 onChange={(e) => setForm({ ...form, estoque_minimo: e.target.value })}
               />
             </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Unidades por caixa (opcional)</Label>
+            <Input
+              type="number"
+              min="0"
+              step="any"
+              value={form.unidades_por_caixa}
+              onChange={(e) => setForm({ ...form, unidades_por_caixa: e.target.value })}
+              placeholder="Ex.: 100"
+            />
+            <p className="text-xs text-muted-foreground">
+              Usado para converter futuras entradas de caixas em unidades.
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <Switch
@@ -708,156 +768,267 @@ function DialogNovoDeProduto({
   onManual: () => void;
 }) {
   const [busca, setBusca] = useState("");
-  const [qtds, setQtds] = useState<Record<string, string>>({});
+  const [selecionado, setSelecionado] = useState<GrupoProdutoEstoque | null>(null);
+  const [quantidade, setQuantidade] = useState("");
+  const [forma, setForma] = useState("unidade");
+  const [porCaixa, setPorCaixa] = useState("100");
   const [fatores, setFatores] = useState<Record<string, string>>({});
-  const [salvando, setSalvando] = useState<string | null>(null);
+  const [salvando, setSalvando] = useState(false);
 
+  const grupos = useMemo(() => agruparProdutosEstoque(produtos), [produtos]);
   const filtrados = useMemo(() => {
     const b = busca.trim().toLowerCase();
     const base = b
-      ? produtos.filter(
-          (p) =>
-            (p.produto ?? "").toLowerCase().includes(b) ||
-            (p.variacao ?? "").toLowerCase().includes(b) ||
-            (p.sku ?? "").toLowerCase().includes(b),
+      ? grupos.filter(
+          (g) =>
+            g.produto.toLowerCase().includes(b) ||
+            g.variacoes.some(
+              (v) =>
+                (v.variacao ?? "").toLowerCase().includes(b) ||
+                (v.sku ?? "").toLowerCase().includes(b),
+            ),
         )
-      : produtos;
-    return base.slice(0, 80);
-  }, [produtos, busca]);
+      : grupos;
+    return base.slice(0, 60);
+  }, [grupos, busca]);
 
-  async function criar(p: ProdutoRef) {
-    const chave = `${p.marketplace}:${p.item_id}:${p.model_id}`;
-    const qtd = Number(qtds[chave] ?? "");
-    if (Number.isNaN(qtd)) return toast.error("Informe a quantidade em estoque");
-    const fator = Number(fatores[chave] ?? sugerirFator(p.variacao)) || 1;
-    setSalvando(chave);
+  const totalPrevisto =
+    quantidade.trim() && Number.isFinite(Number(quantidade))
+      ? forma === "caixa"
+        ? Number(quantidade) * Number(porCaixa)
+        : Number(quantidade)
+      : null;
+
+  function selecionar(grupo: GrupoProdutoEstoque) {
+    setSelecionado(grupo);
+    setQuantidade("");
+    setForma("unidade");
+    setPorCaixa("100");
+    setFatores({});
+  }
+
+  function fechar() {
+    setSelecionado(null);
+    onClose();
+  }
+
+  async function criar() {
+    if (!selecionado) return;
+    const qtd = Number(quantidade);
+    if (!Number.isFinite(qtd) || qtd < 0) {
+      return toast.error("Informe uma quantidade total válida");
+    }
+
+    let total = qtd;
+    let unidadesPorCaixa: number | null = null;
     try {
-      const nome = [p.produto ?? `item ${p.item_id}`, p.variacao].filter(Boolean).join(" · ");
-      const { data, error } = await supabase
-        .from("estoque_itens" as any)
-        .insert({
-          nome,
-          descricao: p.sku ? `SKU ${p.sku}` : null,
-          imagem_url: p.imagem_url,
-          unidade: "un",
-          saldo: 0,
-        })
-        .select("id")
-        .single();
-      if (error) throw error;
-      const novoId = (data as any).id as string;
-
-      const { error: e2 } = await supabase.from("estoque_vinculos" as any).insert({
-        estoque_item_id: novoId,
-        marketplace: p.marketplace,
-        item_id: p.item_id,
-        model_id: p.model_id,
-        fator,
-      });
-      if (e2) throw e2;
-
-      if (qtd !== 0) {
-        const { error: e3 } = await supabase.rpc("estoque_movimentar" as any, {
-          p_estoque_item_id: novoId,
-          p_quantidade: qtd,
-          p_tipo: "entrada",
-          p_observacao: "saldo inicial",
-        });
-        if (e3) throw e3;
+      if (forma === "caixa") {
+        unidadesPorCaixa = Number(porCaixa);
+        total = converterCaixasParaUnidades(qtd, unidadesPorCaixa);
       }
-      toast.success(`“${nome}” criado com ${qtd} un (×${fator} por venda)`);
-      setQtds((s) => ({ ...s, [chave]: "" }));
+
+      const fatoresJson = Object.fromEntries(
+        selecionado.variacoes.map((v) => {
+          const fator = Number(fatores[String(v.model_id)] ?? sugerirFator(v.variacao));
+          if (!Number.isFinite(fator) || fator <= 0) {
+            throw new Error(`Informe um fator válido para ${v.variacao ?? v.sku ?? "a variação"}`);
+          }
+          return [String(v.model_id), fator];
+        }),
+      );
+
+      setSalvando(true);
+      const { error } = await supabase.rpc("estoque_cadastrar_produto" as any, {
+        p_marketplace: selecionado.marketplace,
+        p_item_id: selecionado.item_id,
+        p_nome: selecionado.produto,
+        p_imagem_url: selecionado.imagem_url,
+        p_quantidade: total,
+        p_unidades_por_caixa: unidadesPorCaixa,
+        p_fatores: fatoresJson,
+      });
+      if (error) throw error;
+
+      toast.success(
+        `${nf(total)} un cadastradas · ${selecionado.variacoes.length} variações usam o mesmo saldo`,
+      );
+      setSelecionado(null);
+      setQuantidade("");
       onSalvo();
     } catch (e: any) {
       toast.error(e?.message ?? "Erro ao criar item");
     } finally {
-      setSalvando(null);
+      setSalvando(false);
     }
   }
 
   return (
-    <Dialog open={aberto} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-hidden sm:max-w-2xl">
+    <Dialog open={aberto} onOpenChange={(o) => !o && fechar()}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Novo item de estoque</DialogTitle>
           <DialogDescription>
-            Escolha o produto (com variação e SKU) e informe só a quantidade que você tem. O vínculo
-            é criado automaticamente, com o fator sugerido pela variação.
+            Cadastre o produto uma única vez. Todas as variações usarão o mesmo saldo total e
+            descontarão dele conforme o fator.
           </DialogDescription>
         </DialogHeader>
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar produto, variação ou SKU"
-            className="pl-9"
-          />
-        </div>
-        <div className="max-h-[52vh] space-y-2 overflow-y-auto pr-1">
-          {filtrados.length === 0 && (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              Nenhum produto encontrado.
-            </p>
-          )}
-          {filtrados.map((p) => {
-            const chave = `${p.marketplace}:${p.item_id}:${p.model_id}`;
-            const usado = jaVinculados.has(chave);
-            return (
-              <div
-                key={chave}
-                className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 p-2"
-              >
-                <Miniatura
-                  url={p.imagem_url}
-                  alt={p.produto ?? "produto"}
-                  className="size-12 shrink-0"
-                />
-                <div className="min-w-40 flex-1">
-                  <p className="truncate text-sm font-medium">{p.produto ?? `item ${p.item_id}`}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {p.variacao ?? "—"} {p.sku ? `· ${p.sku}` : ""}
-                    {usado && " · já tem item de estoque"}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="space-y-0.5">
-                    <Label className="text-[10px] uppercase text-muted-foreground">Qtd</Label>
-                    <Input
-                      type="number"
-                      className="w-20"
-                      placeholder="0"
-                      value={qtds[chave] ?? ""}
-                      onChange={(e) => setQtds({ ...qtds, [chave]: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label className="text-[10px] uppercase text-muted-foreground">Fator</Label>
-                    <Input
-                      type="number"
-                      className="w-16"
-                      value={fatores[chave] ?? String(sugerirFator(p.variacao))}
-                      onChange={(e) => setFatores({ ...fatores, [chave]: e.target.value })}
-                    />
-                  </div>
-                  <Button
-                    size="sm"
-                    className="mt-4"
-                    disabled={salvando === chave}
-                    onClick={() => criar(p)}
-                  >
-                    Criar
-                  </Button>
-                </div>
+
+        {selecionado ? (
+          <div className="space-y-5">
+            <Button variant="ghost" size="sm" onClick={() => setSelecionado(null)}>
+              ← Escolher outro produto
+            </Button>
+            <div className="flex items-center gap-3 rounded-md border border-border/60 p-3">
+              <Miniatura
+                url={selecionado.imagem_url}
+                alt={selecionado.produto}
+                className="size-14 shrink-0"
+              />
+              <div className="min-w-0">
+                <p className="line-clamp-2 text-sm font-medium">{selecionado.produto}</p>
+                <p className="text-xs text-muted-foreground">
+                  {selecionado.variacoes.length} variações · um único saldo
+                </p>
               </div>
-            );
-          })}
-        </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label>Informar saldo em</Label>
+                <Select value={forma} onValueChange={setForma}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="unidade">Unidades</SelectItem>
+                    <SelectItem value="caixa">Caixas</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>{forma === "caixa" ? "Quantidade de caixas" : "Saldo total"}</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={quantidade}
+                  onChange={(e) => setQuantidade(e.target.value)}
+                  placeholder={forma === "caixa" ? "Ex.: 3" : "Ex.: 300"}
+                />
+              </div>
+              {forma === "caixa" && (
+                <div className="space-y-1.5">
+                  <Label>Unidades por caixa</Label>
+                  <Input
+                    type="number"
+                    min="1"
+                    step="any"
+                    value={porCaixa}
+                    onChange={(e) => setPorCaixa(e.target.value)}
+                    placeholder="Ex.: 100"
+                  />
+                </div>
+              )}
+            </div>
+            {totalPrevisto !== null && Number.isFinite(totalPrevisto) && (
+              <p className="rounded-md bg-muted/40 p-3 text-sm">
+                Saldo inicial: <strong>{nf(totalPrevisto)} unidades</strong>
+                {forma === "caixa" &&
+                  ` (${nf(Number(quantidade))} caixas × ${nf(Number(porCaixa))} unidades)`}
+              </p>
+            )}
+
+            <div className="space-y-2">
+              <div>
+                <Label>Fatores das variações</Label>
+                <p className="text-xs text-muted-foreground">
+                  Não informe estoque aqui. O fator só define quanto sai do saldo total por venda.
+                </p>
+              </div>
+              {selecionado.variacoes.map((v) => (
+                <div
+                  key={v.model_id}
+                  className="flex items-center gap-3 rounded-md border border-border/60 p-2.5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{v.sku ?? `Modelo ${v.model_id}`}</p>
+                    <p className="truncate text-xs text-muted-foreground">{v.variacao ?? "—"}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="text-xs text-muted-foreground">abate</span>
+                    <Input
+                      type="number"
+                      min="0.01"
+                      step="any"
+                      className="w-20"
+                      value={fatores[String(v.model_id)] ?? String(sugerirFator(v.variacao))}
+                      onChange={(e) =>
+                        setFatores({ ...fatores, [String(v.model_id)]: e.target.value })
+                      }
+                      aria-label={`Fator de ${v.variacao ?? v.sku ?? v.model_id}`}
+                    />
+                    <span className="text-xs text-muted-foreground">un</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Button className="w-full" onClick={criar} disabled={salvando}>
+              {salvando ? "Cadastrando..." : "Cadastrar produto e todas as variações"}
+            </Button>
+          </div>
+        ) : (
+          <>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar produto, variação ou SKU"
+                className="pl-9"
+              />
+            </div>
+            <div className="max-h-[52vh] space-y-2 overflow-y-auto pr-1">
+              {filtrados.length === 0 && (
+                <p className="py-6 text-center text-sm text-muted-foreground">
+                  Nenhum produto encontrado.
+                </p>
+              )}
+              {filtrados.map((grupo) => {
+                const usado = grupo.variacoes.some((v) =>
+                  jaVinculados.has(`${v.marketplace}:${v.item_id}:${v.model_id}`),
+                );
+                return (
+                  <div
+                    key={grupo.chave}
+                    className="flex items-center gap-3 rounded-md border border-border/60 p-2.5"
+                  >
+                    <Miniatura
+                      url={grupo.imagem_url}
+                      alt={grupo.produto}
+                      className="size-12 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-2 text-sm font-medium">{grupo.produto}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {grupo.variacoes.length} variações · saldo único
+                        {usado && " · já cadastrado"}
+                      </p>
+                    </div>
+                    <Button size="sm" disabled={usado} onClick={() => selecionar(grupo)}>
+                      {usado ? "Cadastrado" : "Selecionar"}
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+
         <DialogFooter className="sm:justify-between">
           <Button variant="ghost" size="sm" onClick={onManual}>
             Criar item manual (agrupar vários produtos)
           </Button>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={fechar}>
             Fechar
           </Button>
         </DialogFooter>
@@ -877,31 +1048,74 @@ function DialogMovimentoBase({
 }) {
   const [tipo, setTipo] = useState("entrada");
   const [qtd, setQtd] = useState("");
+  const [modo, setModo] = useState("unidade");
+  const [porCaixa, setPorCaixa] = useState("100");
   const [obs, setObs] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [itemId, setItemId] = useState<string | null>(null);
+
+  if (item && item.id !== itemId) {
+    setItemId(item.id);
+    setTipo("entrada");
+    setQtd("");
+    setModo("unidade");
+    setPorCaixa(String(item.unidades_por_caixa ?? 100));
+    setObs("");
+  }
+
+  const convertido =
+    tipo !== "saldo" && modo === "caixa" && qtd.trim()
+      ? Number(qtd) * Number(porCaixa)
+      : Number(qtd);
 
   async function salvar() {
     if (!item) return;
     const n = Number(qtd);
-    if (Number.isNaN(n)) return toast.error("Informe a quantidade");
+    if (!Number.isFinite(n) || n < 0) return toast.error("Informe uma quantidade válida");
     setSalvando(true);
-    const { error } = await supabase.rpc("estoque_movimentar" as any, {
-      p_estoque_item_id: item.id,
-      p_quantidade: n,
-      p_tipo: tipo,
-      p_observacao: obs.trim() || null,
-    });
-    setSalvando(false);
-    if (error) return toast.error(error.message);
-    toast.success("Estoque atualizado");
-    setQtd("");
-    setObs("");
-    onSalvo();
+
+    try {
+      let quantidadeFinal = n;
+      let observacao = obs.trim();
+      if (tipo !== "saldo" && modo === "caixa") {
+        const unidadesPorCaixa = Number(porCaixa);
+        quantidadeFinal = converterCaixasParaUnidades(n, unidadesPorCaixa);
+        const conversao = `${nf(n)} cx × ${nf(unidadesPorCaixa)} = ${nf(quantidadeFinal)} un`;
+        observacao = observacao ? `${observacao} · ${conversao}` : conversao;
+
+        const { error: erroEmbalagem } = await supabase
+          .from("estoque_itens" as any)
+          .update({ unidades_por_caixa: unidadesPorCaixa })
+          .eq("id", item.id);
+        if (erroEmbalagem) throw erroEmbalagem;
+      }
+
+      const { error } = await supabase.rpc("estoque_movimentar" as any, {
+        p_estoque_item_id: item.id,
+        p_quantidade: quantidadeFinal,
+        p_tipo: tipo,
+        p_observacao: observacao || null,
+      });
+      if (error) throw error;
+
+      toast.success(
+        tipo !== "saldo" && modo === "caixa"
+          ? `${nf(quantidadeFinal)} unidades movimentadas`
+          : "Estoque atualizado",
+      );
+      setQtd("");
+      setObs("");
+      onSalvo();
+    } catch (e: any) {
+      toast.error(e?.message ?? "Erro ao movimentar estoque");
+    } finally {
+      setSalvando(false);
+    }
   }
 
   return (
     <Dialog open={item !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Movimentar estoque</DialogTitle>
           <DialogDescription>
@@ -922,10 +1136,57 @@ function DialogMovimentoBase({
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5">
-            <Label>{tipo === "saldo" ? "Saldo contado" : "Quantidade"}</Label>
-            <Input type="number" value={qtd} onChange={(e) => setQtd(e.target.value)} />
+          {tipo !== "saldo" && (
+            <div className="space-y-1.5">
+              <Label>Informar quantidade em</Label>
+              <Select value={modo} onValueChange={setModo}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="unidade">Unidades</SelectItem>
+                  <SelectItem value="caixa">Caixas</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label>
+                {tipo === "saldo"
+                  ? "Saldo contado (un)"
+                  : modo === "caixa"
+                    ? "Quantidade de caixas"
+                    : "Quantidade (un)"}
+              </Label>
+              <Input
+                type="number"
+                min="0"
+                step="any"
+                value={qtd}
+                onChange={(e) => setQtd(e.target.value)}
+                placeholder={modo === "caixa" && tipo !== "saldo" ? "Ex.: 3" : "0"}
+              />
+            </div>
+            {tipo !== "saldo" && modo === "caixa" && (
+              <div className="space-y-1.5">
+                <Label>Unidades por caixa</Label>
+                <Input
+                  type="number"
+                  min="1"
+                  step="any"
+                  value={porCaixa}
+                  onChange={(e) => setPorCaixa(e.target.value)}
+                  placeholder="Ex.: 100"
+                />
+              </div>
+            )}
           </div>
+          {tipo !== "saldo" && modo === "caixa" && qtd.trim() && Number.isFinite(convertido) && (
+            <p className="rounded-md bg-muted/40 p-3 text-sm">
+              Serão movimentadas <strong>{nf(convertido)} unidades</strong>.
+            </p>
+          )}
           <div className="space-y-1.5">
             <Label>Observação (opcional)</Label>
             <Input value={obs} onChange={(e) => setObs(e.target.value)} />

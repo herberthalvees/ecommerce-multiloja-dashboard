@@ -281,6 +281,13 @@
       "when": 1796119576485,
       "tag": "0039_produtos_ads_sem_venda",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796588478717,
+      "tag": "0040_estoque_caixas_saldo_compartilhado",
+      "breakpoints": true
     }
   ]
 }
