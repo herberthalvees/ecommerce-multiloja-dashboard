@@ -322,13 +322,13 @@ function EstoquePage() {
           <Card className="min-w-0">
             <CardContent className="space-y-1 p-1.5 sm:p-3">
               <ResumoTexto className="text-xs text-muted-foreground">Estoque</ResumoTexto>
-              <ResumoTexto className="text-sm font-semibold tabular-nums sm:text-xl">{nf(totalUnidades)}</ResumoTexto>
+              <ResumoTexto className="text-sm font-semibold tabular-nums text-stock-total sm:text-xl">{nf(totalUnidades)}</ResumoTexto>
             </CardContent>
           </Card>
           <Card className="min-w-0">
             <CardContent className="space-y-1 p-1.5 sm:p-3">
               <ResumoTexto className="text-xs text-muted-foreground">Estoque baixo</ResumoTexto>
-              <ResumoTexto className={cn("text-sm font-semibold tabular-nums sm:text-xl", emAlerta > 0 && "text-destructive")}>
+              <ResumoTexto className="text-sm font-semibold tabular-nums text-destructive sm:text-xl">
                 {emAlerta}
               </ResumoTexto>
             </CardContent>
@@ -336,7 +336,7 @@ function EstoquePage() {
           <Card className="min-w-0">
             <CardContent className="space-y-1 p-1.5 sm:p-3">
               <ResumoTexto className="text-xs text-muted-foreground">Valor Estoque</ResumoTexto>
-              <ResumoTexto className="text-sm font-semibold tabular-nums sm:text-xl" title={semCusto > 0 ? `${semCusto} item(ns) sem custo de compra definido` : "Valor Estoque"}>
+              <ResumoTexto className="text-sm font-semibold tabular-nums text-success sm:text-xl" title={semCusto > 0 ? `${semCusto} item(ns) sem custo de compra definido` : "Valor Estoque"}>
                 {isLoading || carregandoCustos || !produtos ? "—" : erroCustos ? "Indisponível" : moeda(valorEstoque)}
               </ResumoTexto>
             </CardContent>
@@ -499,7 +499,7 @@ function ItemCard({
                   {nomeCompacto}
                 </p>
                 </div>
-                <span className="shrink-0 rounded-xl border border-border bg-card px-3 py-1.5 text-center text-sm font-semibold leading-snug tabular-nums text-card-foreground shadow sm:text-xl" aria-label={`Saldo: ${nf(item.saldo)}`}>
+                <span className="shrink-0 rounded-xl border border-border bg-card px-3 py-1.5 text-center text-sm font-semibold leading-snug tabular-nums text-primary shadow sm:text-xl" aria-label={`Saldo: ${nf(item.saldo)}`}>
                   {nf(item.saldo)}
                 </span>
               </div>
