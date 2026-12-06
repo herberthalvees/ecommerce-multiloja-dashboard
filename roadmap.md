@@ -60,4 +60,5 @@
 # Estoque — entrada rápida
 - [x] Criar botão Entrada abaixo de Novo item, busca por SKU e quantidade com controles.
 - [x] Reutilizar movimentação de entrada do saldo compartilhado e validar SKU/quantidade.
-- [ ] Testar confirmação, atualização do saldo e fechamento da janela.
+- [x] Testar busca, quantidade, bloqueios e janela em celular/computador; 14 testes passaram.
+- [ ] Verificar gravação, confirmação e saldo lido após entrada real: teste com conta temporária não autorizado; nenhum estoque real foi alterado.
