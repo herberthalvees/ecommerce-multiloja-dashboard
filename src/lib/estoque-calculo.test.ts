@@ -40,7 +40,11 @@ describe("estoque compartilhado por produto", () => {
 
   it("usa somente o SKU no rótulo compacto do celular", () => {
     expect(
-      rotuloCompactoEstoque("Nome muito longo do produto", "SKU ANTENA-100", []),
+      rotuloCompactoEstoque("Nome muito longo do produto que não cabe no celular", "SKU ANTENA-100", []),
     ).toBe("ANTENA-100");
+  });
+
+  it("mostra o título curto editado mesmo quando o produto possui SKU", () => {
+    expect(rotuloCompactoEstoque("Antena retrátil", "SKU ANTENA-100", ["ANTENA-2UN"])).toBe("Antena retrátil");
   });
 });

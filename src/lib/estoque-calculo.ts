@@ -65,12 +65,14 @@ export function converterCaixasParaUnidades(
   return caixas * unidadesPorCaixa;
 }
 
-/** No celular, prioriza o SKU para não ocupar várias linhas com o título da Shopee. */
+/** Mantém títulos curtos; usa SKU quando o nome é longo no celular. */
 export function rotuloCompactoEstoque(
   nome: string,
   descricao: string | null,
   skus: Array<string | null>,
 ): string {
+  const titulo = nome.trim();
+  if (titulo && titulo.length <= 32) return titulo;
   const sku = skus.find((valor) => valor?.trim())?.trim();
   if (sku) return sku;
 

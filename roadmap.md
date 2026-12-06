@@ -37,3 +37,7 @@
 # Estoque — organização no celular
 - [x] Colocar SKU ao lado da foto e recolher a lista de variações.
 - [x] Conferir variações abertas sem ultrapassar a largura no celular.
+
+# Estoque — título e controles
+- [x] Permitir editar o título ao lado da foto, mantendo nomes compactos no celular.
+- [x] Retirar botões de somar e baixar uma unidade e conferir a tela.

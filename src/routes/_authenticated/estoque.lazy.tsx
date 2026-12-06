@@ -34,7 +34,6 @@ import {
   ChevronDown,
   ImageOff,
   Link2,
-  Minus,
   Package,
   Pencil,
   Plus,
@@ -393,17 +392,6 @@ function ItemCard({
     item.vinculos.map((v) => v.sku),
   );
 
-  async function rapido(delta: number) {
-    const { error } = await supabase.rpc("estoque_movimentar" as any, {
-      p_estoque_item_id: item.id,
-      p_quantidade: Math.abs(delta),
-      p_tipo: delta > 0 ? "entrada" : "saida",
-      p_observacao: "ajuste rápido",
-    });
-    if (error) return toast.error(error.message);
-    onMudou();
-  }
-
   async function removerVinculo(id: string) {
     const { error } = await supabase.from("estoque_vinculos" as any).delete().eq("id", id);
     if (error) return toast.error(error.message);
@@ -425,13 +413,25 @@ function ItemCard({
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
           <Miniatura url={item.imagem_url} alt={item.nome} className="size-12 shrink-0 sm:size-16" />
           <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-start gap-1">
+              <div className="min-w-0 flex-1">
+                <p className="line-clamp-2 hidden font-medium sm:block" title={item.nome}>
+                  {item.nome}
+                </p>
+                <p className="truncate font-medium sm:hidden" title={item.nome}>
+                  {nomeCompacto}
+                </p>
+              </div>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" className="size-7 shrink-0" onClick={onEditar} aria-label="Editar título do produto">
+                    <Pencil className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Editar título do produto</TooltipContent>
+              </Tooltip>
+            </div>
             <div className="flex flex-wrap items-center gap-2">
-              <p className="line-clamp-2 hidden font-medium sm:block" title={item.nome}>
-                {item.nome}
-              </p>
-              <p className="max-w-full truncate font-medium sm:hidden" title={item.nome}>
-                {nomeCompacto}
-              </p>
               {baixo && (
                 <Badge variant="destructive" className="gap-1">
                   <AlertTriangle className="size-3" /> estoque baixo
@@ -448,9 +448,6 @@ function ItemCard({
             </p>
           </div>
           <div className="col-span-2 flex items-center gap-2 sm:col-span-1">
-            <Button variant="outline" size="icon" onClick={() => rapido(-1)} aria-label="Baixar 1">
-              <Minus className="size-4" />
-            </Button>
             <div className="min-w-20 text-center">
               <p
                 className={cn(
@@ -464,9 +461,6 @@ function ItemCard({
                 {item.unidade}
               </p>
             </div>
-            <Button variant="outline" size="icon" onClick={() => rapido(1)} aria-label="Somar 1">
-              <Plus className="size-4" />
-            </Button>
           </div>
         </div>
 
@@ -666,8 +660,9 @@ function DialogItem({
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label>Nome</Label>
+            <Label htmlFor="estoque-titulo">Título do produto</Label>
             <Input
+              id="estoque-titulo"
               value={form.nome}
               onChange={(e) => setForm({ ...form, nome: e.target.value })}
               placeholder="Ex.: Antena corta pipa cromada"
