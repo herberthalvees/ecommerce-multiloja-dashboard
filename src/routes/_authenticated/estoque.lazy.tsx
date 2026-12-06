@@ -1,6 +1,6 @@
 import { createLazyFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -56,6 +56,28 @@ import {
 export const Route = createLazyFileRoute("/_authenticated/estoque")({
   component: EstoquePage,
 });
+
+function ResumoTexto({ children, className, title }: { children: string | number; className: string; title?: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const element = ref.current;
+    const text = element?.firstElementChild;
+    if (!element || !(text instanceof HTMLElement)) return;
+    const ajustar = () => {
+      text.style.removeProperty("font-size");
+      const tamanho = parseFloat(getComputedStyle(text).fontSize);
+      const largura = text.getBoundingClientRect().width;
+      if (largura > element.clientWidth && largura > 0) {
+        text.style.fontSize = `${tamanho * element.clientWidth / largura}px`;
+      }
+    };
+    const observer = new ResizeObserver(ajustar);
+    observer.observe(element);
+    ajustar();
+    return () => observer.disconnect();
+  }, [children]);
+  return <p ref={ref} className={cn("text-center leading-snug", className)} title={title}><span className="inline-block whitespace-nowrap">{children}</span></p>;
+}
 
 type Vinculo = {
   id: string;
@@ -288,34 +310,31 @@ function EstoquePage() {
 
         <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
           <Card className="min-w-0">
-            <CardContent className="p-2 sm:p-4">
-              <p className="min-h-8 text-[10px] leading-4 text-muted-foreground sm:min-h-0 sm:text-xs">Itens cadastrados</p>
-              <p className="break-all text-sm font-semibold sm:text-xl">{(itens ?? []).length}</p>
+            <CardContent className="space-y-1 p-1.5 sm:p-3">
+              <ResumoTexto className="text-xs text-muted-foreground">Cadastrados</ResumoTexto>
+              <ResumoTexto className="text-sm font-semibold tabular-nums sm:text-xl">{(itens ?? []).length}</ResumoTexto>
             </CardContent>
           </Card>
           <Card className="min-w-0">
-            <CardContent className="p-2 sm:p-4">
-              <p className="min-h-8 text-[10px] leading-4 text-muted-foreground sm:min-h-0 sm:text-xs">Unidades em estoque</p>
-              <p className="break-all text-sm font-semibold sm:text-xl">{nf(totalUnidades)}</p>
+            <CardContent className="space-y-1 p-1.5 sm:p-3">
+              <ResumoTexto className="text-xs text-muted-foreground">Estoque</ResumoTexto>
+              <ResumoTexto className="text-sm font-semibold tabular-nums sm:text-xl">{nf(totalUnidades)}</ResumoTexto>
             </CardContent>
           </Card>
           <Card className="min-w-0">
-            <CardContent className="p-2 sm:p-4">
-              <p className="min-h-8 text-[10px] leading-4 text-muted-foreground sm:min-h-0 sm:text-xs">Abaixo do mínimo</p>
-              <p className={cn("break-all text-sm font-semibold sm:text-xl", emAlerta > 0 && "text-destructive")}>
+            <CardContent className="space-y-1 p-1.5 sm:p-3">
+              <ResumoTexto className="text-xs text-muted-foreground">Estoque baixo</ResumoTexto>
+              <ResumoTexto className={cn("text-sm font-semibold tabular-nums sm:text-xl", emAlerta > 0 && "text-destructive")}>
                 {emAlerta}
-              </p>
+              </ResumoTexto>
             </CardContent>
           </Card>
           <Card className="min-w-0">
-            <CardContent className="p-2 sm:p-4">
-              <p className="min-h-8 text-[10px] leading-4 text-muted-foreground sm:min-h-0 sm:text-xs">Valor do Estoque</p>
-              <p className="break-all text-sm font-semibold tabular-nums sm:text-xl">
+            <CardContent className="space-y-1 p-1.5 sm:p-3">
+              <ResumoTexto className="text-xs text-muted-foreground">Valor Estoque</ResumoTexto>
+              <ResumoTexto className="text-sm font-semibold tabular-nums sm:text-xl" title={semCusto > 0 ? `${semCusto} item(ns) sem custo de compra definido` : "Valor Estoque"}>
                 {isLoading || carregandoCustos || !produtos ? "—" : erroCustos ? "Indisponível" : moeda(valorEstoque)}
-              </p>
-              {!carregandoCustos && !erroCustos && semCusto > 0 && (
-                <p className="mt-1 break-words text-[10px] text-muted-foreground sm:text-xs">{semCusto} item(ns) sem custo de compra definido</p>
-              )}
+              </ResumoTexto>
             </CardContent>
           </Card>
         </div>
