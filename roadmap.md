@@ -66,3 +66,9 @@
 # Estoque — botões e visual do saldo
 - [x] Alinhar Novo item e Entrada lado a lado, trocar as cores entre eles e usar um ícone diferente em cada botão.
 - [x] Aplicar ao saldo o mesmo fundo, contorno e formato das caixas de resumo.
+
+# Estoque — título independente e ordenação
+- [ ] Separar edição de título de SKU, vínculos, quantidades e históricos.
+- [ ] Remover Só estoque baixo e Movimentar.
+- [ ] Ordenar saldos do menor para o maior e reordenar após atualizações.
+- [ ] Testar preservação dos dados e conferir a página.

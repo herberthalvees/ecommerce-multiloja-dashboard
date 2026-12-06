@@ -662,6 +662,7 @@ export type Database = {
           imagem_url: string | null
           nome: string
           saldo: number
+          sku_referencia: string | null
           unidade: string
           unidades_por_caixa: number | null
           updated_at: string
@@ -676,6 +677,7 @@ export type Database = {
           imagem_url?: string | null
           nome: string
           saldo?: number
+          sku_referencia?: string | null
           unidade?: string
           unidades_por_caixa?: number | null
           updated_at?: string
@@ -689,6 +691,7 @@ export type Database = {
           imagem_url?: string | null
           nome?: string
           saldo?: number
+          sku_referencia?: string | null
           unidade?: string
           unidades_por_caixa?: number | null
           updated_at?: string
@@ -2830,6 +2833,23 @@ export type Database = {
           imagem_url: string
           nome: string
           saldo: number
+          unidade: string
+          unidades_por_caixa: number
+          vendidos_30d: number
+          vinculos: Json
+        }[]
+      }
+      estoque_listar_v3: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ativo: boolean
+          descricao: string
+          estoque_minimo: number
+          id: string
+          imagem_url: string
+          nome: string
+          saldo: number
+          sku_referencia: string
           unidade: string
           unidades_por_caixa: number
           vendidos_30d: number
