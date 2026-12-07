@@ -309,6 +309,13 @@
       "when": 1796601914201,
       "tag": "0043_estoque_entrada_caixa_valida_cada_sku",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796603053138,
+      "tag": "0044_estoque_novos_itens_obrigatorios",
+      "breakpoints": true
     }
   ]
 }

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { EstoqueEntrada } from "@/components/estoque-entrada";
-import { EstoqueEntradaCaixa } from "@/components/estoque-entrada-caixa";
+import { itemCadastroSchema, quantidadeCadastroSchema, imagemCadastroSchema } from "@/lib/estoque-cadastro";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -171,7 +171,6 @@ function EstoquePage() {
   const [editando, setEditando] = useState<ItemEstoque | "novo" | null>(null);
   const [criandoDeProduto, setCriandoDeProduto] = useState(false);
   const [entradaAberta, setEntradaAberta] = useState(false);
-  const [entradaCaixaAberta, setEntradaCaixaAberta] = useState(false);
   const [vinculando, setVinculando] = useState<ItemEstoque | null>(null);
   const [historico, setHistorico] = useState<ItemEstoque | null>(null);
 
@@ -363,9 +362,6 @@ function EstoquePage() {
             <Button onClick={() => setEntradaAberta(true)} disabled={isLoading}>
               <PackageOpen className="size-4" /> Entrada
             </Button>
-            <Button variant="outline" className="col-span-2 sm:col-span-1" onClick={() => setEntradaCaixaAberta(true)} disabled={isLoading}>
-              <Boxes className="size-4" /> Entrada por caixa
-            </Button>
           </div>
         </div>
 
@@ -405,17 +401,6 @@ function EstoquePage() {
       </div>
 
       {entradaAberta && <EstoqueEntrada itens={itens ?? []} onClose={() => setEntradaAberta(false)} onSalvo={recarregar} />}
-      {entradaCaixaAberta && (
-        <EstoqueEntradaCaixa
-          itens={itens ?? []}
-          onClose={() => setEntradaCaixaAberta(false)}
-          onSalvo={recarregar}
-          onCadastrarItem={() => {
-            setEntradaCaixaAberta(false);
-            setCriandoDeProduto(true);
-          }}
-        />
-      )}
       <DialogItem
         alvo={editando}
         onClose={() => setEditando(null)}
@@ -654,7 +639,7 @@ function DialogItem({
       estoque_minimo: String(item?.estoque_minimo ?? 0),
       unidades_por_caixa:
         item?.unidades_por_caixa == null ? "" : String(item.unidades_por_caixa),
-      saldo: String(item?.saldo ?? 0),
+      saldo: item ? String(item.saldo) : "",
       ativo: item?.ativo ?? true,
     });
   }
@@ -662,6 +647,8 @@ function DialogItem({
   const [salvando, setSalvando] = useState(false);
 
   async function salvar() {
+    const cadastro = novo ? itemCadastroSchema.safeParse(form) : null;
+    if (cadastro && !cadastro.success) return toast.error(cadastro.error.issues[0]?.message ?? "Preencha todos os campos");
     if (!form.nome.trim()) return toast.error("Informe o nome do item");
     if (
       form.unidades_por_caixa.trim() &&
@@ -683,12 +670,11 @@ function DialogItem({
           : null,
         ativo: form.ativo,
       };
-      if (novo) {
+      if (novo && cadastro?.success) {
         const { error } = await supabase
           .from("estoque_itens" as any)
           .insert({
-            ...base,
-            saldo: Number(form.saldo) || 0,
+            ...cadastro.data,
             sku_referencia: resolverSkuReferenciaEstoque(form.nome, form.descricao),
           });
         if (error) throw error;
@@ -731,22 +717,30 @@ function DialogItem({
             <Label htmlFor="estoque-titulo">Título do produto</Label>
             <Input
               id="estoque-titulo"
+              required={novo}
+              maxLength={200}
               value={form.nome}
               onChange={(e) => setForm({ ...form, nome: e.target.value })}
               placeholder="Ex.: Antena corta pipa cromada"
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Descrição (opcional)</Label>
+            <Label htmlFor="estoque-descricao">{novo ? "Descrição" : "Descrição (opcional)"}</Label>
             <Textarea
+              id="estoque-descricao"
+              required={novo}
+              maxLength={2000}
               rows={2}
               value={form.descricao}
               onChange={(e) => setForm({ ...form, descricao: e.target.value })}
             />
           </div>
           <div className="space-y-1.5">
-            <Label>URL da imagem (opcional)</Label>
+            <Label htmlFor="estoque-imagem">{novo ? "URL da imagem" : "URL da imagem (opcional)"}</Label>
             <Input
+              id="estoque-imagem"
+              required={novo}
+              maxLength={2048}
               value={form.imagem_url}
               onChange={(e) => setForm({ ...form, imagem_url: e.target.value })}
               placeholder="https://..."
@@ -754,35 +748,46 @@ function DialogItem({
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1.5">
-              <Label>Unidade</Label>
+              <Label htmlFor="estoque-unidade">Unidade</Label>
               <Input
+                id="estoque-unidade"
+                required={novo}
+                maxLength={20}
                 value={form.unidade}
                 onChange={(e) => setForm({ ...form, unidade: e.target.value })}
                 placeholder="un"
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Saldo (unidades)</Label>
+              <Label htmlFor="estoque-saldo">Estoque atual</Label>
               <Input
+                id="estoque-saldo"
+                required={novo}
+                min="0"
+                step="any"
                 type="number"
                 value={form.saldo}
                 onChange={(e) => setForm({ ...form, saldo: e.target.value })}
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Mínimo</Label>
+              <Label htmlFor="estoque-minimo">Estoque mínimo</Label>
               <Input
+                id="estoque-minimo"
                 type="number"
-                value={form.estoque_minimo}
+                readOnly={novo}
+                value={novo ? form.unidades_por_caixa : form.estoque_minimo}
                 onChange={(e) => setForm({ ...form, estoque_minimo: e.target.value })}
               />
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label>Unidades por caixa (opcional)</Label>
+            <Label htmlFor="estoque-caixa">{novo ? "Quantidade por caixa" : "Quantidade por caixa (opcional)"}</Label>
             <Input
+              id="estoque-caixa"
+              required={novo}
               type="number"
-              min="0"
+              min="0.01"
               step="any"
               value={form.unidades_por_caixa}
               onChange={(e) => setForm({ ...form, unidades_por_caixa: e.target.value })}
@@ -833,7 +838,8 @@ function DialogNovoDeProduto({
   const [selecionado, setSelecionado] = useState<GrupoProdutoEstoque | null>(null);
   const [quantidade, setQuantidade] = useState("");
   const [forma, setForma] = useState("unidade");
-  const [porCaixa, setPorCaixa] = useState("100");
+  const [porCaixa, setPorCaixa] = useState("");
+  const [imagem, setImagem] = useState("");
   const [fatores, setFatores] = useState<Record<string, string>>({});
   const [salvando, setSalvando] = useState(false);
 
@@ -865,7 +871,8 @@ function DialogNovoDeProduto({
     setSelecionado(grupo);
     setQuantidade("");
     setForma("unidade");
-    setPorCaixa("100");
+    setPorCaixa("");
+    setImagem(grupo.imagem_url ?? "");
     setFatores({});
   }
 
@@ -876,16 +883,16 @@ function DialogNovoDeProduto({
 
   async function criar() {
     if (!selecionado) return;
-    const qtd = Number(quantidade);
-    if (!Number.isFinite(qtd) || qtd < 0) {
-      return toast.error("Informe uma quantidade total válida");
-    }
+    const validacao = quantidadeCadastroSchema.safeParse({ saldo: quantidade, unidades_por_caixa: porCaixa });
+    if (!validacao.success) return toast.error(validacao.error.issues[0]?.message ?? "Preencha todos os campos");
+    const imagemValidada = imagemCadastroSchema.safeParse(imagem);
+    if (!imagemValidada.success) return toast.error(imagemValidada.error.issues[0]?.message ?? "Informe a imagem");
+    const qtd = validacao.data.saldo;
 
     let total = qtd;
-    let unidadesPorCaixa: number | null = null;
+    const unidadesPorCaixa = validacao.data.unidades_por_caixa;
     try {
       if (forma === "caixa") {
-        unidadesPorCaixa = Number(porCaixa);
         total = converterCaixasParaUnidades(qtd, unidadesPorCaixa);
       }
 
@@ -904,7 +911,7 @@ function DialogNovoDeProduto({
         p_marketplace: selecionado.marketplace,
         p_item_id: selecionado.item_id,
         p_nome: selecionado.produto,
-        p_imagem_url: selecionado.imagem_url,
+        p_imagem_url: imagemValidada.data,
         p_quantidade: total,
         p_unidades_por_caixa: unidadesPorCaixa,
         p_fatores: fatoresJson,
@@ -954,6 +961,10 @@ function DialogNovoDeProduto({
               </div>
             </div>
 
+            <div className="space-y-1.5">
+              <Label htmlFor="produto-estoque-imagem">URL da imagem</Label>
+              <Input id="produto-estoque-imagem" required maxLength={2048} value={imagem} onChange={(e) => setImagem(e.target.value)} />
+            </div>
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="space-y-1.5">
                 <Label>Informar saldo em</Label>
@@ -968,8 +979,10 @@ function DialogNovoDeProduto({
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label>{forma === "caixa" ? "Quantidade de caixas" : "Saldo total"}</Label>
+                <Label htmlFor="produto-estoque-atual">{forma === "caixa" ? "Quantidade de caixas" : "Estoque atual"}</Label>
                 <Input
+                  id="produto-estoque-atual"
+                  required
                   type="number"
                   min="0"
                   step="any"
@@ -978,10 +991,11 @@ function DialogNovoDeProduto({
                   placeholder={forma === "caixa" ? "Ex.: 3" : "Ex.: 300"}
                 />
               </div>
-              {forma === "caixa" && (
                 <div className="space-y-1.5">
-                  <Label>Unidades por caixa</Label>
+                  <Label htmlFor="produto-estoque-caixa">Quantidade por caixa</Label>
                   <Input
+                    id="produto-estoque-caixa"
+                    required
                     type="number"
                     min="1"
                     step="any"
@@ -990,7 +1004,10 @@ function DialogNovoDeProduto({
                     placeholder="Ex.: 100"
                   />
                 </div>
-              )}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="produto-estoque-minimo">Estoque mínimo</Label>
+              <Input id="produto-estoque-minimo" readOnly value={porCaixa} />
             </div>
             {totalPrevisto !== null && Number.isFinite(totalPrevisto) && (
               <p className="rounded-md bg-muted/40 p-3 text-sm">

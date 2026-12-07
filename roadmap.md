@@ -79,3 +79,8 @@
 - [x] Cadastrar e editar caixas com SKUs e quantidades por variação, usando IDs internos fixos.
 - [x] Calcular a entrada pelo número de caixas, permitir ajustes e lançar todos os itens atomicamente.
 - [x] Testar cálculos, validações, isolamento das funções atuais e layout móvel/desktop sem alterar estoques reais.
+
+# Estoque — simplificação do cadastro
+- [x] Trocar o amarelo pelo laranja do site e retirar Entrada por caixa, mantendo criação manual.
+- [x] Exigir campos dos novos itens e definir mínimo pela quantidade por caixa, sem alterar dados existentes.
+- [x] Testar regras e conferir os formulários (33 testes; navegador autenticado, sem gravar estoques reais).

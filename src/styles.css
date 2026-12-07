@@ -78,7 +78,7 @@
   --primary: oklch(0.7 0.185 45);
   --primary-foreground: oklch(0.23 0.05 45);
   --stock-count: oklch(0 0 0);
-  --stock-total: oklch(0.57 0.12 98);
+  --stock-total: var(--primary);
   --secondary: oklch(0.945 0.012 70);
   --secondary-foreground: oklch(0.32 0.03 45);
   --muted: oklch(0.945 0.008 75);
@@ -118,7 +118,7 @@
   --popover-foreground: oklch(0.97 0.005 60);
   --primary: oklch(0.72 0.19 45);
   --primary-foreground: oklch(0.16 0.02 40);
-  --stock-total: oklch(0.88 0.18 98);
+  --stock-total: var(--primary);
   --secondary: oklch(0.26 0.015 40);
   --secondary-foreground: oklch(0.97 0.005 60);
   --muted: oklch(0.23 0.012 40);
