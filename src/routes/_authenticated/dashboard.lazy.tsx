@@ -54,12 +54,7 @@ export const Route = createLazyFileRoute("/_authenticated/dashboard")({
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-const brlAbrev = (v: number) => {
-  const abs = Math.abs(v);
-  if (abs >= 1_000_000) return `R$ ${(v / 1_000_000).toFixed(1)}M`;
-  if (abs >= 1_000) return `R$ ${(v / 1_000).toFixed(1)}k`;
-  return `R$ ${v.toFixed(0)}`;
-};
+const brlAbrev = (v: number) => brl(v);
 
 // Rótulo de dados com contorno escuro atrás do texto, para ler bem sobre linhas e barras.
 const rotuloGrafico = (
