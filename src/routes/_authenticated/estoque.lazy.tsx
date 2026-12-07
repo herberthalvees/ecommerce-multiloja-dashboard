@@ -675,7 +675,7 @@ function DialogItem({
           .from("estoque_itens" as any)
           .insert({
             ...cadastro.data,
-            sku_referencia: resolverSkuReferenciaEstoque(form.nome, form.descricao),
+            sku_referencia: cadastro.data.nome,
           });
         if (error) throw error;
         toast.success("Item criado");
@@ -714,21 +714,20 @@ function DialogItem({
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="estoque-titulo">Título do produto</Label>
+            <Label htmlFor="estoque-titulo">{novo ? "SKU do Produto" : "Título do produto"}</Label>
             <Input
               id="estoque-titulo"
               required={novo}
               maxLength={200}
               value={form.nome}
               onChange={(e) => setForm({ ...form, nome: e.target.value })}
-              placeholder="Ex.: Antena corta pipa cromada"
+              placeholder={novo ? "Ex.: ANTENA-CROMADA-1UN" : "Ex.: Antena corta pipa cromada"}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="estoque-descricao">{novo ? "Descrição" : "Descrição (opcional)"}</Label>
+            <Label htmlFor="estoque-descricao">Descrição (opcional)</Label>
             <Textarea
               id="estoque-descricao"
-              required={novo}
               maxLength={2000}
               rows={2}
               value={form.descricao}
@@ -736,10 +735,9 @@ function DialogItem({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="estoque-imagem">{novo ? "URL da imagem" : "URL da imagem (opcional)"}</Label>
+            <Label htmlFor="estoque-imagem">URL da imagem (opcional)</Label>
             <Input
               id="estoque-imagem"
-              required={novo}
               maxLength={2048}
               value={form.imagem_url}
               onChange={(e) => setForm({ ...form, imagem_url: e.target.value })}

@@ -316,6 +316,13 @@
       "when": 1796603053138,
       "tag": "0044_estoque_novos_itens_obrigatorios",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796605189439,
+      "tag": "0045_estoque_cadastro_manual_campos_opcionais",
+      "breakpoints": true
     }
   ]
 }

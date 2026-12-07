@@ -84,3 +84,8 @@
 - [x] Trocar o amarelo pelo laranja do site e retirar Entrada por caixa, mantendo criação manual.
 - [x] Exigir campos dos novos itens e definir mínimo pela quantidade por caixa, sem alterar dados existentes.
 - [x] Testar regras e conferir os formulários (33 testes; navegador autenticado, sem gravar estoques reais).
+
+# Estoque — correção do cadastro manual
+- [x] Identificar o campo principal como SKU do Produto e capturar sua referência sem usar a descrição.
+- [x] Tornar descrição e URL da imagem opcionais no formulário e na validação de novos registros.
+- [ ] Testar o cadastro sem os campos opcionais e preservar as regras de saldo e mínimo.
