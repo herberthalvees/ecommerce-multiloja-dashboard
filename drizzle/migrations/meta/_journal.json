@@ -358,6 +358,13 @@
       "when": 1796661867744,
       "tag": "0050_estoque_historico_limpar",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796662393027,
+      "tag": "0051_estoque_baixa_status_processado",
+      "breakpoints": true
     }
   ]
 }
