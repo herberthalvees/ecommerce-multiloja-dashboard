@@ -740,6 +740,7 @@ export type Database = {
         Row: {
           ativo: boolean
           created_at: string
+          custo_medio: number | null
           descricao: string | null
           estoque_minimo: number
           id: string
@@ -755,6 +756,7 @@ export type Database = {
         Insert: {
           ativo?: boolean
           created_at?: string
+          custo_medio?: number | null
           descricao?: string | null
           estoque_minimo?: number
           id?: string
@@ -769,6 +771,7 @@ export type Database = {
         Update: {
           ativo?: boolean
           created_at?: string
+          custo_medio?: number | null
           descricao?: string | null
           estoque_minimo?: number
           id?: string
@@ -785,6 +788,8 @@ export type Database = {
       estoque_movimentos: {
         Row: {
           created_at: string
+          custo_medio_apos: number | null
+          custo_unitario: number | null
           estoque_item_id: string
           id: string
           item_id: number | null
@@ -801,6 +806,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          custo_medio_apos?: number | null
+          custo_unitario?: number | null
           estoque_item_id: string
           id?: string
           item_id?: number | null
@@ -816,6 +823,8 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          custo_medio_apos?: number | null
+          custo_unitario?: number | null
           estoque_item_id?: string
           id?: string
           item_id?: number | null
@@ -2916,6 +2925,15 @@ export type Database = {
           p_caixa_id: string
           p_numero_caixas: number
           p_quantidades?: Json
+        }
+        Returns: Json
+      }
+      estoque_entrada_com_custo: {
+        Args: {
+          p_custo_unitario: number
+          p_estoque_item_id: string
+          p_observacao?: string
+          p_quantidade: number
         }
         Returns: Json
       }

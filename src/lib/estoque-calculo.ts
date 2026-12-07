@@ -179,3 +179,17 @@ export function calcularValorEstoque(
   return quantidade * unitario;
 }
 
+
+/** Custo médio ponderado após uma entrada; sem saldo ou custo anterior, vale o preço da entrada. */
+export function calcularCustoMedioPonderado(
+  saldoAtual: number,
+  custoAtual: number | null,
+  quantidadeEntrada: number,
+  custoEntrada: number,
+): { saldo: number; custoMedio: number; valorTotal: number } {
+  const saldo = saldoAtual + quantidadeEntrada;
+  const custoMedio = saldoAtual <= 0 || custoAtual == null
+    ? custoEntrada
+    : (saldoAtual * custoAtual + quantidadeEntrada * custoEntrada) / saldo;
+  return { saldo, custoMedio, valorTotal: saldo * custoMedio };
+}

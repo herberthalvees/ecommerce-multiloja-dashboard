@@ -365,6 +365,13 @@
       "when": 1796662393027,
       "tag": "0051_estoque_baixa_status_processado",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796680337484,
+      "tag": "0052_estoque_custo_medio_ponderado",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  calcularCustoMedioPonderado,
   agruparProdutosEstoque,
   agruparEntradaCaixaPorItem,
   calcularEntradaCaixaPredefinida,
@@ -146,5 +147,14 @@ describe("entrada por caixa predefinida", () => {
     expect(validarComposicaoCaixa("Caixa master", [{ ...composicao[0]!, quantidade: 0 }])).toBe("Informe uma quantidade maior que zero para cada SKU");
     expect(validarComposicaoCaixa("Caixa master", [composicao[0]!, composicao[0]!])).toBe("Não repita o mesmo SKU na composição");
     expect(validarComposicaoCaixa("Caixa master", composicao)).toBeNull();
+  });
+});
+
+describe("calcularCustoMedioPonderado", () => {
+  it("2.000 a R$10 + 1.000 a R$7 = 3.000 a R$9, total R$27.000", () => {
+    expect(calcularCustoMedioPonderado(2000, 10, 1000, 7)).toEqual({ saldo: 3000, custoMedio: 9, valorTotal: 27000 });
+  });
+  it("sem saldo anterior usa o preço da entrada", () => {
+    expect(calcularCustoMedioPonderado(0, 10, 50, 7).custoMedio).toBe(7);
   });
 });
