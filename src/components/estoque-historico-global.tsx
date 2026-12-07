@@ -75,7 +75,7 @@ export function EstoqueHistoricoGlobal() {
               <History className="size-5 text-primary" /> Histórico do estoque
             </SheetTitle>
             <SheetDescription id="descricao-historico-estoque">
-              Saídas por vendas e entradas por cancelamento ou devolução, das mais recentes às mais antigas.
+              Vendas e devoluções, da mais recente para a mais antiga.
             </SheetDescription>
           </SheetHeader>
           <div className="flex items-center justify-between border-b border-border/60 px-4 py-2">
@@ -95,7 +95,7 @@ export function EstoqueHistoricoGlobal() {
               Atualizar
             </Button>
           </div>
-          <div className="flex-1 space-y-2 overflow-y-auto p-3 sm:p-4">
+          <div className="flex-1 space-y-1.5 overflow-y-auto p-2 sm:p-3">
             {isLoading && Array.from({ length: 6 }, (_, indice) => (
               <Skeleton key={indice} className="h-28 w-full sm:h-20" />
             ))}
@@ -120,48 +120,45 @@ export function EstoqueHistoricoGlobal() {
               return (
                 <article
                   key={movimento.id}
-                  className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-lg border border-border/60 bg-card p-3 sm:grid-cols-[auto_minmax(0,1.4fr)_minmax(150px,0.9fr)_80px_104px] sm:items-center sm:gap-3"
+                  className="grid grid-cols-[auto_minmax(0,1fr)_88px_auto_auto] items-center gap-2 rounded-md border border-border/60 bg-card p-2 sm:grid-cols-[auto_minmax(0,1.4fr)_minmax(150px,0.9fr)_64px_90px] sm:gap-3"
                 >
                   {movimento.imagem_url ? (
                     <img
                       src={movimento.imagem_url}
                       alt={movimento.produto ?? movimento.sku}
                       loading="lazy"
-                      className="row-span-4 size-14 rounded-md border border-border/60 object-cover sm:row-span-1 sm:size-12"
+                      className="size-10 rounded-md border border-border/60 object-cover"
                     />
                   ) : (
-                    <div className="row-span-4 flex size-14 items-center justify-center rounded-md border border-border/60 bg-muted/40 text-muted-foreground sm:row-span-1 sm:size-12">
+                    <div className="flex size-10 items-center justify-center rounded-md border border-border/60 bg-muted/40 text-muted-foreground">
                       <ImageOff className="size-4" />
                     </div>
                   )}
                   <div className="min-w-0">
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">SKU</p>
-                    <p className="break-words text-sm font-semibold [overflow-wrap:anywhere]" title={movimento.sku}>
+                    <span className="sr-only">SKU: </span>
+                    <p className="break-all text-[11px] font-semibold leading-tight sm:truncate sm:text-sm" title={movimento.sku}>
                       {movimento.sku}
                     </p>
-                    {movimento.variacao && <p className="truncate text-xs text-muted-foreground">{movimento.variacao}</p>}
+                    {movimento.variacao && (
+                      <p className="hidden truncate text-[11px] text-muted-foreground sm:block">{movimento.variacao}</p>
+                    )}
                   </div>
-                  <div className="col-start-2 min-w-0 sm:col-start-auto">
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Pedido</p>
-                    <p className="break-all font-mono text-xs sm:text-sm">{movimento.order_sn ?? "—"}</p>
-                  </div>
-                  <div className="col-start-2 sm:col-start-auto sm:text-right">
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground sm:text-center">Quantidade</p>
-                    <p className="text-base font-semibold tabular-nums sm:text-center">
-                      {quantidade.format(apresentacao.quantidade)}
+                  <div className="min-w-0">
+                    <span className="sr-only">Pedido: </span>
+                    <p className="break-all font-mono text-[10px] leading-tight sm:text-xs">{movimento.order_sn ?? "—"}</p>
+                    <p className="mt-0.5 truncate text-[9px] text-muted-foreground sm:text-[10px]">
+                      {dataHora.format(new Date(movimento.criado_em))}
+                      {lojaId == null && movimento.loja_nome ? ` · ${movimento.loja_nome}` : ""}
+                      {movimento.origem === "cancelamento" ? " · devolução" : ""}
                     </p>
                   </div>
-                  <div className="col-start-2 flex items-center gap-2 sm:col-start-auto sm:justify-end">
-                    <Badge variant={entrada ? "default" : "destructive"} className="w-full justify-center gap-1.5 sm:w-auto">
-                      {entrada ? <ArrowDownToLine className="size-3.5" /> : <ArrowUpFromLine className="size-3.5" />}
-                      {entrada ? "Entrada" : "Saída"}
-                    </Badge>
-                  </div>
-                  <p className="col-span-2 text-[11px] text-muted-foreground sm:col-span-5 sm:-mt-1 sm:pl-15">
-                    {dataHora.format(new Date(movimento.criado_em))}
-                    {lojaId == null && movimento.loja_nome ? ` · ${movimento.loja_nome}` : ""}
-                    {movimento.origem === "cancelamento" ? " · cancelamento/devolução" : ""}
+                  <p className="text-center text-sm font-semibold tabular-nums" aria-label={`Quantidade: ${quantidade.format(apresentacao.quantidade)}`}>
+                    {quantidade.format(apresentacao.quantidade)}
                   </p>
+                  <Badge variant={entrada ? "default" : "destructive"} className="justify-center gap-1 px-2 text-[10px]">
+                    {entrada ? <ArrowDownToLine className="hidden size-3 sm:block" /> : <ArrowUpFromLine className="hidden size-3 sm:block" />}
+                    {entrada ? "Entrada" : "Saída"}
+                  </Badge>
                 </article>
               );
             })}

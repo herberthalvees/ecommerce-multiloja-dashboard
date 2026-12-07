@@ -108,3 +108,8 @@
 - [x] Abrir pelo ícone no topo e respeitar a loja selecionada.
 - [x] Mostrar foto do anúncio, SKU, pedido, quantidade e entrada/saída, incluindo cancelamentos.
 - [x] Testar consulta, paginação e leitura no celular e no computador sem alterar estoques (40 testes; 102 vendas reais, filtro de loja com 91 registros, celular 320 px e Dashboard).
+
+# Estoque — histórico restrito e compacto
+- [x] Manter o ícone de histórico somente na aba Estoque.
+- [x] Reduzir cada movimentação a uma linha simples com os mesmos dados.
+- [x] Conferir a densidade no celular e no computador sem alterar registros (22 testes; linhas de 58 px, SKU completo, sem corte lateral em 320 px e sem ícone no Dashboard).

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { EstoqueEntrada } from "@/components/estoque-entrada";
+import { EstoqueHistoricoGlobal } from "@/components/estoque-historico-global";
 import { itemCadastroSchema, quantidadeCadastroSchema, imagemCadastroSchema } from "@/lib/estoque-cadastro";
 import { fatorEstoqueSchema, variacaoVinculadaNoItem } from "@/lib/estoque-vinculos";
 import { Input } from "@/components/ui/input";
@@ -312,11 +313,12 @@ function EstoquePage() {
   return (
     <TooltipProvider>
       <div className="space-y-4 sm:space-y-5">
-        <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-3">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
             <Boxes className="size-6 text-primary" />
             Estoque real
           </h1>
+          <EstoqueHistoricoGlobal />
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
