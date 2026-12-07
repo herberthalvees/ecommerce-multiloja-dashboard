@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   agruparProdutosEstoque,
+  agruparEntradaCaixaPorItem,
+  calcularEntradaCaixaPredefinida,
   converterCaixasParaUnidades,
   calcularValorEstoque,
   custosPorProdutoEstoque,
@@ -8,6 +10,7 @@ import {
   rotuloCompactoEstoque,
   ordenarEstoquePorSaldo,
   resolverSkuReferenciaEstoque,
+  validarComposicaoCaixa,
   validarEntradaEstoque,
   type ProdutoEstoqueBase,
 } from "./estoque-calculo";
@@ -117,5 +120,42 @@ describe("estoque compartilhado por produto", () => {
       { id: "item-b", saldo: 2 },
     ];
     expect(ordenarEstoquePorSaldo(atualizados).map((item) => item.id)).toEqual(["item-b", "item-a"]);
+  });
+});
+
+describe("entrada por caixa predefinida", () => {
+  const composicao = [
+    { id: "linha-vermelha", estoque_item_id: "item-a", sku: "ANTENA-VERMELHA", quantidade: 2 },
+    { id: "linha-azul", estoque_item_id: "item-b", sku: "ANTENA-AZUL", quantidade: 3 },
+  ];
+
+  it("multiplica cada variação pelo número de caixas recebidas", () => {
+    expect(calcularEntradaCaixaPredefinida(composicao, 2).map((item) => item.quantidadeEntrada)).toEqual([4, 6]);
+  });
+
+  it("permite ajustar manualmente a quantidade calculada antes de confirmar", () => {
+    const entrada = calcularEntradaCaixaPredefinida(composicao, 2, { "linha-azul": 5 });
+    expect(entrada.map((item) => item.quantidadeEntrada)).toEqual([4, 5]);
+  });
+
+  it("soma SKUs diferentes que pertencem ao mesmo saldo físico", () => {
+    const entrada = calcularEntradaCaixaPredefinida([
+      { ...composicao[0]!, quantidade: 2 },
+      { id: "linha-preta", estoque_item_id: "item-a", sku: "ANTENA-PRETA", quantidade: 3 },
+    ], 2);
+    expect(agruparEntradaCaixaPorItem(entrada)).toEqual([{ estoque_item_id: "item-a", quantidade: 10 }]);
+  });
+
+  it("não permite confirmar sem caixas, com quantidade negativa ou com todos os SKUs zerados", () => {
+    expect(() => calcularEntradaCaixaPredefinida(composicao, 0)).toThrow("Informe um número de caixas maior que zero");
+    expect(() => calcularEntradaCaixaPredefinida(composicao, 1, { "linha-azul": -1 })).toThrow("As quantidades da entrada não podem ser negativas");
+    expect(() => calcularEntradaCaixaPredefinida(composicao, 1, { "linha-vermelha": 0, "linha-azul": 0 })).toThrow("Informe uma quantidade maior que zero para pelo menos um SKU");
+  });
+
+  it("exige nome, SKU e quantidade positiva e não repete SKU na composição", () => {
+    expect(validarComposicaoCaixa("", composicao)).toBe("Informe o nome da caixa");
+    expect(validarComposicaoCaixa("Caixa master", [{ ...composicao[0]!, quantidade: 0 }])).toBe("Informe uma quantidade maior que zero para cada SKU");
+    expect(validarComposicaoCaixa("Caixa master", [composicao[0]!, composicao[0]!])).toBe("Não repita o mesmo SKU na composição");
+    expect(validarComposicaoCaixa("Caixa master", composicao)).toBeNull();
   });
 });

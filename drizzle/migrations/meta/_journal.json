@@ -295,6 +295,20 @@
       "when": 1796595364464,
       "tag": "0041_estoque_identidade_independente_titulo",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796601536588,
+      "tag": "0042_estoque_entrada_por_caixa_predefinida",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796601914201,
+      "tag": "0043_estoque_entrada_caixa_valida_cada_sku",
+      "breakpoints": true
     }
   ]
 }

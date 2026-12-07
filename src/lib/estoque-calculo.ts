@@ -71,6 +71,64 @@ export function validarEntradaEstoque(itemId: string, quantidade: number): strin
   return null;
 }
 
+export type ItemComposicaoCaixa = {
+  id: string;
+  estoque_item_id: string;
+  sku: string;
+  quantidade: number;
+};
+
+export function validarComposicaoCaixa(
+  nome: string,
+  itens: Array<Pick<ItemComposicaoCaixa, "estoque_item_id" | "sku" | "quantidade">>,
+): string | null {
+  if (!nome.trim()) return "Informe o nome da caixa";
+  if (itens.length === 0) return "Adicione pelo menos um SKU à composição";
+  if (itens.some((item) => !item.estoque_item_id || !item.sku.trim())) {
+    return "Selecione o SKU de todas as linhas";
+  }
+  if (itens.some((item) => !Number.isFinite(item.quantidade) || item.quantidade <= 0)) {
+    return "Informe uma quantidade maior que zero para cada SKU";
+  }
+  const chaves = itens.map((item) => `${item.estoque_item_id}:${item.sku}`);
+  if (new Set(chaves).size !== chaves.length) return "Não repita o mesmo SKU na composição";
+  return null;
+}
+
+/** Calcula a entrada final; uma linha pode ser ajustada ou zerada antes da confirmação. */
+export function calcularEntradaCaixaPredefinida(
+  itens: ItemComposicaoCaixa[],
+  numeroCaixas: number,
+  ajustes: Record<string, number> = {},
+): Array<ItemComposicaoCaixa & { quantidadeEntrada: number }> {
+  if (!Number.isFinite(numeroCaixas) || numeroCaixas <= 0) {
+    throw new Error("Informe um número de caixas maior que zero");
+  }
+  const entradas = itens.map((item) => ({
+    ...item,
+    quantidadeEntrada: ajustes[item.id] ?? item.quantidade * numeroCaixas,
+  }));
+  if (entradas.some((item) => !Number.isFinite(item.quantidadeEntrada) || item.quantidadeEntrada < 0)) {
+    throw new Error("As quantidades da entrada não podem ser negativas");
+  }
+  if (!entradas.some((item) => item.quantidadeEntrada > 0)) {
+    throw new Error("Informe uma quantidade maior que zero para pelo menos um SKU");
+  }
+  return entradas;
+}
+
+/** SKUs distintos podem apontar para o mesmo saldo físico compartilhado. */
+export function agruparEntradaCaixaPorItem(
+  itens: Array<Pick<ItemComposicaoCaixa, "estoque_item_id"> & { quantidadeEntrada: number }>,
+): Array<{ estoque_item_id: string; quantidade: number }> {
+  const totais = new Map<string, number>();
+  for (const item of itens) {
+    if (item.quantidadeEntrada === 0) continue;
+    totais.set(item.estoque_item_id, (totais.get(item.estoque_item_id) ?? 0) + item.quantidadeEntrada);
+  }
+  return [...totais].map(([estoque_item_id, quantidade]) => ({ estoque_item_id, quantidade }));
+}
+
 /** A referência capturada no cadastro nunca é substituída por um novo título. */
 export function resolverSkuReferenciaEstoque(
   nome: string,

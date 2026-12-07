@@ -652,6 +652,74 @@ export type Database = {
           },
         ]
       }
+      estoque_caixa_itens: {
+        Row: {
+          caixa_id: string
+          created_at: string
+          estoque_item_id: string
+          id: string
+          quantidade: number
+          sku: string
+        }
+        ComputedFields: never
+        Insert: {
+          caixa_id: string
+          created_at?: string
+          estoque_item_id: string
+          id?: string
+          quantidade: number
+          sku: string
+        }
+        Update: {
+          caixa_id?: string
+          created_at?: string
+          estoque_item_id?: string
+          id?: string
+          quantidade?: number
+          sku?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estoque_caixa_itens_caixa_id_fkey"
+            columns: ["caixa_id"]
+            isOneToOne: false
+            referencedRelation: "estoque_caixas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "estoque_caixa_itens_estoque_item_id_fkey"
+            columns: ["estoque_item_id"]
+            isOneToOne: false
+            referencedRelation: "estoque_itens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      estoque_caixas: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          id: string
+          nome: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          nome: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          nome?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       estoque_itens: {
         Row: {
           ativo: boolean
@@ -2807,6 +2875,27 @@ export type Database = {
           p_unidades_por_caixa?: number
         }
         Returns: string
+      }
+      estoque_caixa_salvar: {
+        Args: { p_caixa_id: string; p_itens: Json; p_nome: string }
+        Returns: string
+      }
+      estoque_caixas_listar: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ativo: boolean
+          id: string
+          itens: Json
+          nome: string
+        }[]
+      }
+      estoque_entrada_caixa: {
+        Args: {
+          p_caixa_id: string
+          p_numero_caixas: number
+          p_quantidades?: Json
+        }
+        Returns: Json
       }
       estoque_listar: {
         Args: Record<PropertyKey, never>

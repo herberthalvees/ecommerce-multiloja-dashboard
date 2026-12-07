@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { EstoqueEntrada } from "@/components/estoque-entrada";
+import { EstoqueEntradaCaixa } from "@/components/estoque-entrada-caixa";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -170,6 +171,7 @@ function EstoquePage() {
   const [editando, setEditando] = useState<ItemEstoque | "novo" | null>(null);
   const [criandoDeProduto, setCriandoDeProduto] = useState(false);
   const [entradaAberta, setEntradaAberta] = useState(false);
+  const [entradaCaixaAberta, setEntradaCaixaAberta] = useState(false);
   const [vinculando, setVinculando] = useState<ItemEstoque | null>(null);
   const [historico, setHistorico] = useState<ItemEstoque | null>(null);
 
@@ -361,6 +363,9 @@ function EstoquePage() {
             <Button onClick={() => setEntradaAberta(true)} disabled={isLoading}>
               <PackageOpen className="size-4" /> Entrada
             </Button>
+            <Button variant="outline" className="col-span-2 sm:col-span-1" onClick={() => setEntradaCaixaAberta(true)} disabled={isLoading}>
+              <Boxes className="size-4" /> Entrada por caixa
+            </Button>
           </div>
         </div>
 
@@ -400,6 +405,13 @@ function EstoquePage() {
       </div>
 
       {entradaAberta && <EstoqueEntrada itens={itens ?? []} onClose={() => setEntradaAberta(false)} onSalvo={recarregar} />}
+      {entradaCaixaAberta && (
+        <EstoqueEntradaCaixa
+          itens={itens ?? []}
+          onClose={() => setEntradaCaixaAberta(false)}
+          onSalvo={recarregar}
+        />
+      )}
       <DialogItem
         alvo={editando}
         onClose={() => setEditando(null)}

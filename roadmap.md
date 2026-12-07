@@ -73,3 +73,9 @@
 - [x] Ordenar saldos do menor para o maior e reordenar após atualizações.
 - [x] Manter o saldo laranja e otimizar a entrada por SKU no celular sem mudar o desktop.
 - [x] Testar preservação dos dados e conferir a página em 320 px, 390 px e desktop, sem gravar dados reais.
+
+# Estoque — entrada por caixa predefinida
+- [x] Manter o saldo de cada item no laranja padrão e preservar a entrada individual.
+- [x] Cadastrar e editar caixas com SKUs e quantidades por variação, usando IDs internos fixos.
+- [x] Calcular a entrada pelo número de caixas, permitir ajustes e lançar todos os itens atomicamente.
+- [x] Testar cálculos, validações, isolamento das funções atuais e layout móvel/desktop sem alterar estoques reais.
