@@ -95,7 +95,7 @@ function SeletorSku({ opcoes, valor, onChange, disabled, ariaLabel }: {
   const [aberto, setAberto] = useState(false);
   const selecionada = opcoes.find((opcao) => opcao.chave === valor);
   return (
-    <Popover open={aberto} onOpenChange={setAberto}>
+    <Popover modal open={aberto} onOpenChange={setAberto}>
       <PopoverTrigger asChild>
         <Button
           type="button"
@@ -117,7 +117,7 @@ function SeletorSku({ opcoes, valor, onChange, disabled, ariaLabel }: {
       >
         <Command>
           <CommandInput placeholder="Digite o SKU, cor ou tamanho..." />
-          <CommandList className="max-h-[min(16rem,45dvh)]">
+          <CommandList className="max-h-[min(16rem,45dvh)] overflow-y-auto overscroll-contain touch-pan-y">
             <CommandEmpty>Nenhum SKU encontrado</CommandEmpty>
             {opcoes.map((opcao) => (
               <CommandItem
