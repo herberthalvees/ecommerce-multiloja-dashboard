@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, ChevronsUpDown, Loader2, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { supabase } from "@/integrations/supabase/client";
 import { calcularCustoMedioPonderado, resolverSkuReferenciaEstoque, validarEntradaEstoque } from "@/lib/estoque-calculo";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ export function EstoqueEntrada({ itens, onClose, onSalvo }: {
   onSalvo: () => Promise<unknown>;
 }) {
   const [seletorAberto, setSeletorAberto] = useState(false);
+  const isMobile = useIsMobile();
   const [selecionado, setSelecionado] = useState("");
   const [quantidade, setQuantidade] = useState("1");
   const [custo, setCusto] = useState("");
@@ -78,6 +80,18 @@ export function EstoqueEntrada({ itens, onClose, onSalvo }: {
     }
   }
 
+  const listaSku = (
+              <Command filter={(valor, busca, chaves) => { const b = busca.trim().toLowerCase(); return !b || [valor, ...(chaves ?? [])].join(" ").toLowerCase().includes(b) ? 1 : 0; }}>
+                <CommandInput autoFocus placeholder="Pesquisar SKU..." />
+                <CommandList className="max-h-[min(20rem,35dvh)] overflow-y-auto overscroll-contain touch-pan-y [scrollbar-width:thin] [scrollbar-color:var(--color-primary)_transparent] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-primary">
+                  <CommandEmpty>Nenhum SKU encontrado</CommandEmpty>
+                  {opcoes.map((o) => <CommandItem key={o.chave} value={o.chave} keywords={[o.sku, o.nome]} onSelect={() => { setSelecionado(o.chave); setSeletorAberto(false); }}>
+                    <div className="min-w-0 flex-1"><p className="truncate font-medium">{o.sku}</p><p className="truncate text-xs text-muted-foreground">{o.nome}</p></div>
+                    {selecionado === o.chave && <Check className="size-4" />}
+                  </CommandItem>)}
+                </CommandList>
+              </Command>
+  );
   return <Dialog open onOpenChange={(aberto) => !aberto && !salvando && onClose()}>
     <DialogContent
       className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl p-4 sm:max-w-md sm:rounded-lg sm:p-6"
@@ -87,7 +101,7 @@ export function EstoqueEntrada({ itens, onClose, onSalvo }: {
       <form onSubmit={salvar} className="space-y-4 sm:space-y-5">
         <div className="space-y-2">
           <Label htmlFor="entrada-sku">Selecionar SKU</Label>
-          <Popover modal open={seletorAberto} onOpenChange={setSeletorAberto}>
+          <Popover modal open={seletorAberto && !isMobile} onOpenChange={setSeletorAberto}>
             <PopoverTrigger asChild>
               <Button id="entrada-sku" variant="outline" role="combobox" aria-expanded={seletorAberto} disabled={salvando} className="min-h-11 w-full justify-between sm:min-h-9">
                 <span className="truncate">{opcao?.sku ?? "Selecionar SKU"}</span><ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
@@ -98,18 +112,10 @@ export function EstoqueEntrada({ itens, onClose, onSalvo }: {
               align="start"
               collisionPadding={16}
             >
-              <Command filter={(valor, busca, chaves) => { const b = busca.trim().toLowerCase(); return !b || [valor, ...(chaves ?? [])].join(" ").toLowerCase().includes(b) ? 1 : 0; }}>
-                <CommandInput placeholder="Pesquisar SKU..." />
-                <CommandList className="max-h-[min(20rem,40dvh)] overflow-y-auto overscroll-contain touch-pan-y [scrollbar-width:thin] [scrollbar-color:var(--color-primary)_transparent] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-primary">
-                  <CommandEmpty>Nenhum SKU encontrado</CommandEmpty>
-                  {opcoes.map((o) => <CommandItem key={o.chave} value={o.chave} keywords={[o.sku, o.nome]} onSelect={() => { setSelecionado(o.chave); setSeletorAberto(false); }}>
-                    <div className="min-w-0 flex-1"><p className="truncate font-medium">{o.sku}</p><p className="truncate text-xs text-muted-foreground">{o.nome}</p></div>
-                    {selecionado === o.chave && <Check className="size-4" />}
-                  </CommandItem>)}
-                </CommandList>
-              </Command>
+              {!isMobile && listaSku}
             </PopoverContent>
           </Popover>
+          {isMobile && seletorAberto && <div ref={(el) => el?.scrollIntoView({ block: "start" })} className="scroll-mt-2 rounded-md border">{listaSku}</div>}
         </div>
         <div className="space-y-2">
           <Label htmlFor="entrada-quantidade">Quantidade</Label>
