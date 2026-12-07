@@ -337,6 +337,13 @@
       "when": 1796643316114,
       "tag": "0047_estoque_historico_vendas_global",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796645209373,
+      "tag": "0048_estoque_baixa_agrupada_sem_devolucao_parcial",
+      "breakpoints": true
     }
   ]
 }
