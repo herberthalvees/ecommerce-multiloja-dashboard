@@ -1107,7 +1107,10 @@ function CustoCell({
   titulo?: string | null;
   onSaved: () => void;
 }) {
-  const initStr = initial == null ? "" : String(initial).replace(".", ",");
+  const initStr =
+    initial == null
+      ? ""
+      : Number(initial).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const [valor, setValor] = useState<string>(initStr);
   const [saving, setSaving] = useState(false);
   const [ok, setOk] = useState(false);
@@ -1127,7 +1130,7 @@ function CustoCell({
       setValor(initStr);
       return;
     }
-    const parsed = Number(valor.replace(",", "."));
+    const parsed = Number(valor.replace(/\./g, "").replace(",", "."));
     if (!Number.isFinite(parsed) || parsed < 0) {
       toast.error("Custo inválido");
       setValor(initStr);
