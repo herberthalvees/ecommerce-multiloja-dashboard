@@ -7,7 +7,6 @@ import {
   calcularValorEstoque,
   custosPorProdutoEstoque,
   fatorDoSku,
-  rotuloCompactoEstoque,
   ordenarEstoquePorSaldo,
   resolverSkuReferenciaEstoque,
   validarComposicaoCaixa,
@@ -87,16 +86,6 @@ describe("estoque compartilhado por produto", () => {
     expect(() => converterCaixasParaUnidades(3, 0)).toThrow(
       "Informe quantas unidades vêm em cada caixa",
     );
-  });
-
-  it("usa somente o SKU no rótulo compacto do celular", () => {
-    expect(
-      rotuloCompactoEstoque("Nome muito longo do produto que não cabe no celular", "SKU ANTENA-100", []),
-    ).toBe("ANTENA-100");
-  });
-
-  it("mostra o título curto editado mesmo quando o produto possui SKU", () => {
-    expect(rotuloCompactoEstoque("Antena retrátil", "SKU ANTENA-100", ["ANTENA-2UN"])).toBe("Antena retrátil");
   });
 
   it("preserva a referência de SKU original quando título e descrição mudam", () => {

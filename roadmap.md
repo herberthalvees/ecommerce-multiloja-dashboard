@@ -89,3 +89,8 @@
 - [x] Identificar o campo principal como SKU do Produto e capturar sua referência sem usar a descrição.
 - [x] Tornar descrição e URL da imagem opcionais no formulário e na validação de novos registros.
 - [x] Testar o cadastro sem os campos opcionais e preservar as regras de saldo e mínimo (35 testes; item temporário salvo e relido pela tela, depois removido).
+
+# Estoque — título entre dispositivos
+- [x] Mostrar o mesmo título salvo no computador e celular, sem substituir pelo SKU.
+- [x] Atualizar a lista automaticamente em telas abertas e ao retornar à aba.
+- [x] Verificar atualização entre duas telas e preservar identidade, saldo e vínculos (33 testes; título temporário salvo e relido nos dois sentidos sem recarregar, SKU/ID/saldo preservados; item de teste removido).

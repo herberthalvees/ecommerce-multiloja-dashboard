@@ -55,7 +55,6 @@ import {
   fatorDoSku,
   ordenarEstoquePorSaldo,
   resolverSkuReferenciaEstoque,
-  rotuloCompactoEstoque,
   type GrupoProdutoEstoque,
 } from "@/lib/estoque-calculo";
 
@@ -176,6 +175,11 @@ function EstoquePage() {
 
   const { data: itens, isLoading } = useQuery({
     queryKey: ["estoque-itens"],
+    // Releia o título compartilhado em dispositivos abertos, sem consultar abas ocultas.
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
     queryFn: async () => {
       const { data, error } = await supabase.rpc("estoque_listar_v3" as any);
       if (error) throw error;
@@ -447,12 +451,6 @@ function ItemCard({
 }) {
   const baixo = item.saldo <= item.estoque_minimo;
   const [variacoesAbertas, setVariacoesAbertas] = useState(false);
-  const nomeCompacto = rotuloCompactoEstoque(
-    item.nome,
-    item.descricao,
-    item.vinculos.map((v) => v.sku),
-    item.sku_referencia,
-  );
 
   async function removerVinculo(id: string) {
     const { error } = await supabase.from("estoque_vinculos" as any).delete().eq("id", id);
@@ -478,11 +476,8 @@ function ItemCard({
             <div className="flex min-w-0 items-start gap-1">
               <div className="flex min-w-0 flex-1 items-center gap-2">
                 <div className="min-w-0">
-                <p className="line-clamp-2 hidden font-medium sm:block" title={item.nome}>
+                <p className="line-clamp-2 break-words font-medium [overflow-wrap:anywhere]" title={item.nome}>
                   {item.nome}
-                </p>
-                <p className="truncate font-medium sm:hidden" title={item.nome}>
-                  {nomeCompacto}
                 </p>
                 </div>
                 <span className="shrink-0 rounded-xl border border-border bg-card px-3 py-1.5 text-center text-sm font-semibold leading-snug tabular-nums text-primary shadow sm:text-xl" aria-label={`Saldo: ${nf(item.saldo)}`}>

@@ -179,16 +179,3 @@ export function calcularValorEstoque(
   return quantidade * unitario;
 }
 
-/** Mantém títulos curtos; usa SKU quando o nome é longo no celular. */
-export function rotuloCompactoEstoque(
-  nome: string,
-  descricao: string | null,
-  skus: Array<string | null>,
-  skuReferencia?: string | null,
-): string {
-  const titulo = nome.trim();
-  if (titulo && titulo.length <= 32) return titulo;
-  const sku = skus.find((valor) => valor?.trim())?.trim();
-  if (sku) return sku;
-  return resolverSkuReferenciaEstoque(nome, descricao, skuReferencia) || nome;
-}

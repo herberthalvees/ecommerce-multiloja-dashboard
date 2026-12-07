@@ -21,3 +21,4 @@
 - Inventory summary text fits its measured container after hydration using ResizeObserver, keeping labels and full numeric values on one line without changing their underlying data.
 - Quick inventory entries resolve a selected SKU to its existing physical stock item and call estoque_movimentar with type entrada; this preserves atomic increments and shared variation balances.
 - New inventory registration validates fields with shared schemas and an insert-only database trigger; manual creation captures its SKU reference directly from the main field, with optional description/image, while edits and movements retain legacy identities and minimums unchanged.
+- Inventory renders the persisted item name on every viewport and refreshes its existing owner-checked list every 15 seconds while visible, on focus and reconnect; keep SKU identity separate and do not overwrite open edit drafts during refresh.
