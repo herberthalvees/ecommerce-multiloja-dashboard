@@ -351,6 +351,13 @@
       "when": 1796661687116,
       "tag": "0049_estoque_baixa_apos_nota_fiscal",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796661867744,
+      "tag": "0050_estoque_historico_limpar",
+      "breakpoints": true
     }
   ]
 }

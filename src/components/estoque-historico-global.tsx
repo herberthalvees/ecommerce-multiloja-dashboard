@@ -1,5 +1,17 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { ArrowDownToLine, ArrowUpFromLine, History, ImageOff, RefreshCw } from "lucide-react";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { ArrowDownToLine, ArrowUpFromLine, History, ImageOff, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -55,6 +67,19 @@ export function EstoqueHistoricoGlobal() {
     refetchOnWindowFocus: "always",
   });
 
+  const queryClient = useQueryClient();
+  const limpar = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc("estoque_historico_limpar", lojaId == null ? {} : { p_loja_id: lojaId });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      toast.success("Histórico limpo");
+      await queryClient.invalidateQueries({ queryKey: ["estoque-historico-vendas"] });
+    },
+    onError: () => toast.error("Não foi possível limpar o histórico."),
+  });
+
   const movimentos = data?.pages.flat() ?? [];
 
   return (
@@ -83,6 +108,29 @@ export function EstoqueHistoricoGlobal() {
               {lojaId == null ? "Todas as lojas" : "Loja selecionada"}
               {movimentos.length > 0 ? ` · ${movimentos.length} registro${movimentos.length === 1 ? "" : "s"}` : ""}
             </p>
+            <div className="flex items-center gap-1">
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-destructive hover:text-destructive" disabled={limpar.isPending || movimentos.length === 0}>
+                  <Trash2 className="size-3.5" />
+                  Limpar
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Limpar histórico?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Os registros atuais {lojaId == null ? "de todas as lojas" : "da loja selecionada"} deixarão de aparecer aqui. O saldo do estoque não muda e novas vendas continuarão aparecendo.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => limpar.mutate()} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                    Limpar histórico
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
             <Button
               variant="ghost"
               size="sm"
@@ -94,6 +142,7 @@ export function EstoqueHistoricoGlobal() {
               <RefreshCw className={isFetching ? "size-3.5 animate-spin" : "size-3.5"} />
               Atualizar
             </Button>
+            </div>
           </div>
           <div className="flex-1 space-y-1.5 overflow-y-auto p-2 sm:p-3">
             {isLoading && Array.from({ length: 6 }, (_, indice) => (

@@ -25,3 +25,4 @@
 - Inventory links are unique per physical item and variation, not globally; sale triggers iterate every link atomically and movement uniqueness includes store/order/variation/item, with legacy-history guards and deterministic item ordering to prevent repeated or cross-store debits and refunds.
 
 - Inventory mobile uses a two-column summary and a single compact action row with labeled icon controls; desktop retains text actions, keeping inventory data and operations unchanged.
+- Clearing inventory history only sets a per-store hidden-before cutoff (estoque_historico_limpezas); stock movements are never deleted because they prevent duplicate sale debits/refunds.

@@ -720,6 +720,22 @@ export type Database = {
         }
         Relationships: []
       }
+      estoque_historico_limpezas: {
+        Row: {
+          limpo_em: string
+          loja_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          limpo_em?: string
+          loja_id: number
+        }
+        Update: {
+          limpo_em?: string
+          loja_id?: number
+        }
+        Relationships: []
+      }
       estoque_itens: {
         Row: {
           ativo: boolean
@@ -2902,6 +2918,10 @@ export type Database = {
           p_quantidades?: Json
         }
         Returns: Json
+      }
+      estoque_historico_limpar: {
+        Args: { p_loja_id?: number }
+        Returns: undefined
       }
       estoque_historico_vendas: {
         Args: { p_limite?: number; p_loja_id?: number; p_offset?: number }
