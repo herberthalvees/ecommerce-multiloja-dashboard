@@ -1163,6 +1163,7 @@ export type Database = {
           loja_id: number
           marketplace: string
           moeda: string | null
+          nf_emitida_em: string | null
           order_sn: string
           payload: Json | null
           payload_json: Json | null
@@ -1189,6 +1190,7 @@ export type Database = {
           loja_id: number
           marketplace?: string
           moeda?: string | null
+          nf_emitida_em?: string | null
           order_sn: string
           payload?: Json | null
           payload_json?: Json | null
@@ -1214,6 +1216,7 @@ export type Database = {
           loja_id?: number
           marketplace?: string
           moeda?: string | null
+          nf_emitida_em?: string | null
           order_sn?: string
           payload?: Json | null
           payload_json?: Json | null

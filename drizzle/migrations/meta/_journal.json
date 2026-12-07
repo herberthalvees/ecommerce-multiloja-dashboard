@@ -344,6 +344,13 @@
       "when": 1796645209373,
       "tag": "0048_estoque_baixa_agrupada_sem_devolucao_parcial",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796661687116,
+      "tag": "0049_estoque_baixa_apos_nota_fiscal",
+      "breakpoints": true
     }
   ]
 }

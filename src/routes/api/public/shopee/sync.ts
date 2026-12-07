@@ -25,6 +25,13 @@ async function hmacSha256Hex(chave: string, mensagem: string): Promise<string> {
     .join("");
 }
 
+// Invoice (NF-e) counts as issued only when Shopee reports it valid with an access key.
+function nfEmitidaEm(inv: unknown): string | null {
+  const i = inv as { status?: string; access_key?: string; issue_date?: number } | null;
+  if (!i || i.status !== "valid" || !i.access_key) return null;
+  return i.issue_date ? new Date(i.issue_date * 1000).toISOString() : new Date().toISOString();
+}
+
 async function chamarShopee(
   path: string,
   accessToken: string,
@@ -190,14 +197,14 @@ async function sincronizarLoja(
     let detalhe = await chamarShopee("/api/v2/order/get_order_detail", token, shopId, lojaId, {
       order_sn_list: lote.join(","),
       response_optional_fields:
-        "buyer_username,total_amount,item_list,pay_time,actual_shipping_fee",
+        "buyer_username,total_amount,item_list,pay_time,actual_shipping_fee,invoice_data",
     });
 
     if (tokenInvalido(detalhe) && (await renovarERecarregarToken())) {
       detalhe = await chamarShopee("/api/v2/order/get_order_detail", token, shopId, lojaId, {
         order_sn_list: lote.join(","),
         response_optional_fields:
-          "buyer_username,total_amount,item_list,pay_time,actual_shipping_fee",
+          "buyer_username,total_amount,item_list,pay_time,actual_shipping_fee,invoice_data",
       });
     }
 
@@ -218,6 +225,7 @@ async function sincronizarLoja(
       data_criacao_pedido: paraIso(p.create_time),
       data_pagamento: paraIso(p.pay_time),
       frete_real: p.actual_shipping_fee ?? null,
+      nf_emitida_em: nfEmitidaEm(p.invoice_data),
       payload: p,
       updated_at: new Date().toISOString(),
     }));
