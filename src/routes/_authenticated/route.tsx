@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BotaoTema } from "@/components/botao-tema";
+import { EstoqueHistoricoGlobal } from "@/components/estoque-historico-global";
 
 function BotaoOcultar() {
   const [oculto, setOculto] = useState(false);
@@ -67,6 +68,7 @@ function AuthenticatedLayout() {
               {ehDemo ? "Painel · Demo" : "Painel"}
             </span>
             <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+              {!ehDemo && <EstoqueHistoricoGlobal />}
               <BotaoTema />
               <BotaoOcultar />
               {!ehDemo && <SeletorLoja />}

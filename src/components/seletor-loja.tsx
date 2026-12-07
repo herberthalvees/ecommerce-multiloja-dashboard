@@ -39,8 +39,8 @@ export function SeletorLoja() {
       value={lojaId != null ? String(lojaId) : TODAS}
       onValueChange={(v) => setLojaId(v === TODAS ? null : Number(v))}
     >
-      <SelectTrigger className="w-[140px] min-w-0 gap-1.5 sm:w-[160px]">
-        <Store className="size-4 shrink-0 text-muted-foreground" />
+      <SelectTrigger className="w-[104px] min-w-0 gap-1.5 sm:w-[160px]">
+        <Store className="hidden size-4 shrink-0 text-muted-foreground sm:block" />
         <SelectValue placeholder="Loja" />
       </SelectTrigger>
       <SelectContent>

@@ -2900,6 +2900,24 @@ export type Database = {
         }
         Returns: Json
       }
+      estoque_historico_vendas: {
+        Args: { p_limite?: number; p_loja_id?: number; p_offset?: number }
+        Returns: {
+          criado_em: string
+          direcao: string
+          estoque_item_id: string
+          id: string
+          imagem_url: string
+          loja_id: number
+          loja_nome: string
+          order_sn: string
+          origem: string
+          produto: string
+          quantidade: number
+          sku: string
+          variacao: string
+        }[]
+      }
       estoque_listar: {
         Args: Record<PropertyKey, never>
         Returns: {

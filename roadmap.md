@@ -103,3 +103,8 @@
 # Estoque — leitura e densidade no celular
 - [x] Ampliar os indicadores em duas colunas e compactar os itens com ações na mesma linha.
 - [x] Conferir dados reais em 320, 390 e 1151 px, abrir variações, edição e histórico sem alterar registros; itens móveis de 215 para 134 px, sem corte lateral e 38 testes aprovados.
+
+# Estoque — histórico global de vendas
+- [x] Abrir pelo ícone no topo e respeitar a loja selecionada.
+- [x] Mostrar foto do anúncio, SKU, pedido, quantidade e entrada/saída, incluindo cancelamentos.
+- [x] Testar consulta, paginação e leitura no celular e no computador sem alterar estoques (40 testes; 102 vendas reais, filtro de loja com 91 registros, celular 320 px e Dashboard).
