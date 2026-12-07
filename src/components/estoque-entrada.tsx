@@ -46,8 +46,10 @@ export function EstoqueEntrada({ itens, onClose, onSalvo }: {
     setAtual(null);
     if (!itemId) return;
     let ativo = true;
-    supabase.from("estoque_itens").select("saldo, custo_medio").eq("id", itemId).maybeSingle().then(({ data }) => {
-      if (ativo && data) setAtual({ saldo: Number(data.saldo), custo: data.custo_medio == null ? null : Number(data.custo_medio) });
+    // Mesma fonte do cálculo salvo: custo médio guardado ou, sem ele, o custo atual das variações.
+    supabase.rpc("estoque_custo_atual", { p_estoque_item_id: itemId }).then(({ data }) => {
+      const linha = data?.[0];
+      if (ativo && linha) setAtual({ saldo: Number(linha.saldo), custo: linha.custo_medio == null ? null : Number(linha.custo_medio) });
     });
     return () => { ativo = false; };
   }, [itemId]);

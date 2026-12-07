@@ -2929,6 +2929,13 @@ export type Database = {
         }
         Returns: number
       }
+      estoque_custo_atual: {
+        Args: { p_estoque_item_id: string }
+        Returns: {
+          custo_medio: number
+          saldo: number
+        }[]
+      }
       estoque_entrada_caixa: {
         Args: {
           p_caixa_id: string
