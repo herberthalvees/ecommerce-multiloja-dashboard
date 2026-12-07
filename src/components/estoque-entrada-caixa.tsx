@@ -143,10 +143,11 @@ function SeletorSku({ opcoes, valor, onChange, disabled, ariaLabel }: {
   );
 }
 
-export function EstoqueEntradaCaixa({ itens, onClose, onSalvo }: {
+export function EstoqueEntradaCaixa({ itens, onClose, onSalvo, onCadastrarItem }: {
   itens: ItemEstoqueParaCaixa[];
   onClose: () => void;
   onSalvo: () => Promise<unknown>;
+  onCadastrarItem: () => void;
 }) {
   const qc = useQueryClient();
   const [tela, setTela] = useState<"entrada" | "lista" | "form">("entrada");
@@ -226,6 +227,7 @@ export function EstoqueEntradaCaixa({ itens, onClose, onSalvo }: {
           <FormularioCaixa
             caixa={editando}
             opcoes={opcoes}
+            onCadastrarItem={onCadastrarItem}
             onVoltar={() => setTela("lista")}
             onSalva={async (id) => {
               setCaixaId(id);
@@ -345,11 +347,12 @@ export function EstoqueEntradaCaixa({ itens, onClose, onSalvo }: {
   );
 }
 
-function FormularioCaixa({ caixa, opcoes, onVoltar, onSalva }: {
+function FormularioCaixa({ caixa, opcoes, onVoltar, onSalva, onCadastrarItem }: {
   caixa: CaixaPredefinida | null;
   opcoes: OpcaoSku[];
   onVoltar: () => void;
   onSalva: (id: string) => Promise<void>;
+  onCadastrarItem: () => void;
 }) {
   const [nome, setNome] = useState(caixa?.nome ?? "");
   const [linhas, setLinhas] = useState<LinhaEdicao[]>(() => (caixa?.itens ?? []).map((item) => ({
@@ -410,6 +413,14 @@ function FormularioCaixa({ caixa, opcoes, onVoltar, onSalva }: {
         <Input id="nome-caixa" value={nome} onChange={(event) => setNome(event.target.value)} placeholder="Ex.: Caixa master de antenas" disabled={salvando} />
       </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+        {opcoesCompletas.length === 0 && (
+          <div className="space-y-3 rounded-lg border border-dashed p-4">
+            <p role="status" className="text-sm text-muted-foreground">Nenhum SKU cadastrado no estoque. Os SKUs de Produtos ainda precisam de um item de estoque vinculado.</p>
+            <Button type="button" variant="outline" className="w-full" onClick={onCadastrarItem}>
+              <Plus className="size-4" /> Cadastrar item de estoque
+            </Button>
+          </div>
+        )}
         {linhas.map((linha, indice) => (
           <div key={linha.chave} className="space-y-3 rounded-lg border bg-card p-3">
             <div className="flex items-center justify-between gap-2">
@@ -429,13 +440,13 @@ function FormularioCaixa({ caixa, opcoes, onVoltar, onSalva }: {
             </div>
           </div>
         ))}
-        <Button type="button" variant="outline" className="w-full" disabled={salvando} onClick={() => setLinhas((atual) => [...atual, { chave: crypto.randomUUID(), opcaoChave: "", quantidade: "1" }])}>
+        <Button type="button" variant="outline" className="w-full" disabled={salvando || opcoesCompletas.length === 0} onClick={() => setLinhas((atual) => [...atual, { chave: crypto.randomUUID(), opcaoChave: "", quantidade: "1" }])}>
           <Plus className="size-4" /> Adicionar SKU
         </Button>
       </div>
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onVoltar} disabled={salvando}><ChevronLeft className="size-4" /> Voltar</Button>
-        <Button type="submit" disabled={salvando}>{salvando && <Loader2 className="size-4 animate-spin" />} Salvar composição</Button>
+        <Button type="submit" disabled={salvando || opcoesCompletas.length === 0}>{salvando && <Loader2 className="size-4 animate-spin" />} Salvar composição</Button>
       </DialogFooter>
     </form>
   );

@@ -410,6 +410,10 @@ function EstoquePage() {
           itens={itens ?? []}
           onClose={() => setEntradaCaixaAberta(false)}
           onSalvo={recarregar}
+          onCadastrarItem={() => {
+            setEntradaCaixaAberta(false);
+            setCriandoDeProduto(true);
+          }}
         />
       )}
       <DialogItem

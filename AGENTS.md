@@ -20,3 +20,4 @@
 - Inventory valuation uses store-scoped current purchase costs with the Products screen's principal-store SKU fallback; manual kit factors come only from the SKU unit suffix, linked factors remain authoritative, and each physical balance is counted once. Missing or conflicting costs stay unvalued to avoid fabricated totals.
 - Inventory summary text fits its measured container after hydration using ResizeObserver, keeping labels and full numeric values on one line without changing their underlying data.
 - Quick inventory entries resolve a selected SKU to its existing physical stock item and call estoque_movimentar with type entrada; this preserves atomic increments and shared variation balances.
+- Box composition SKU selection uses registered physical inventory items; an empty inventory links to the existing product-to-inventory form rather than silently creating balances or links.
