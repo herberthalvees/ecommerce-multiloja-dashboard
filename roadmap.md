@@ -88,4 +88,4 @@
 # Estoque — correção do cadastro manual
 - [x] Identificar o campo principal como SKU do Produto e capturar sua referência sem usar a descrição.
 - [x] Tornar descrição e URL da imagem opcionais no formulário e na validação de novos registros.
-- [ ] Testar o cadastro sem os campos opcionais e preservar as regras de saldo e mínimo.
+- [x] Testar o cadastro sem os campos opcionais e preservar as regras de saldo e mínimo (35 testes; item temporário salvo e relido pela tela, depois removido).
