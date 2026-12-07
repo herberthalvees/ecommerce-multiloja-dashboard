@@ -372,6 +372,13 @@
       "when": 1796680337484,
       "tag": "0052_estoque_custo_medio_ponderado",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796681132818,
+      "tag": "0053_estoque_custo_medio_precisao_unitario",
+      "breakpoints": true
     }
   ]
 }

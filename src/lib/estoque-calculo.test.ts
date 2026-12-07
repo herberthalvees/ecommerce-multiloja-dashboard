@@ -151,6 +151,12 @@ describe("entrada por caixa predefinida", () => {
 });
 
 describe("calcularCustoMedioPonderado", () => {
+  it("2.000 a R$10 + 1.000 a R$9 = 3.000 a R$9,666666..., total R$29.000", () => {
+    const resultado = calcularCustoMedioPonderado(2000, 10, 1000, 9);
+    expect(resultado.saldo).toBe(3000);
+    expect(resultado.custoMedio).toBeCloseTo(29 / 3, 12);
+    expect(resultado.valorTotal).toBeCloseTo(29000, 8);
+  });
   it("2.000 a R$10 + 1.000 a R$7 = 3.000 a R$9, total R$27.000", () => {
     expect(calcularCustoMedioPonderado(2000, 10, 1000, 7)).toEqual({ saldo: 3000, custoMedio: 9, valorTotal: 27000 });
   });
