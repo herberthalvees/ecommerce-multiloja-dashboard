@@ -311,7 +311,7 @@ function EstoquePage() {
 
   return (
     <TooltipProvider>
-      <div className="space-y-5">
+      <div className="space-y-4 sm:space-y-5">
         <div className="flex flex-col gap-1">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
             <Boxes className="size-6 text-primary" />
@@ -319,31 +319,31 @@ function EstoquePage() {
           </h1>
         </div>
 
-        <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
-          <Card className="min-w-0">
-            <CardContent className="space-y-1 p-1.5 sm:p-3">
-              <ResumoTexto className="text-xs text-muted-foreground">Cadastrados</ResumoTexto>
-              <ResumoTexto className="text-sm font-semibold tabular-nums sm:text-xl">{(itens ?? []).length}</ResumoTexto>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+          <Card className="min-w-0 rounded-lg sm:rounded-xl">
+            <CardContent className="space-y-1 p-3">
+              <ResumoTexto className="text-sm text-muted-foreground sm:text-xs">Cadastrados</ResumoTexto>
+              <ResumoTexto className="text-2xl font-semibold tabular-nums sm:text-xl">{(itens ?? []).length}</ResumoTexto>
             </CardContent>
           </Card>
-          <Card className="min-w-0">
-            <CardContent className="space-y-1 p-1.5 sm:p-3">
-              <ResumoTexto className="text-xs text-muted-foreground">Estoque</ResumoTexto>
-              <ResumoTexto className="text-sm font-semibold tabular-nums text-stock-total sm:text-xl">{nf(totalUnidades)}</ResumoTexto>
+          <Card className="min-w-0 rounded-lg sm:rounded-xl">
+            <CardContent className="space-y-1 p-3">
+              <ResumoTexto className="text-sm text-muted-foreground sm:text-xs">Estoque</ResumoTexto>
+              <ResumoTexto className="text-2xl font-semibold tabular-nums text-stock-total sm:text-xl">{nf(totalUnidades)}</ResumoTexto>
             </CardContent>
           </Card>
-          <Card className="min-w-0">
-            <CardContent className="space-y-1 p-1.5 sm:p-3">
-              <ResumoTexto className="text-xs text-muted-foreground">Estoque baixo</ResumoTexto>
-              <ResumoTexto className="text-sm font-semibold tabular-nums text-destructive sm:text-xl">
+          <Card className="min-w-0 rounded-lg sm:rounded-xl">
+            <CardContent className="space-y-1 p-3">
+              <ResumoTexto className="text-sm text-muted-foreground sm:text-xs">Estoque baixo</ResumoTexto>
+              <ResumoTexto className="text-2xl font-semibold tabular-nums text-destructive sm:text-xl">
                 {emAlerta}
               </ResumoTexto>
             </CardContent>
           </Card>
-          <Card className="min-w-0">
-            <CardContent className="space-y-1 p-1.5 sm:p-3">
-              <ResumoTexto className="text-xs text-muted-foreground">Valor Estoque</ResumoTexto>
-              <ResumoTexto className="text-sm font-semibold tabular-nums text-success sm:text-xl" title={semCusto > 0 ? `${semCusto} item(ns) sem custo de compra definido` : "Valor Estoque"}>
+          <Card className="min-w-0 rounded-lg sm:rounded-xl">
+            <CardContent className="space-y-1 p-3">
+              <ResumoTexto className="text-sm text-muted-foreground sm:text-xs">Valor Estoque</ResumoTexto>
+              <ResumoTexto className="text-xl font-semibold tabular-nums text-success" title={semCusto > 0 ? `${semCusto} item(ns) sem custo de compra definido` : "Valor Estoque"}>
                 {isLoading || carregandoCustos || !produtos ? "—" : erroCustos ? "Indisponível" : moeda(valorEstoque)}
               </ResumoTexto>
             </CardContent>
@@ -390,7 +390,7 @@ function EstoquePage() {
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2 sm:space-y-3">
             {lista.map((item) => (
               <ItemCard
                 key={item.id}
@@ -469,32 +469,32 @@ function ItemCard({
   }
 
   return (
-    <Card className={cn("min-w-0", !item.ativo && "opacity-60")}>
-      <CardContent className="min-w-0 space-y-3 p-4">
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3">
-          <Miniatura url={item.imagem_url} alt={item.nome} className="size-12 shrink-0 sm:size-16" />
+    <Card className={cn("min-w-0 rounded-lg sm:rounded-xl", !item.ativo && "opacity-60")}>
+      <CardContent className="min-w-0 space-y-2 p-3 sm:space-y-3 sm:p-4">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 sm:gap-3">
+          <Miniatura url={item.imagem_url} alt={item.nome} className="size-10 shrink-0 sm:size-16" />
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-start gap-1">
-              <div className="flex min-w-0 flex-1 items-center gap-2">
+              <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                 <div className="min-w-0">
-                <p className="line-clamp-2 break-words font-medium [overflow-wrap:anywhere]" title={item.nome}>
+                <p className="line-clamp-2 break-words text-sm font-medium sm:text-base [overflow-wrap:anywhere]" title={item.nome}>
                   {item.nome}
                 </p>
                 </div>
-                <span className="shrink-0 rounded-xl border border-border bg-card px-3 py-1.5 text-center text-sm font-semibold leading-snug tabular-nums text-primary shadow sm:text-xl" aria-label={`Saldo: ${nf(item.saldo)}`}>
+                <span className="shrink-0 rounded-md border border-border bg-card px-2 py-1 text-center text-base font-semibold leading-snug tabular-nums text-primary sm:rounded-xl sm:px-3 sm:py-1.5 sm:text-xl" aria-label={`Saldo: ${nf(item.saldo)}`}>
                   {nf(item.saldo)}
                 </span>
               </div>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" className="size-7 shrink-0" onClick={onEditar} aria-label="Editar título do produto">
+                  <Button variant="ghost" size="icon" className="size-9 shrink-0 sm:size-7" onClick={onEditar} aria-label="Editar título do produto">
                     <Pencil className="size-3.5" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>Editar título do produto</TooltipContent>
               </Tooltip>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 empty:hidden">
               {baixo && (
                 <Badge variant="destructive" className="gap-1">
                   <AlertTriangle className="size-3" /> estoque baixo
@@ -506,42 +506,57 @@ function ItemCard({
               <p className="hidden text-xs text-muted-foreground sm:line-clamp-2">{item.descricao}</p>
             )}
             <p className="mt-1 text-xs text-muted-foreground">
-              Mínimo {nf(item.estoque_minimo)} {item.unidade} · saíram {nf(item.vendidos_30d)} nos
-              últimos 30 dias
+              Mínimo {nf(item.estoque_minimo)} {item.unidade} · saíram {nf(item.vendidos_30d)}<span className="sm:hidden"> em 30d</span><span className="hidden sm:inline"> nos últimos 30 dias</span>
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={onVincular}>
-            <Link2 className="size-4" /> Vincular produtos
-          </Button>
-          <Button variant="ghost" size="sm" onClick={onHistorico}>
-            <History className="size-4" /> Histórico
-          </Button>
-          <Button variant="ghost" size="sm" onClick={onEditar}>
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-1 sm:flex sm:flex-wrap sm:gap-2">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" className="size-9 shrink-0 p-0 sm:h-8 sm:w-auto sm:px-3" onClick={onVincular} aria-label="Vincular produtos">
+                <Link2 className="size-4" /><span className="hidden sm:inline">Vincular produtos</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Vincular produtos</TooltipContent>
+          </Tooltip>
+          {item.vinculos.length > 0 ? (
+            <Button variant="ghost" size="sm" className="h-9 min-w-0 justify-start px-2 sm:hidden" aria-expanded={variacoesAbertas} aria-controls={`variacoes-${item.id}`} onClick={() => setVariacoesAbertas((abertas) => !abertas)}>
+              <span className="truncate">Variações ({item.vinculos.length})</span>
+              <ChevronDown className={cn("size-4 shrink-0", variacoesAbertas && "rotate-180")} />
+            </Button>
+          ) : <span className="min-w-0 sm:hidden" />}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="sm" className="size-9 shrink-0 p-0 sm:h-8 sm:w-auto sm:px-3" onClick={onHistorico} aria-label="Histórico">
+                <History className="size-4" /><span className="hidden sm:inline">Histórico</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Histórico</TooltipContent>
+          </Tooltip>
+          <Button variant="ghost" size="sm" className="hidden sm:inline-flex" onClick={onEditar}>
             <Pencil className="size-4" /> Editar
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-destructive hover:text-destructive"
-            onClick={excluirItem}
-          >
-            <Trash2 className="size-4" />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="sm" className="size-9 shrink-0 p-0 text-destructive hover:text-destructive sm:h-8 sm:w-auto sm:px-3" onClick={excluirItem} aria-label="Excluir item">
+                <Trash2 className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Excluir item</TooltipContent>
+          </Tooltip>
         </div>
 
         {item.vinculos.length === 0 ? (
-          <p className="rounded-md border border-dashed border-border/70 p-3 text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground sm:rounded-md sm:border sm:border-dashed sm:border-border/70 sm:p-3">
             Nenhum produto vinculado — as vendas ainda não abatem deste item.
           </p>
         ) : (
-          <div className="min-w-0 space-y-2">
+          <div className="min-w-0 space-y-2 empty:hidden">
             <Button
               variant="ghost"
               size="sm"
-              className="w-full justify-between"
+              className="hidden w-full justify-between sm:inline-flex"
               aria-expanded={variacoesAbertas}
               aria-controls={`variacoes-${item.id}`}
               onClick={() => setVariacoesAbertas((abertas) => !abertas)}

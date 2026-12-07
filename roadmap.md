@@ -99,3 +99,7 @@
 - [x] Permitir a mesma variação em estoques independentes, com fatores próprios e duplicidade bloqueada apenas dentro do item.
 - [x] Validar baixas simultâneas, repetição de sincronização e devoluções sem alterar cadastros existentes (teste transacional com reversão, incluindo isolamento por loja).
 - [x] Testar produtos individuais e kits e conferir o vínculo salvo na tela atual (38 testes unitários; dois itens temporários vinculados pela tela, venda de 2 kits mostrou 98/78 e cancelamento repetido restaurou 100/80; dados e permissões temporários removidos).
+
+# Estoque — leitura e densidade no celular
+- [x] Ampliar os indicadores em duas colunas e compactar os itens com ações na mesma linha.
+- [x] Conferir dados reais em 320, 390 e 1151 px, abrir variações, edição e histórico sem alterar registros; itens móveis de 215 para 134 px, sem corte lateral e 38 testes aprovados.

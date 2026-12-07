@@ -23,3 +23,5 @@
 - New inventory registration validates fields with shared schemas and an insert-only database trigger; manual creation captures its SKU reference directly from the main field, with optional description/image, while edits and movements retain legacy identities and minimums unchanged.
 - Inventory renders the persisted item name on every viewport and refreshes its existing owner-checked list every 15 seconds while visible, on focus and reconnect; keep SKU identity separate and do not overwrite open edit drafts during refresh.
 - Inventory links are unique per physical item and variation, not globally; sale triggers iterate every link atomically and movement uniqueness includes store/order/variation/item, with legacy-history guards and deterministic item ordering to prevent repeated or cross-store debits and refunds.
+
+- Inventory mobile uses a two-column summary and a single compact action row with labeled icon controls; desktop retains text actions, keeping inventory data and operations unchanged.
