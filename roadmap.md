@@ -94,3 +94,8 @@
 - [x] Mostrar o mesmo título salvo no computador e celular, sem substituir pelo SKU.
 - [x] Atualizar a lista automaticamente em telas abertas e ao retornar à aba.
 - [x] Verificar atualização entre duas telas e preservar identidade, saldo e vínculos (33 testes; título temporário salvo e relido nos dois sentidos sem recarregar, SKU/ID/saldo preservados; item de teste removido).
+
+# Estoque — variação com múltiplos saldos
+- [x] Permitir a mesma variação em estoques independentes, com fatores próprios e duplicidade bloqueada apenas dentro do item.
+- [x] Validar baixas simultâneas, repetição de sincronização e devoluções sem alterar cadastros existentes (teste transacional com reversão, incluindo isolamento por loja).
+- [x] Testar produtos individuais e kits e conferir o vínculo salvo na tela atual (38 testes unitários; dois itens temporários vinculados pela tela, venda de 2 kits mostrou 98/78 e cancelamento repetido restaurou 100/80; dados e permissões temporários removidos).

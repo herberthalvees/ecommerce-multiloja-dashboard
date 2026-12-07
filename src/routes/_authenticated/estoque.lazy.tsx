@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { EstoqueEntrada } from "@/components/estoque-entrada";
 import { itemCadastroSchema, quantidadeCadastroSchema, imagemCadastroSchema } from "@/lib/estoque-cadastro";
+import { fatorEstoqueSchema, variacaoVinculadaNoItem } from "@/lib/estoque-vinculos";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -425,7 +426,7 @@ function EstoquePage() {
         }}
       />
       <DialogVincular
-        item={vinculando}
+        item={vinculando ? itens?.find((i) => i.id === vinculando.id) ?? vinculando : null}
         produtos={produtos ?? []}
         jaVinculados={vinculadosSet}
         onClose={() => setVinculando(null)}
@@ -1083,11 +1084,11 @@ function DialogNovoDeProduto({
                       <p className="line-clamp-2 text-sm font-medium">{grupo.produto}</p>
                       <p className="text-xs text-muted-foreground">
                         {grupo.variacoes.length} variações · saldo único
-                        {usado && " · já cadastrado"}
+                        {usado && " · possui vínculos"}
                       </p>
                     </div>
-                    <Button size="sm" disabled={usado} onClick={() => selecionar(grupo)}>
-                      {usado ? "Cadastrado" : "Selecionar"}
+                    <Button size="sm" onClick={() => selecionar(grupo)}>
+                      Selecionar
                     </Button>
                   </div>
                 );
@@ -1120,10 +1121,11 @@ function DialogVincular({
   produtos: ProdutoRef[];
   jaVinculados: Set<string>;
   onClose: () => void;
-  onSalvo: () => void;
+  onSalvo: () => Promise<unknown>;
 }) {
   const [busca, setBusca] = useState("");
   const [fatores, setFatores] = useState<Record<string, string>>({});
+  const [salvando, setSalvando] = useState(false);
 
   const filtrados = useMemo(() => {
     const b = busca.trim().toLowerCase();
@@ -1139,19 +1141,29 @@ function DialogVincular({
   }, [produtos, busca]);
 
   async function vincular(p: ProdutoRef) {
-    if (!item) return;
+    if (!item || salvando) return;
+    if (variacaoVinculadaNoItem(item.vinculos, p)) return toast.error("Esta variação já está vinculada a este estoque");
     const chave = `${p.marketplace}:${p.item_id}:${p.model_id}`;
-    const fator = Number(fatores[chave] ?? sugerirFator(p.variacao)) || 1;
-    const { error } = await supabase.from("estoque_vinculos" as any).insert({
-      estoque_item_id: item.id,
-      marketplace: p.marketplace,
-      item_id: p.item_id,
-      model_id: p.model_id,
-      fator,
-    });
-    if (error) return toast.error(error.message);
-    toast.success(`Vinculado (×${fator})`);
-    onSalvo();
+    const validacao = fatorEstoqueSchema.safeParse(fatores[chave] ?? sugerirFator(p.variacao));
+    if (!validacao.success) return toast.error("Informe um fator maior que zero");
+    setSalvando(true);
+    try {
+      const { error } = await supabase.from("estoque_vinculos" as any).insert({
+        estoque_item_id: item.id,
+        marketplace: p.marketplace,
+        item_id: p.item_id,
+        model_id: p.model_id,
+        fator: validacao.data,
+      });
+      if (error) {
+        toast.error(error.code === "23505" ? "Esta variação já está vinculada a este estoque" : error.message);
+        return;
+      }
+      await onSalvo();
+      toast.success(`Vinculado (×${validacao.data})`);
+    } finally {
+      setSalvando(false);
+    }
   }
 
   const vinculadosDoItem = new Set(
@@ -1206,7 +1218,10 @@ function DialogVincular({
                 </div>
                 <Input
                   type="number"
+                  min="0.01"
+                  step="any"
                   className="w-16 shrink-0"
+                  disabled={salvando || jaNesse}
                   value={fatores[chave] ?? String(sugerirFator(p.variacao))}
                   onChange={(e) => setFatores({ ...fatores, [chave]: e.target.value })}
                   aria-label="Fator"
@@ -1214,7 +1229,7 @@ function DialogVincular({
                 <Button
                   size="sm"
                   variant={jaNesse ? "secondary" : "default"}
-                  disabled={jaNesse}
+                  disabled={jaNesse || salvando}
                   onClick={() => vincular(p)}
                 >
                   {jaNesse ? "Vinculado" : "Vincular"}

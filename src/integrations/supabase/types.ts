@@ -772,6 +772,7 @@ export type Database = {
           estoque_item_id: string
           id: string
           item_id: number | null
+          loja_id: number | null
           marketplace: string | null
           model_id: number | null
           observacao: string | null
@@ -787,6 +788,7 @@ export type Database = {
           estoque_item_id: string
           id?: string
           item_id?: number | null
+          loja_id?: number | null
           marketplace?: string | null
           model_id?: number | null
           observacao?: string | null
@@ -801,6 +803,7 @@ export type Database = {
           estoque_item_id?: string
           id?: string
           item_id?: number | null
+          loja_id?: number | null
           marketplace?: string | null
           model_id?: number | null
           observacao?: string | null

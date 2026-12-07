@@ -323,6 +323,13 @@
       "when": 1796605189439,
       "tag": "0045_estoque_cadastro_manual_campos_opcionais",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796608167602,
+      "tag": "0046_estoque_variacao_multiplos_saldos",
+      "breakpoints": true
     }
   ]
 }
