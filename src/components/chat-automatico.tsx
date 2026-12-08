@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import { ChatCompat } from "@/components/chat-compat";
 
 type Assunto = { id: string; titulo: string; quando_usar: string; resposta: string; ordem: number; ativo: boolean };
 type Registro = { id: string; comprador: string | null; texto_cliente: string | null; decisao: string; assunto_titulo: string | null; erro: string | null; created_at: string };
@@ -48,6 +49,24 @@ export function ChatAutomatico() {
       if (error) throw error;
       return (data ?? []) as Registro[];
     },
+  });
+
+  const regras = useQuery({
+    queryKey: ["chat-auto-regras"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("config").select("chat_auto_regras").eq("id", 1).maybeSingle();
+      if (error) throw error;
+      return (data as { chat_auto_regras?: string } | null)?.chat_auto_regras ?? "";
+    },
+  });
+  const [regrasTxt, setRegrasTxt] = useState<string | null>(null);
+  const salvarRegras = useMutation({
+    mutationFn: async (t: string) => {
+      const { error } = await supabase.from("config").update({ chat_auto_regras: t } as never).eq("id", 1);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Regras salvas"); setRegrasTxt(null); qc.invalidateQueries({ queryKey: ["chat-auto-regras"] }); },
+    onError: (e: Error) => toast.error("Não foi possível salvar", { description: e.message }),
   });
 
   const ligar = useMutation({
@@ -111,6 +130,19 @@ export function ChatAutomatico() {
       </Card>
 
       <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Regras do atendimento</CardTitle>
+          <CardDescription>Como o robô deve decidir e onde procurar cada resposta. Pode mudar quando quiser.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2">
+          <Textarea aria-label="Regras do atendimento" rows={8} maxLength={4000} value={regrasTxt ?? regras.data ?? ""} onChange={(e) => setRegrasTxt(e.target.value)} />
+          <div className="flex justify-end">
+            <Button size="sm" disabled={regrasTxt === null || salvarRegras.isPending} onClick={() => regrasTxt !== null && salvarRegras.mutate(regrasTxt)}>Salvar regras</Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
         <CardHeader className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 pb-3">
           <div className="min-w-0">
             <CardTitle className="text-base">Assuntos</CardTitle>
@@ -160,6 +192,8 @@ export function ChatAutomatico() {
           ))}
         </CardContent>
       </Card>
+
+      <ChatCompat />
 
       <Card>
         <CardHeader className="pb-3">

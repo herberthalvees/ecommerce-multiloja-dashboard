@@ -9,13 +9,38 @@ import {
   soTexto,
   MENSAGEM_HUMANO,
   SILENCIO_APOS_HUMANO_MS,
+  ASSUNTO_COMPAT,
   type AssuntoAuto,
   type Classificacao,
+  type CompatAuto,
 } from "./chat-auto";
 
 export async function chatAutoAtivo() {
   const { data } = await supabaseAdmin.from("config").select("chat_auto_ativo").eq("id", 1).maybeSingle();
   return Boolean((data as { chat_auto_ativo?: boolean } | null)?.chat_auto_ativo);
+}
+
+async function regrasDono() {
+  const { data } = await supabaseAdmin.from("config").select("chat_auto_regras").eq("id", 1).maybeSingle();
+  return ((data as { chat_auto_regras?: string } | null)?.chat_auto_regras ?? "").trim().slice(0, 4000);
+}
+
+export async function compatAtivo() {
+  const { data } = await supabaseAdmin.from("config").select("chat_auto_compat_ativo").eq("id", 1).maybeSingle();
+  return (data as { chat_auto_compat_ativo?: boolean } | null)?.chat_auto_compat_ativo !== false;
+}
+
+/** Fatos ativos de compatibilidade do anúncio, sempre da mesma loja. */
+export async function carregarCompat(lojaId: number, itemId: number): Promise<CompatAuto[]> {
+  const { data, error } = await supabaseAdmin
+    .from("chat_auto_compat")
+    .select("id, moto, serve, observacao")
+    .eq("loja_id", lojaId)
+    .eq("item_id", itemId)
+    .eq("ativo", true)
+    .limit(200);
+  if (error) throw new Error(error.message);
+  return data ?? [];
 }
 
 export async function carregarAssuntos(): Promise<AssuntoAuto[]> {
@@ -28,26 +53,39 @@ export async function carregarAssuntos(): Promise<AssuntoAuto[]> {
   return data ?? [];
 }
 
-async function classificar(
-  historico: { de_loja: boolean; texto: string }[],
+export async function classificar(
+  historico: { de_loja: boolean; texto: string; tipo: string }[],
   assuntos: AssuntoAuto[],
+  compat: CompatAuto[] | null,
 ): Promise<Classificacao | null> {
   const lista = assuntos.map((a) => ({ id: a.id, assunto: a.titulo, quando_usar: a.quando_usar }));
+  if (compat) {
+    lista.push({
+      id: ASSUNTO_COMPAT,
+      assunto: "Compatibilidade com moto",
+      quando_usar: "O comprador pergunta se o produto serve, encaixa ou funciona em uma moto específica.",
+    });
+  }
   const conversa = historico
     .slice(-10)
-    .map((m) => `${m.de_loja ? "LOJA" : "COMPRADOR"}: ${m.texto}`)
+    .map((m) => `${m.de_loja ? "LOJA" : "COMPRADOR"}: ${m.tipo === "item" ? "[abriu o chat pelo anúncio]" : m.texto}`)
     .join("\n");
+  const regras = await regrasDono();
   const stream = await streamResponse({
     model: "openai/gpt-6-astra",
     instructions:
       "Você classifica mensagens de compradores da Shopee em UM dos assuntos cadastrados. " +
       "Escolha um assunto só quando a resposta pronta dele responde por completo as últimas mensagens do COMPRADOR. " +
       "Se o comprador perguntar algo fora da lista, fizer mais de uma pergunta de assuntos diferentes, pedir informação técnica do produto, " +
-      "ou houver qualquer dúvida, use assunto_id null. certeza vai de 0 a 1.",
+      "ou houver qualquer dúvida, use assunto_id null. certeza vai de 0 a 1. " +
+      `Para "${ASSUNTO_COMPAT}": compat_id é o id da moto da lista de compatibilidade que é a MESMA moto perguntada ` +
+      "(mesma marca, modelo e cilindrada; se o comprador disse o ano, o cadastro precisa valer para esse ano). " +
+      "Se a moto não estiver na lista ou não der para ter certeza, use compat_id null. Fora desse assunto, compat_id null." +
+      (regras ? `\n\nRegras do dono da loja (seguir sempre, mas nunca escrever texto novo):\n${regras}` : ""),
     input: [
       {
         role: "user",
-        content: `Assuntos:\n${JSON.stringify(lista)}\n\nConversa (mais recente por último):\n${conversa}`,
+        content: `Assuntos:\n${JSON.stringify(lista)}\n\n${compat ? `Compatibilidade cadastrada deste anúncio:\n${JSON.stringify(compat.map((f) => ({ id: f.id, moto: f.moto, serve: f.serve })))}\n\n` : ""}Conversa (mais recente por último):\n${conversa}`,
       },
     ],
     text: {
@@ -60,8 +98,9 @@ async function classificar(
           properties: {
             assunto_id: { type: ["string", "null"] },
             certeza: { type: "number" },
+            compat_id: { type: ["string", "null"] },
           },
-          required: ["assunto_id", "certeza"],
+          required: ["assunto_id", "certeza", "compat_id"],
           additionalProperties: false,
         },
       },
@@ -108,7 +147,7 @@ export async function atenderConversa(c: Conversa, lojaId: number, lojaNome: str
   while (i > 0 && !msgs[i - 1].de_loja) i--;
   const doCliente = msgs.slice(i);
   const ultima = doCliente[doCliente.length - 1];
-  const textoCliente = doCliente.map((m) => m.texto).join("\n");
+  const textoCliente = doCliente.filter((m) => m.tipo !== "item").map((m) => m.texto).join("\n");
 
   // Conversa já entregue para humano recentemente: o robô não se mete.
   const desde = new Date(Date.now() - SILENCIO_APOS_HUMANO_MS).toISOString();
@@ -132,14 +171,19 @@ export async function atenderConversa(c: Conversa, lojaId: number, lojaNome: str
 
   let classif: Classificacao | null = null;
   let erroIa: string | null = null;
-  if (soTexto(doCliente) && assuntos.length > 0) {
+  let compatCarregado: CompatAuto[] = [];
+  // Anúncio da conversa: o card mais recente (o comprador abre o chat pelo produto).
+  const itemId = [...msgs].reverse().find((m) => m.item_id)?.item_id ?? null;
+  if (soTexto(doCliente) && (assuntos.length > 0 || itemId)) {
     try {
-      classif = await classificar(msgs, assuntos);
+      const compat = itemId && (await compatAtivo()) ? await carregarCompat(lojaId, itemId) : null;
+      classif = await classificar(msgs, assuntos, compat);
+      if (classif) compatCarregado = compat ?? [];
     } catch (e) {
       erroIa = e instanceof GatewayError ? `IA: ${e.code}` : `IA: ${(e as Error).message}`;
     }
   }
-  const decisao = soTexto(doCliente) ? decidir(classif, assuntos) : { tipo: "humano" as const, motivo: "cliente mandou foto, vídeo ou outro anexo" };
+  const decisao = soTexto(doCliente) ? decidir(classif, assuntos, compatCarregado) : { tipo: "humano" as const, motivo: "cliente mandou foto, vídeo ou outro anexo" };
 
   if (decisao.tipo === "responder") {
     const env = await enviarMensagem({ toId: c.to_id, texto: decisao.assunto.resposta, conversationId: c.conversation_id, comprador: c.to_name, lojaId });
@@ -148,6 +192,14 @@ export async function atenderConversa(c: Conversa, lojaId: number, lojaNome: str
       return "respondido";
     }
     // Falhou o envio: chama humano para não deixar o cliente sem resposta.
+    return await encaminhar(reserva.id, c, lojaId, lojaNome, textoCliente, `falha ao enviar resposta automática (${env.error})`);
+  }
+  if (decisao.tipo === "compat") {
+    const env = await enviarMensagem({ toId: c.to_id, texto: decisao.texto, conversationId: c.conversation_id, comprador: c.to_name, lojaId });
+    if (env.ok) {
+      await supabaseAdmin.from("chat_auto_registros").update({ decisao: "respondido", assunto_titulo: `Compatibilidade: ${decisao.fato.moto}`, resposta: decisao.texto }).eq("id", reserva.id);
+      return "respondido";
+    }
     return await encaminhar(reserva.id, c, lojaId, lojaNome, textoCliente, `falha ao enviar resposta automática (${env.error})`);
   }
   return await encaminhar(reserva.id, c, lojaId, lojaNome, textoCliente, erroIa ?? decisao.motivo);

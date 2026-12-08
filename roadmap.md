@@ -113,3 +113,8 @@
 - [x] Manter o ícone de histórico somente na aba Estoque.
 - [x] Reduzir cada movimentação a uma linha simples com os mesmos dados.
 - [x] Conferir a densidade no celular e no computador sem alterar registros (22 testes; linhas de 58 px, SKU completo, sem corte lateral em 320 px e sem ícone no Dashboard).
+
+## Chat automático
+- [x] Leitura das conversas (motos por anúncio)
+- [ ] Respostas para instalação/relé, sequencial, quantidade do kit: aguardando textos do dono
+- [x] Texto de regras editável pelo dono

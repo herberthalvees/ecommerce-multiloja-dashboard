@@ -410,6 +410,55 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_auto_compat: {
+        Row: {
+          ativo: boolean
+          conversation_id: string | null
+          created_at: string
+          fonte: string
+          id: string
+          item_id: number
+          loja_id: number
+          moto: string
+          moto_chave: string | null
+          observacao: string | null
+          produto: string | null
+          serve: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          conversation_id?: string | null
+          created_at?: string
+          fonte?: string
+          id?: string
+          item_id: number
+          loja_id: number
+          moto: string
+          moto_chave?: never
+          observacao?: string | null
+          produto?: string | null
+          serve: boolean
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          conversation_id?: string | null
+          created_at?: string
+          fonte?: string
+          id?: string
+          item_id?: number
+          loja_id?: number
+          moto?: string
+          moto_chave?: never
+          observacao?: string | null
+          produto?: string | null
+          serve?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       chat_auto_registros: {
         Row: {
           assunto_id: string | null
@@ -539,6 +588,8 @@ export type Database = {
           avaliacoes_prompt: string
           avaliacoes_usar_ia: boolean
           chat_auto_ativo: boolean
+          chat_auto_compat_ativo: boolean
+          chat_auto_regras: string
           eventos: NonNullable<Json>
           id: number
           limite_estoque_baixo: number
@@ -559,6 +610,8 @@ export type Database = {
           avaliacoes_prompt?: string
           avaliacoes_usar_ia?: boolean
           chat_auto_ativo?: boolean
+          chat_auto_compat_ativo?: boolean
+          chat_auto_regras?: string
           eventos?: NonNullable<Json>
           id?: number
           limite_estoque_baixo?: number
@@ -578,6 +631,8 @@ export type Database = {
           avaliacoes_prompt?: string
           avaliacoes_usar_ia?: boolean
           chat_auto_ativo?: boolean
+          chat_auto_compat_ativo?: boolean
+          chat_auto_regras?: string
           eventos?: NonNullable<Json>
           id?: number
           limite_estoque_baixo?: number

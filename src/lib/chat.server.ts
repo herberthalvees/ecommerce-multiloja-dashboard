@@ -95,6 +95,8 @@ export type Mensagem = {
   texto: string;
   tipo: string;
   em: string | null;
+  /** Anúncio do card de produto, quando a mensagem é um card. */
+  item_id?: number | null;
 };
 
 export async function listarMensagens(conversationId: string, buyerId?: string, lojaId?: number) {
@@ -124,6 +126,7 @@ export async function listarMensagens(conversationId: string, buyerId?: string, 
             : "",
       tipo: String(m.message_type ?? "text"),
       em: nanoParaIso(m.created_timestamp),
+      item_id: m.content?.item_id ? Number(m.content.item_id) : null,
     }))
     .sort((a, b) => (a.em ?? "").localeCompare(b.em ?? ""));
   return { ok: true as const, mensagens };
