@@ -118,3 +118,8 @@
 - [x] Leitura das conversas (motos por anúncio)
 - [ ] Respostas para instalação/relé, sequencial, quantidade do kit: aguardando textos do dono
 - [x] Texto de regras editável pelo dono
+
+## Agente de atendimento contextual
+- [x] Perguntar dados faltantes e continuar a conversa usando fontes cadastradas.
+- [x] Aplicar prazo de envio às 13h em dias úteis.
+- [x] Testar continuidade, controles e envio sem mensagens para compradores reais: 20 testes, incluindo IA real; regras verificadas no painel autenticado e automação desligada.

@@ -2,7 +2,30 @@
 
 export type AssuntoAuto = { id: string; titulo: string; quando_usar: string; resposta: string };
 
-export type Classificacao = { assunto_id: string | null; certeza: number; compat_id?: string | null };
+export type Classificacao = {
+  assunto_id: string | null; certeza: number; compat_id?: string | null;
+  acao?: "responder" | "perguntar" | "humano";
+  resposta?: string | null;
+  informacao_faltante?: string | null;
+  pedido_em?: string | null;
+};
+
+export const ASSUNTO_ESCLARECER = "esclarecer";
+export const REGRA_ENVIO = "Pedidos realizados até as 13h (inclusive), de segunda a sexta, são enviados no mesmo dia. Depois das 13h ou no sábado/domingo, o envio é no próximo dia útil. Horário de Brasília. Essa regra é de envio, não de entrega.";
+
+/** Data prevista pela política; não comprova postagem nem rastreamento. */
+export function dataEnvio(pedidoEm: string): string | null {
+  if (!/T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:\d{2})$/.test(pedidoEm)) return null;
+  const instante = new Date(pedidoEm);
+  if (!Number.isFinite(instante.getTime())) return null;
+  const brasilia = new Date(instante.getTime() - 3 * 60 * 60_000);
+  const dia = brasilia.getUTCDay();
+  const ate13 = brasilia.getUTCHours() * 3600 + brasilia.getUTCMinutes() * 60 + brasilia.getUTCSeconds() <= 13 * 3600;
+  if (dia === 0 || dia === 6 || !ate13) {
+    do { brasilia.setUTCDate(brasilia.getUTCDate() + 1); } while ([0, 6].includes(brasilia.getUTCDay()));
+  }
+  return brasilia.toISOString().slice(0, 10);
+}
 
 /** Fato de compatibilidade cadastrado: o anúncio serve (ou não) numa moto. */
 export type CompatAuto = { id: string; moto: string; serve: boolean; observacao: string | null };
@@ -22,11 +45,21 @@ export const MENSAGEM_HUMANO =
 export type Decisao =
   | { tipo: "responder"; assunto: AssuntoAuto }
   | { tipo: "compat"; fato: CompatAuto; texto: string }
+  | { tipo: "conversar"; texto: string; titulo: string; assuntoId: string | null }
   | { tipo: "humano"; motivo: string };
 
 /** Decide o que fazer: só responde quando o assunto existe, está ativo e a certeza é alta. */
-export function decidir(c: Classificacao | null, assuntos: AssuntoAuto[], compat: CompatAuto[] = []): Decisao {
+export function decidir(c: Classificacao | null, assuntos: AssuntoAuto[], compat: CompatAuto[] = [], permitirCompat = true): Decisao {
   if (!c) return { tipo: "humano", motivo: "não foi possível classificar" };
+  if (c.assunto_id === ASSUNTO_COMPAT && !permitirCompat) return { tipo: "humano", motivo: "compatibilidade desativada" };
+  if (c.acao === "humano") return { tipo: "humano", motivo: "informação não disponível nas fontes cadastradas" };
+  if (c.acao === "perguntar") {
+    const conhecido = c.assunto_id === ASSUNTO_ESCLARECER || c.assunto_id === ASSUNTO_COMPAT || assuntos.some((a) => a.id === c.assunto_id);
+    if (!conhecido || c.certeza < CERTEZA_MINIMA || !c.informacao_faltante?.trim() || !c.resposta?.trim() || c.resposta.length > 1200) {
+      return { tipo: "humano", motivo: "pergunta sem contexto confiável" };
+    }
+    return { tipo: "conversar", texto: c.resposta.trim(), titulo: `Aguardando: ${c.informacao_faltante}`, assuntoId: assuntos.find((a) => a.id === c.assunto_id)?.id ?? null };
+  }
   if (c.assunto_id === ASSUNTO_COMPAT) {
     const fato = compat.find((f) => f.id === c.compat_id);
     if (!fato) return { tipo: "humano", motivo: "compatibilidade com moto sem resposta cadastrada" };
@@ -37,6 +70,14 @@ export function decidir(c: Classificacao | null, assuntos: AssuntoAuto[], compat
   const assunto = assuntos.find((a) => a.id === c.assunto_id);
   if (!assunto) return { tipo: "humano", motivo: "assunto desconhecido" };
   if (!(c.certeza >= CERTEZA_MINIMA)) return { tipo: "humano", motivo: "pouca certeza" };
+  if (assunto.titulo === "Prazo de envio") {
+    const dia = c.pedido_em ? dataEnvio(c.pedido_em) : null;
+    const data = dia?.split("-").reverse().join("/");
+    return { tipo: "conversar", texto: data ? `Pela data e horário informados, a previsão de envio é ${data}. Essa previsão segue nossa regra de envio e não confirma que o pedido já foi postado.` : REGRA_ENVIO, titulo: assunto.titulo, assuntoId: assunto.id };
+  }
+  if (c.resposta?.trim() && c.resposta.length <= 2000) {
+    return { tipo: "conversar", texto: c.resposta.trim(), titulo: assunto.titulo, assuntoId: assunto.id };
+  }
   return { tipo: "responder", assunto };
 }
 
@@ -49,7 +90,14 @@ export function lerClassificacao(texto: string): Classificacao | null {
     if (id !== null && typeof id !== "string") return null;
     if (!Number.isFinite(certeza)) return null;
     const compat = typeof j?.compat_id === "string" && j.compat_id ? j.compat_id : null;
-    return { assunto_id: id || null, certeza, compat_id: compat };
+    if (j.acao !== undefined && !["responder", "perguntar", "humano"].includes(j.acao)) return null;
+    return {
+      assunto_id: id || null, certeza, compat_id: compat,
+      ...(j.acao ? { acao: j.acao } : {}),
+      resposta: typeof j.resposta === "string" ? j.resposta : null,
+      informacao_faltante: typeof j.informacao_faltante === "string" ? j.informacao_faltante : null,
+      pedido_em: typeof j.pedido_em === "string" ? j.pedido_em : null,
+    };
   } catch {
     return null;
   }

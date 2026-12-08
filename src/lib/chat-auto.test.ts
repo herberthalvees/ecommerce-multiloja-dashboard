@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ASSUNTO_COMPAT, decidir, lerClassificacao, soTexto } from "./chat-auto";
+import { ASSUNTO_COMPAT, dataEnvio, decidir, lerClassificacao, soTexto } from "./chat-auto";
 
 const assuntos = [{ id: "a1", titulo: "Saudação", quando_usar: "oi", resposta: "Olá! Como podemos ajudar?" }];
 
@@ -37,5 +37,38 @@ describe("atendimento automático", () => {
   it("moto não cadastrada vai para humano", () => {
     expect(decidir({ assunto_id: ASSUNTO_COMPAT, compat_id: null, certeza: 0.99 }, assuntos, compat).tipo).toBe("humano");
     expect(decidir({ assunto_id: ASSUNTO_COMPAT, compat_id: "zz", certeza: 0.99 }, assuntos, compat).tipo).toBe("humano");
+  });
+  it("pergunta a moto ausente antes de encaminhar ao humano", () => {
+    expect(decidir({ assunto_id: ASSUNTO_COMPAT, certeza: 0.99, acao: "perguntar", informacao_faltante: "modelo da moto", resposta: "Qual o modelo da sua moto?" }, assuntos).tipo).toBe("conversar");
+  });
+  it("compatibilidade desativada bloqueia inclusive perguntas", () => {
+    expect(decidir({ assunto_id: ASSUNTO_COMPAT, certeza: 0.99, acao: "perguntar", informacao_faltante: "moto", resposta: "Qual sua moto?" }, assuntos, [], false).tipo).toBe("humano");
+  });
+  it("pergunta dados faltantes em outros assuntos também", () => {
+    expect(decidir({ assunto_id: "a1", certeza: 0.99, acao: "perguntar", informacao_faltante: "detalhes", resposta: "Como podemos ajudar com esse produto?" }, assuntos).tipo).toBe("conversar");
+  });
+  it("assunto desativado não pode gerar resposta nem pergunta", () => {
+    expect(decidir({ assunto_id: "a1", certeza: 0.99, acao: "responder", resposta: "Olá" }, []).tipo).toBe("humano");
+    expect(decidir({ assunto_id: "a1", certeza: 0.99, acao: "perguntar", informacao_faltante: "detalhes", resposta: "Pode explicar?" }, []).tipo).toBe("humano");
+  });
+  it("segunda a sexta até 13h inclusive envia no mesmo dia", () => {
+    for (const dia of [7, 8, 9, 10, 11]) {
+      expect(dataEnvio(`2026-12-${String(dia).padStart(2, "0")}T13:00:00-03:00`)).toBe(`2026-12-${String(dia).padStart(2, "0")}`);
+    }
+  });
+  it("depois das 13h envia no próximo dia útil", () => {
+    expect(dataEnvio("2026-12-08T13:00:01-03:00")).toBe("2026-12-09");
+  });
+  it("sexta depois das 13h pula o final de semana", () => {
+    expect(dataEnvio("2026-12-11T13:01:00-03:00")).toBe("2026-12-14");
+  });
+  it("sábado e domingo não contam", () => {
+    expect(dataEnvio("2026-12-12T10:00:00-03:00")).toBe("2026-12-14");
+    expect(dataEnvio("2026-12-13T10:00:00-03:00")).toBe("2026-12-14");
+  });
+  it("interpreta a data no horário de Brasília, não no fuso do dispositivo", () => {
+    expect(dataEnvio("2026-12-08T16:00:00Z")).toBe("2026-12-08");
+    expect(dataEnvio("2026-12-08T16:01:00Z")).toBe("2026-12-09");
+    expect(dataEnvio("2026-12-08T13:00:00")).toBeNull();
   });
 });

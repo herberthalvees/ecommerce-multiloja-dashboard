@@ -116,8 +116,7 @@ export function ChatAutomatico() {
           <div className="min-w-0">
             <p className="font-medium">Atendimento automático</p>
             <p className="text-sm text-muted-foreground">
-              Responde sozinho só quando a mensagem bate com um assunto abaixo. Se não bater, avisa o comprador que
-              um atendente vai responder e manda o aviso no grupo do WhatsApp.
+              Atendimento com assuntos cadastrados e encaminhamento para nossa equipe.
             </p>
           </div>
           <Switch
@@ -132,7 +131,7 @@ export function ChatAutomatico() {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Regras do atendimento</CardTitle>
-          <CardDescription>Como o robô deve decidir e onde procurar cada resposta. Pode mudar quando quiser.</CardDescription>
+          <CardDescription>Orientações do agente de atendimento.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           <Textarea aria-label="Regras do atendimento" rows={8} maxLength={4000} value={regrasTxt ?? regras.data ?? ""} onChange={(e) => setRegrasTxt(e.target.value)} />
@@ -146,7 +145,7 @@ export function ChatAutomatico() {
         <CardHeader className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 pb-3">
           <div className="min-w-0">
             <CardTitle className="text-base">Assuntos</CardTitle>
-            <CardDescription>Cada assunto tem uma resposta só. O robô nunca inventa texto.</CardDescription>
+            <CardDescription>Base de respostas do atendimento.</CardDescription>
           </div>
           <Button size="sm" onClick={() => setEdit({ ...vazio })}>
             <Plus className="size-4" /> Novo
@@ -159,7 +158,7 @@ export function ChatAutomatico() {
               <Input id="ass-titulo" value={edit.titulo} onChange={(e) => setEdit({ ...edit, titulo: e.target.value })} />
               <Label htmlFor="ass-quando">Quando usar</Label>
               <Textarea id="ass-quando" rows={2} value={edit.quando_usar} onChange={(e) => setEdit({ ...edit, quando_usar: e.target.value })} />
-              <Label htmlFor="ass-resp">Resposta enviada</Label>
+              <Label htmlFor="ass-resp">Resposta de referência</Label>
               <Textarea id="ass-resp" rows={5} value={edit.resposta} onChange={(e) => setEdit({ ...edit, resposta: e.target.value })} />
               <div className="flex justify-end gap-2">
                 <Button variant="outline" size="sm" onClick={() => setEdit(null)}>Cancelar</Button>

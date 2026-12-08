@@ -1,0 +1,80 @@
+import { describe, expect, it, vi } from "vitest";
+import { ASSUNTO_COMPAT, decidir, REGRA_ENVIO } from "./chat-auto";
+
+const mocks = vi.hoisted(() => ({ stream: vi.fn(), send: vi.fn(), list: vi.fn(), update: vi.fn(), reservation: 0 }));
+vi.mock("@lovable.dev/ai-gateway", async (original) => {
+  const actual = await original<typeof import("@lovable.dev/ai-gateway")>();
+  mocks.stream.mockImplementation(actual.streamResponse);
+  return { ...actual, streamResponse: mocks.stream };
+});
+vi.mock("@/integrations/supabase/client.server", () => ({
+  supabaseAdmin: { from: (table: string) => {
+    const chain = {
+      select: () => chain, eq: () => chain, gte: () => chain,
+      limit: async () => ({ data: [] }),
+      insert: () => { mocks.reservation++; return chain; },
+      update: (value: unknown) => { mocks.update(value); return chain; },
+      maybeSingle: async () => ({ data: table === "config" ? { chat_auto_regras: "Peça dados faltantes, sem inventar.", chat_auto_compat_ativo: true } : { id: String(mocks.reservation) } }),
+    };
+    return chain;
+  } },
+}));
+vi.mock("./chat.server", () => ({ enviarMensagem: mocks.send, listarMensagens: mocks.list }));
+
+import { atenderConversa, classificar } from "./chat-auto.server";
+
+function resposta(value: unknown) {
+  mocks.stream.mockImplementation(async () => (async function* () {
+    yield { type: "response.output_text.delta", delta: JSON.stringify(value) };
+  })());
+}
+
+describe("continuidade do atendimento sem envio real", () => {
+  it("pergunta, registra e continua após o comprador informar a moto", async () => {
+    const conversa = { conversation_id: "teste", to_id: "comprador-teste", to_name: "Teste", to_avatar: null, ultima_mensagem: "", nao_lidas: 1, ultima_em: null, pendente: true };
+    mocks.send.mockResolvedValue({ ok: true });
+    const pergunta = { assunto_id: ASSUNTO_COMPAT, certeza: 0.99, acao: "perguntar", resposta: "Qual o modelo e ano da sua moto?", informacao_faltante: "moto e ano", compat_id: null, pedido_em: null };
+    resposta(pergunta);
+    mocks.list.mockResolvedValue({ ok: true, mensagens: [{ id: "1", de_loja: false, texto: "Essa seta serve na minha moto?", tipo: "text", em: "2026-12-08T12:00:00Z" }] });
+    expect(await atenderConversa(conversa, 1, "Loja teste", [])).toBe("respondido");
+    expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ texto: pergunta.resposta, lojaId: 1 }));
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ assunto_titulo: "Aguardando: moto e ano" }));
+    const historico = [
+      { de_loja: false, texto: "Essa seta serve?", tipo: "text" },
+      { de_loja: true, texto: pergunta.resposta, tipo: "text" },
+      { de_loja: false, texto: "Biz 125 2010", tipo: "text" },
+    ];
+    resposta({ assunto_id: ASSUNTO_COMPAT, certeza: 0.99, acao: "responder", compat_id: "c1", resposta: null, informacao_faltante: null, pedido_em: null });
+    const classificacao = await classificar(historico, [], [{ id: "c1", moto: "Honda Biz 125 2010", serve: true, observacao: null }]);
+    expect(classificacao?.compat_id).toBe("c1");
+    const call = mocks.stream.mock.calls.at(-1)?.[0];
+    expect(call.input[0].content).toContain("LOJA: Qual o modelo e ano");
+    expect(call.input[0].content).toContain("COMPRADOR: Biz 125 2010");
+  });
+});
+
+// Opt-in: chamadas reais ao modelo, sem acesso à Shopee e sem gravar dados reais.
+describe.skipIf(process.env["RUN_CHAT_AI"] !== "1")("agente com IA real", () => {
+  it("pede a moto e usa a resposta curta seguinte para consultar o fato", async () => {
+    const actual = await vi.importActual<typeof import("@lovable.dev/ai-gateway")>("@lovable.dev/ai-gateway");
+    mocks.stream.mockImplementation(actual.streamResponse);
+    const fatos = [{ id: "c1", moto: "Honda Biz 125 2010", serve: true, observacao: null }];
+    const inicial = [{ de_loja: false, texto: "Essa seta serve na minha moto?", tipo: "text" }];
+    const primeira = await classificar(inicial, [], fatos);
+    expect(primeira?.acao).toBe("perguntar");
+    expect(decidir(primeira, [], fatos).tipo).toBe("conversar");
+    const continuacao = await classificar([...inicial, { de_loja: true, texto: primeira?.resposta ?? "Qual sua moto?", tipo: "text" }, { de_loja: false, texto: "Honda Biz 125, ano 2010", tipo: "text" }], [], fatos);
+    expect(decidir(continuacao, [], fatos).tipo).toBe("compat");
+  }, 120_000);
+  it("pede data e horário em envio e calcula sexta após 13h para segunda", async () => {
+    const assuntos = [{ id: "envio", titulo: "Prazo de envio", quando_usar: "Quando será enviado", resposta: REGRA_ENVIO }];
+    const inicial = [{ de_loja: false, texto: "Quando vocês vão enviar meu pedido?", tipo: "text" }];
+    const primeira = await classificar(inicial, assuntos, null);
+    expect(primeira?.acao).toBe("perguntar");
+    const seguinte = await classificar([...inicial, { de_loja: true, texto: primeira?.resposta ?? "Quando comprou?", tipo: "text" }, { de_loja: false, texto: "Comprei em 11/12/2026 às 14h, horário de Brasília", tipo: "text" }], assuntos, null);
+    expect(seguinte?.pedido_em).toBe("2026-12-11T14:00:00-03:00");
+    const resultado = decidir(seguinte, assuntos);
+    expect(resultado.tipo).toBe("conversar");
+    expect(resultado.tipo === "conversar" && resultado.texto).toContain("14/12/2026");
+  }, 120_000);
+});
