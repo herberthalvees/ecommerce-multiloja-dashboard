@@ -44,6 +44,14 @@ describe("atendimento automático", () => {
   it("compatibilidade desativada bloqueia inclusive perguntas", () => {
     expect(decidir({ assunto_id: ASSUNTO_COMPAT, certeza: 0.99, acao: "perguntar", informacao_faltante: "moto", resposta: "Qual sua moto?" }, assuntos, [], false).tipo).toBe("humano");
   });
+  it("não permite pedir anúncio ou link ao comprador", () => {
+    expect(decidir({ assunto_id: ASSUNTO_COMPAT, certeza: 0.99, acao: "perguntar", informacao_faltante: "anúncio", resposta: "Pode enviar o link?" }, assuntos).tipo).toBe("humano");
+  });
+  it("sem produto só recomenda compatibilidade positiva com referência do catálogo", () => {
+    const c = { assunto_id: ASSUNTO_COMPAT, certeza: 0.99, acao: "responder" as const, compat_id: "c1" };
+    expect(decidir(c, assuntos, [{ id: "c1", moto: "Honda Biz", serve: true, observacao: null, item_id: 321, produto: "Seta LED" }], true, true).tipo).toBe("recomendar");
+    expect(decidir(c, assuntos, [{ id: "c1", moto: "Honda Biz", serve: false, observacao: null, item_id: 321, produto: "Seta LED" }], true, true).tipo).toBe("humano");
+  });
   it("pergunta dados faltantes em outros assuntos também", () => {
     expect(decidir({ assunto_id: "a1", certeza: 0.99, acao: "perguntar", informacao_faltante: "detalhes", resposta: "Como podemos ajudar com esse produto?" }, assuntos).tipo).toBe("conversar");
   });

@@ -283,6 +283,7 @@ export async function sendChatMessage(
   lojaId: number,
   toId: string,
   texto: string,
+  itemId?: number,
 ) {
   const path = "/api/v2/sellerchat/send_message";
   const url = await shopUrl(path, accessToken, shopId, lojaId);
@@ -291,8 +292,8 @@ export async function sendChatMessage(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       to_id: Number(toId),
-      message_type: "text",
-      content: { text: texto },
+      message_type: itemId ? "product" : "text",
+      content: itemId ? { item_id: itemId } : { text: texto },
     }),
   });
   return await res.json();

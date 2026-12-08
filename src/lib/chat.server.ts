@@ -126,7 +126,9 @@ export async function listarMensagens(conversationId: string, buyerId?: string, 
             : "",
       tipo: String(m.message_type ?? "text"),
       em: nanoParaIso(m.created_timestamp),
-      item_id: m.content?.item_id ? Number(m.content.item_id) : null,
+      item_id: m.content?.item_id || m.content?.product?.item_id || m.content?.item?.item_id
+        ? Number(m.content.item_id ?? m.content.product?.item_id ?? m.content.item?.item_id)
+        : null,
     }))
     .sort((a, b) => (a.em ?? "").localeCompare(b.em ?? ""));
   return { ok: true as const, mensagens };
@@ -138,10 +140,18 @@ export async function enviarMensagem(input: {
   conversationId?: string;
   comprador?: string;
   lojaId?: number;
+  itemId?: number;
 }) {
   const lojaId = await resolverLojaId(input.lojaId);
+  if (input.itemId) {
+    // O cartão só pode apontar para um produto disponível da loja desta conversa.
+    const { data, error } = await supabaseAdmin.from("produtos").select("item_id")
+      .eq("loja_id", lojaId ?? 0).eq("item_id", input.itemId).eq("status_item", "NORMAL")
+      .gt("estoque_disponivel", 0).limit(1);
+    if (error || !data?.length) return { ok: false as const, error: "produto indisponível na loja da conversa" };
+  }
   const r = await comRetry(
-    (c, id) => sendChatMessage(c.access_token, c.shop_id, id, input.toId, input.texto),
+    (c, id) => sendChatMessage(c.access_token, c.shop_id, id, input.toId, input.texto, input.itemId),
     input.lojaId,
   );
   await supabaseAdmin.from("chat_envios").insert({

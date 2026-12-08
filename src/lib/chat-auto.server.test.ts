@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { ASSUNTO_COMPAT, decidir, REGRA_ENVIO } from "./chat-auto";
 
-const mocks = vi.hoisted(() => ({ stream: vi.fn(), send: vi.fn(), list: vi.fn(), update: vi.fn(), reservation: 0 }));
+const mocks = vi.hoisted(() => ({ stream: vi.fn(), send: vi.fn(), list: vi.fn(), update: vi.fn(), eq: vi.fn(), reservation: 0,
+  fatos: [] as { id: string; item_id: number; produto: string; moto: string; serve: boolean; observacao: string | null }[],
+  produtos: [] as { item_id: number; produto: string }[],
+}));
 vi.mock("@lovable.dev/ai-gateway", async (original) => {
   const actual = await original<typeof import("@lovable.dev/ai-gateway")>();
   mocks.stream.mockImplementation(actual.streamResponse);
@@ -10,8 +13,9 @@ vi.mock("@lovable.dev/ai-gateway", async (original) => {
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: { from: (table: string) => {
     const chain = {
-      select: () => chain, eq: () => chain, gte: () => chain,
-      limit: async () => ({ data: [] }),
+      select: () => chain, eq: (column: string, value: unknown) => { mocks.eq(table, column, value); return chain; }, gte: () => chain,
+      order: () => chain, gt: () => chain, in: () => chain,
+      limit: async () => ({ data: table === "chat_auto_compat" ? mocks.fatos : table === "produtos" ? mocks.produtos : [] }),
       insert: () => { mocks.reservation++; return chain; },
       update: (value: unknown) => { mocks.update(value); return chain; },
       maybeSingle: async () => ({ data: table === "config" ? { chat_auto_regras: "Peça dados faltantes, sem inventar.", chat_auto_compat_ativo: true, webhook_whatsapp_url: "https://whatsapp-teste.invalid/aviso" } : { id: String(mocks.reservation) } }),
@@ -21,7 +25,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
 }));
 vi.mock("./chat.server", () => ({ enviarMensagem: mocks.send, listarMensagens: mocks.list }));
 
-import { atenderConversa, classificar } from "./chat-auto.server";
+import { atenderConversa, carregarCatalogoCompat, classificar } from "./chat-auto.server";
 
 function resposta(value: unknown) {
   mocks.stream.mockImplementation(async () => (async function* () {
@@ -30,6 +34,29 @@ function resposta(value: unknown) {
 }
 
 describe("continuidade do atendimento sem envio real", () => {
+  it("sem cartão recomenda e anexa o produto compatível da mesma loja", async () => {
+    mocks.fatos = [{ id: "seta", item_id: 321, produto: "Seta LED", moto: "Honda Biz 125 2010", serve: true, observacao: null }];
+    mocks.produtos = [{ item_id: 321, produto: "Seta LED" }];
+    mocks.send.mockClear();
+    mocks.eq.mockClear();
+    mocks.send.mockResolvedValue({ ok: true });
+    mocks.list.mockResolvedValue({ ok: true, mensagens: [{ id: "recomendacao", de_loja: false, texto: "Preciso de seta para Honda Biz 125 2010", tipo: "text", em: "2026-12-08T12:00:00Z" }] });
+    resposta({ assunto_id: ASSUNTO_COMPAT, certeza: 0.99, acao: "responder", compat_id: "seta" });
+    const conversa = { conversation_id: "recomendacao", to_id: "comprador-teste", to_name: "Teste", to_avatar: null, ultima_mensagem: "", nao_lidas: 1, ultima_em: null, pendente: true };
+    try {
+      expect(await atenderConversa(conversa, 2, "Loja teste", [])).toBe("respondido");
+      expect(mocks.send).toHaveBeenCalledTimes(2);
+      expect(mocks.send).toHaveBeenLastCalledWith(expect.objectContaining({ itemId: 321, lojaId: 2 }));
+      expect(mocks.eq).toHaveBeenCalledWith("chat_auto_compat", "loja_id", 2);
+      expect(mocks.eq).toHaveBeenCalledWith("produtos", "loja_id", 2);
+    } finally { mocks.fatos = []; mocks.produtos = []; }
+  });
+  it("não recomenda produtos sem disponibilidade no catálogo", async () => {
+    mocks.fatos = [{ id: "indisponivel", item_id: 999, produto: "Seta LED", moto: "Honda Biz", serve: true, observacao: null }];
+    mocks.produtos = [];
+    try { expect(await carregarCatalogoCompat(2)).toEqual([]); }
+    finally { mocks.fatos = []; }
+  });
   it.each(["sem resposta", "anexo", "falha de envio"])("encaminha internamente sem aviso ao comprador: %s", async (cenario) => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true });
     vi.stubGlobal("fetch", fetchMock);
@@ -75,6 +102,19 @@ describe("continuidade do atendimento sem envio real", () => {
 
 // Opt-in: chamadas reais ao modelo, sem acesso à Shopee e sem gravar dados reais.
 describe.skipIf(process.env["RUN_CHAT_AI"] !== "1")("agente com IA real", () => {
+  it("sem anúncio seleciona seta compatível, não antena da mesma moto", async () => {
+    const actual = await vi.importActual<typeof import("@lovable.dev/ai-gateway")>("@lovable.dev/ai-gateway");
+    mocks.stream.mockImplementation(actual.streamResponse);
+    const fatos = [
+      { id: "antena", item_id: 111, produto: "Antena corta pipa", moto: "Honda Biz 125 2010", serve: true, observacao: null },
+      { id: "seta", item_id: 222, produto: "Seta LED", moto: "Honda Biz 125 2010", serve: true, observacao: null },
+    ];
+    const resultado = await classificar([{ de_loja: false, texto: "Quero uma seta que sirva na Honda Biz 125 ano 2010", tipo: "text" }], [], fatos, "catalogo");
+    expect(resultado?.compat_id).toBe("seta");
+    const decisao = decidir(resultado, [], fatos, true, true);
+    expect(decisao.tipo).toBe("recomendar");
+    expect(decisao.tipo === "recomendar" && decisao.itemId).toBe(222);
+  }, 120_000);
   it("pede a moto e usa a resposta curta seguinte para consultar o fato", async () => {
     const actual = await vi.importActual<typeof import("@lovable.dev/ai-gateway")>("@lovable.dev/ai-gateway");
     mocks.stream.mockImplementation(actual.streamResponse);

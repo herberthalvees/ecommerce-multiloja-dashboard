@@ -44,6 +44,22 @@ export async function carregarCompat(lojaId: number, itemId: number): Promise<Co
   return data ?? [];
 }
 
+/** Sem cartão na conversa: fatos ativos + produtos disponíveis, nunca de outra loja. */
+export async function carregarCatalogoCompat(lojaId: number): Promise<CompatAuto[]> {
+  const { data: fatos, error } = await supabaseAdmin.from("chat_auto_compat")
+    .select("id, item_id, produto, moto, serve, observacao").eq("loja_id", lojaId).eq("ativo", true).eq("serve", true)
+    .order("id").limit(201);
+  if (error) throw new Error(error.message);
+  if (!fatos?.length) return [];
+  if (fatos.length > 200) throw new Error("catálogo de compatibilidade excede o limite seguro de consulta");
+  const { data: produtos, error: erroProdutos } = await supabaseAdmin.from("produtos")
+    .select("item_id, produto").eq("loja_id", lojaId).eq("status_item", "NORMAL").gt("estoque_disponivel", 0)
+    .in("item_id", [...new Set(fatos.map((f) => f.item_id))]).limit(1000);
+  if (erroProdutos) throw new Error(erroProdutos.message);
+  const disponiveis = new Map((produtos ?? []).map((p) => [p.item_id, p.produto]));
+  return fatos.filter((f) => disponiveis.has(f.item_id)).map((f) => ({ ...f, produto: disponiveis.get(f.item_id) ?? f.produto ?? "" })).filter((f) => f.produto.trim().length > 0);
+}
+
 export async function carregarAssuntos(): Promise<AssuntoAuto[]> {
   const { data, error } = await supabaseAdmin
     .from("chat_auto_assuntos")
@@ -58,6 +74,7 @@ export async function classificar(
   historico: { de_loja: boolean; texto: string; tipo: string }[],
   assuntos: AssuntoAuto[],
   compat: CompatAuto[] | null,
+  modo: "anuncio" | "catalogo" = "anuncio",
 ): Promise<Classificacao | null> {
   const lista = assuntos.map((a) => ({ id: a.id, assunto: a.titulo, quando_usar: a.quando_usar, resposta: a.titulo === "Prazo de envio" ? REGRA_ENVIO : a.resposta }));
   if (compat) {
@@ -65,7 +82,7 @@ export async function classificar(
       id: ASSUNTO_COMPAT,
       assunto: "Compatibilidade com moto",
       quando_usar: "O comprador pergunta se o produto serve, encaixa ou funciona em uma moto específica.",
-      resposta: "Consultar fatos de compatibilidade do anúncio; pedir moto/modelo/ano ou anúncio se faltarem, sem afirmar compatibilidade.",
+      resposta: "Consultar fatos do produto da conversa ou recomendar um produto compatível do catálogo quando não houver cartão. Nunca pedir anúncio/link; perguntar moto/modelo/ano ou necessidade se faltarem.",
     });
   }
   const conversa = historico
@@ -79,7 +96,7 @@ export async function classificar(
       "Você é um agente de atendimento da loja, em PT-BR, cordial, natural e breve. Desenvolva a conversa, não repita saudações a cada mensagem. " +
       "O encaminhamento é apenas interno: nunca envie aviso de transferência nem diga que um humano, equipe ou outro atendente vai atender o comprador. Não se apresente espontaneamente como robô. " +
       "Leia o contexto para entender respostas curtas: se perguntou a moto e o cliente diz 'Biz 125 2010', continue a consulta de compatibilidade. " +
-      "Use acao perguntar quando falta informação que o comprador pode fornecer: modelo/ano da moto, anúncio, tamanho, detalhes do problema ou data e horário da compra. " +
+      "Use acao perguntar quando falta informação que o comprador pode fornecer: modelo/ano da moto, necessidade/tipo de peça, tamanho, detalhes do problema ou data e horário da compra. NUNCA peça anúncio, link ou cartão do produto. " +
       "Pergunte só o necessário, sem repetir dados já informados nem inventar fatos na pergunta. informacao_faltante descreve o dado necessário. " +
       `Se nem o assunto foi identificado, use assunto_id '${ASSUNTO_ESCLARECER}' para perguntar como pode ajudar; nunca para responder fatos. ` +
       "Use acao responder com texto natural baseado EXCLUSIVAMENTE na resposta do assunto ativo escolhido; não acrescente garantias, condições ou status não confirmados. " +
@@ -89,14 +106,15 @@ export async function classificar(
       "Envio: siga a regra presente no assunto ativo Prazo de envio. Se pergunta por um pedido específico e não informou quando comprou, pergunte data e horário. " +
       "pedido_em só pode conter a data e horário explicitamente informados pelo comprador, ISO com fuso -03:00. Não adivinhe datas/horários. Perguntas gerais recebem a regra sem precisar desses dados. Não promete entrega nem confirma postagem. " +
       `Para '${ASSUNTO_COMPAT}': compat_id é o id da MESMA moto perguntada, com marca, modelo e cilindrada compatíveis; se informou ano, o registro deve valer para esse ano. ` +
-      "Se falta a moto/modelo/ano ou anúncio, PERGUNTE antes de encaminhar. Se a moto foi informada mas não está cadastrada, acao humano. " +
+      "Use o produto que já acompanha a conversa. Sem produto na conversa, escolha no catálogo uma opção que serve na moto E atende à necessidade/tipo de peça informado; o sistema anexará o produto. Nunca recomende uma antena quando pediram seta, por exemplo. Se falta a necessidade, pergunte qual peça procura, nunca o anúncio. " +
+      "Se falta moto/modelo/ano, PERGUNTE antes de encaminhar. Se não existe opção compatível comprovada, acao humano. Nunca invente compatibilidade. " +
       "Se Compatibilidade não aparecer na lista de assuntos ativos, não pergunte nem responda esse assunto: acao humano. " +
       "Respostas de compatibilidade serão montadas pelo sistema a partir do fato selecionado, nunca afirme por conta própria. Fora desse assunto, compat_id null. " +
       (regras ? `\n\nRegras do dono (não autorizam inventar informações nem usar assuntos desativados):\n${regras}` : ""),
     input: [
       {
         role: "user",
-        content: `Assuntos ativos (nenhum outro assunto está autorizado):\n${JSON.stringify(lista)}\n\n${compat ? `Compatibilidade cadastrada deste anúncio:\n${JSON.stringify(compat.map((f) => ({ id: f.id, moto: f.moto, serve: f.serve })))}\n\n` : ""}Conversa (mais recente por último):\n${conversa}`,
+        content: `Assuntos ativos (nenhum outro assunto está autorizado):\n${JSON.stringify(lista)}\n\n${compat ? `${modo === "catalogo" ? "Sem cartão de produto: catálogo disponível da mesma loja para recomendação" : "Compatibilidade cadastrada do produto da conversa"}:\n${JSON.stringify(compat.map((f) => ({ id: f.id, moto: f.moto, serve: f.serve, produto: f.produto ?? null, item_id: f.item_id ?? null })))}\n\n` : ""}Conversa (mais recente por último):\n${conversa}`,
       },
     ],
     text: {
@@ -193,14 +211,23 @@ export async function atenderConversa(c: Conversa, lojaId: number, lojaNome: str
   if (soTexto(doCliente)) {
     try {
       permitirCompat = await compatAtivo();
-      const compat = permitirCompat ? (itemId ? await carregarCompat(lojaId, itemId) : []) : null;
-      classif = await classificar(msgs, assuntos, compat);
+      const compat = permitirCompat ? (itemId ? await carregarCompat(lojaId, itemId) : await carregarCatalogoCompat(lojaId)) : null;
+      classif = await classificar(msgs, assuntos, compat, itemId ? "anuncio" : "catalogo");
       if (classif) compatCarregado = compat ?? [];
     } catch (e) {
       erroIa = e instanceof GatewayError ? `IA: ${e.code}` : `IA: ${(e as Error).message}`;
     }
   }
-  const decisao = soTexto(doCliente) ? decidir(classif, assuntos, compatCarregado, permitirCompat) : { tipo: "humano" as const, motivo: "cliente mandou foto, vídeo ou outro anexo" };
+  const decisao = soTexto(doCliente) ? decidir(classif, assuntos, compatCarregado, permitirCompat, !itemId) : { tipo: "humano" as const, motivo: "cliente mandou foto, vídeo ou outro anexo" };
+
+  if (decisao.tipo === "recomendar") {
+    const env = await enviarMensagem({ toId: c.to_id, texto: decisao.texto, conversationId: c.conversation_id, comprador: c.to_name, lojaId });
+    if (!env.ok) return await encaminhar(reserva.id, c, lojaId, lojaNome, textoCliente, `falha na recomendação (${env.error})`);
+    const card = await enviarMensagem({ toId: c.to_id, itemId: decisao.itemId, texto: `[Produto: ${decisao.fato.produto}]`, conversationId: c.conversation_id, comprador: c.to_name, lojaId });
+    if (!card.ok) return await encaminhar(reserva.id, c, lojaId, lojaNome, textoCliente, `falha ao anexar produto (${card.error})`);
+    await supabaseAdmin.from("chat_auto_registros").update({ decisao: "respondido", assunto_titulo: `Produto recomendado: ${decisao.fato.produto}`, resposta: decisao.texto }).eq("id", reserva.id);
+    return "respondido";
+  }
 
   if (decisao.tipo === "conversar") {
     const env = await enviarMensagem({ toId: c.to_id, texto: decisao.texto, conversationId: c.conversation_id, comprador: c.to_name, lojaId });

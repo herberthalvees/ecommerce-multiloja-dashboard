@@ -28,7 +28,7 @@ export function dataEnvio(pedidoEm: string): string | null {
 }
 
 /** Fato de compatibilidade cadastrado: o anúncio serve (ou não) numa moto. */
-export type CompatAuto = { id: string; moto: string; serve: boolean; observacao: string | null };
+export type CompatAuto = { id: string; moto: string; serve: boolean; observacao: string | null; item_id?: number; produto?: string };
 
 /** Id reservado que a IA usa para "pergunta se serve numa moto". */
 export const ASSUNTO_COMPAT = "compatibilidade";
@@ -42,15 +42,19 @@ export const SILENCIO_APOS_HUMANO_MS = 24 * 60 * 60_000;
 export type Decisao =
   | { tipo: "responder"; assunto: AssuntoAuto }
   | { tipo: "compat"; fato: CompatAuto; texto: string }
+  | { tipo: "recomendar"; fato: CompatAuto; texto: string; itemId: number }
   | { tipo: "conversar"; texto: string; titulo: string; assuntoId: string | null }
   | { tipo: "humano"; motivo: string };
 
 /** Decide o que fazer: só responde quando o assunto existe, está ativo e a certeza é alta. */
-export function decidir(c: Classificacao | null, assuntos: AssuntoAuto[], compat: CompatAuto[] = [], permitirCompat = true): Decisao {
+export function decidir(c: Classificacao | null, assuntos: AssuntoAuto[], compat: CompatAuto[] = [], permitirCompat = true, buscarProduto = false): Decisao {
   if (!c) return { tipo: "humano", motivo: "não foi possível classificar" };
   if (c.assunto_id === ASSUNTO_COMPAT && !permitirCompat) return { tipo: "humano", motivo: "compatibilidade desativada" };
   if (c.acao === "humano") return { tipo: "humano", motivo: "informação não disponível nas fontes cadastradas" };
   if (c.acao === "perguntar") {
+    if (/\ban[uú]ncio\b|\blink\b/i.test(`${c.informacao_faltante ?? ""} ${c.resposta ?? ""}`)) {
+      return { tipo: "humano", motivo: "pergunta de anúncio bloqueada; avaliação interna necessária" };
+    }
     const conhecido = c.assunto_id === ASSUNTO_ESCLARECER || c.assunto_id === ASSUNTO_COMPAT || assuntos.some((a) => a.id === c.assunto_id);
     if (!conhecido || c.certeza < CERTEZA_MINIMA || !c.informacao_faltante?.trim() || !c.resposta?.trim() || c.resposta.length > 1200) {
       return { tipo: "humano", motivo: "pergunta sem contexto confiável" };
@@ -61,6 +65,10 @@ export function decidir(c: Classificacao | null, assuntos: AssuntoAuto[], compat
     const fato = compat.find((f) => f.id === c.compat_id);
     if (!fato) return { tipo: "humano", motivo: "compatibilidade com moto sem resposta cadastrada" };
     if (!(c.certeza >= CERTEZA_MINIMA)) return { tipo: "humano", motivo: "pouca certeza na moto" };
+    if (buscarProduto) {
+      if (!fato.serve || !fato.item_id || !fato.produto) return { tipo: "humano", motivo: "sem produto compatível confirmado para recomendar" };
+      return { tipo: "recomendar", fato, itemId: fato.item_id, texto: `Para sua ${fato.moto}, temos este produto compatível: ${fato.produto}.${fato.observacao?.trim() ? `\n${fato.observacao.trim()}` : ""}` };
+    }
     return { tipo: "compat", fato, texto: textoCompat(fato) };
   }
   if (!c.assunto_id) return { tipo: "humano", motivo: "assunto sem resposta cadastrada" };

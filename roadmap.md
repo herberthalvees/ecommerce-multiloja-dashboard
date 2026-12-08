@@ -123,3 +123,8 @@
 - [x] Perguntar dados faltantes e continuar a conversa usando fontes cadastradas.
 - [x] Aplicar prazo de envio às 13h em dias úteis.
 - [x] Testar continuidade, controles e envio sem mensagens para compradores reais: 20 testes, incluindo IA real; regras verificadas no painel autenticado e automação desligada.
+
+## Recomendação no atendimento
+- [x] Não pedir anúncio e usar o produto da conversa.
+- [x] Sem produto na conversa, recomendar e anexar opção compatível da mesma loja.
+- [x] Testar recomendação, envio de produto e isolamento sem mensagens a compradores reais: 30 testes passaram, incluindo seleção com IA real; cartão validado com envio simulado, não enviado a comprador real.
