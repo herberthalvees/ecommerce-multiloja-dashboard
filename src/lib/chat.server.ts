@@ -85,7 +85,7 @@ export async function listarConversas(lojaId?: number, incluirCardProduto = fals
       nao_lidas: naoLidas,
       ultima_em: nanoParaIso(c.last_message_timestamp),
       pendente,
-      card_produto: String(c.latest_message_type ?? "").toLowerCase() === "product",
+      card_produto: ["product", "variation_card"].includes(String(c.latest_message_type ?? "").toLowerCase()),
     };
   });
   return { ok: true as const, conversas };

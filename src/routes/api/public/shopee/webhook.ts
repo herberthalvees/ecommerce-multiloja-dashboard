@@ -91,7 +91,7 @@ async function handlePush(request: Request) {
           const deLoja =
             Number(d["from_shop_id"] ?? conteudo["from_shop_id"] ?? 0) > 0 ||
             String(d["from_id"] ?? "") === String(shopId ?? "");
-          const soProduto = String(d["message_type"] ?? "").toLowerCase() === "product";
+          const soProduto = ["product", "variation_card"].includes(String(d["message_type"] ?? "").toLowerCase());
           if (!deLoja && !soProduto) {
             const texto =
               typeof conteudo["text"] === "string"
