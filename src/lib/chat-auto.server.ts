@@ -7,7 +7,6 @@ import {
   decidir,
   lerClassificacao,
   soTexto,
-  MENSAGEM_HUMANO,
   SILENCIO_APOS_HUMANO_MS,
   ASSUNTO_COMPAT,
   ASSUNTO_ESCLARECER,
@@ -78,6 +77,7 @@ export async function classificar(
     model: "openai/gpt-6-astra",
     instructions:
       "Você é um agente de atendimento da loja, em PT-BR, cordial, natural e breve. Desenvolva a conversa, não repita saudações a cada mensagem. " +
+      "O encaminhamento é apenas interno: nunca envie aviso de transferência nem diga que um humano, equipe ou outro atendente vai atender o comprador. Não se apresente espontaneamente como robô. " +
       "Leia o contexto para entender respostas curtas: se perguntou a moto e o cliente diz 'Biz 125 2010', continue a consulta de compatibilidade. " +
       "Use acao perguntar quando falta informação que o comprador pode fornecer: modelo/ano da moto, anúncio, tamanho, detalhes do problema ou data e horário da compra. " +
       "Pergunte só o necessário, sem repetir dados já informados nem inventar fatos na pergunta. informacao_faltante descreve o dado necessário. " +
@@ -216,7 +216,7 @@ export async function atenderConversa(c: Conversa, lojaId: number, lojaNome: str
       await supabaseAdmin.from("chat_auto_registros").update({ decisao: "respondido", assunto_id: decisao.assunto.id, assunto_titulo: decisao.assunto.titulo, resposta: decisao.assunto.resposta }).eq("id", reserva.id);
       return "respondido";
     }
-    // Falhou o envio: chama humano para não deixar o cliente sem resposta.
+    // Falhou o envio: avisa a equipe apenas internamente.
     return await encaminhar(reserva.id, c, lojaId, lojaNome, textoCliente, `falha ao enviar resposta automática (${env.error})`);
   }
   if (decisao.tipo === "compat") {
@@ -231,9 +231,7 @@ export async function atenderConversa(c: Conversa, lojaId: number, lojaNome: str
 }
 
 async function encaminhar(registroId: string, c: Conversa, lojaId: number, lojaNome: string | undefined, texto: string, motivo: string) {
-  const env = await enviarMensagem({ toId: c.to_id, texto: MENSAGEM_HUMANO, conversationId: c.conversation_id, comprador: c.to_name, lojaId });
   const erroWhats = await avisarGrupo({ loja: lojaNome, comprador: c.to_name || "Comprador", texto, motivo });
-  const erros = [env.ok ? null : `chat: ${env.error}`, erroWhats].filter(Boolean).join("; ");
-  await supabaseAdmin.from("chat_auto_registros").update({ decisao: "humano", resposta: env.ok ? MENSAGEM_HUMANO : null, erro: erros ? `${motivo} | ${erros}` : motivo }).eq("id", registroId);
+  await supabaseAdmin.from("chat_auto_registros").update({ decisao: "humano", resposta: null, erro: erroWhats ? `${motivo} | ${erroWhats}` : motivo }).eq("id", registroId);
   return "humano";
 }

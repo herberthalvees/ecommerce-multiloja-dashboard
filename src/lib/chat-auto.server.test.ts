@@ -14,7 +14,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
       limit: async () => ({ data: [] }),
       insert: () => { mocks.reservation++; return chain; },
       update: (value: unknown) => { mocks.update(value); return chain; },
-      maybeSingle: async () => ({ data: table === "config" ? { chat_auto_regras: "Peça dados faltantes, sem inventar.", chat_auto_compat_ativo: true } : { id: String(mocks.reservation) } }),
+      maybeSingle: async () => ({ data: table === "config" ? { chat_auto_regras: "Peça dados faltantes, sem inventar.", chat_auto_compat_ativo: true, webhook_whatsapp_url: "https://whatsapp-teste.invalid/aviso" } : { id: String(mocks.reservation) } }),
     };
     return chain;
   } },
@@ -30,6 +30,26 @@ function resposta(value: unknown) {
 }
 
 describe("continuidade do atendimento sem envio real", () => {
+  it.each(["sem resposta", "anexo", "falha de envio"])("encaminha internamente sem aviso ao comprador: %s", async (cenario) => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+    mocks.send.mockClear();
+    mocks.update.mockClear();
+    mocks.send.mockResolvedValue({ ok: false, error: "falha de teste" });
+    const conversa = { conversation_id: "teste-interno", to_id: "comprador-teste", to_name: "Teste", to_avatar: null, ultima_mensagem: "", nao_lidas: 1, ultima_em: null, pendente: true };
+    mocks.list.mockResolvedValue({ ok: true, mensagens: [{ id: "silencioso", de_loja: false, texto: "Preciso de ajuda", tipo: cenario === "anexo" ? "image" : "text", em: "2026-12-08T12:00:00Z" }] });
+    resposta(cenario === "falha de envio" ? { assunto_id: "saudacao", certeza: 0.99, acao: "responder" } : { assunto_id: null, certeza: 0.99, acao: "humano" });
+    try {
+      expect(await atenderConversa(conversa, 2, "Loja teste", [{ id: "saudacao", titulo: "Saudação", quando_usar: "oi", resposta: "Olá!" }])).toBe("humano");
+      // Uma tentativa da resposta normal em falha; zero mensagens nos demais casos.
+      expect(mocks.send).toHaveBeenCalledTimes(cenario === "falha de envio" ? 1 : 0);
+      expect(fetchMock).toHaveBeenCalledOnce();
+      expect(fetchMock).toHaveBeenCalledWith("https://whatsapp-teste.invalid/aviso", expect.objectContaining({ method: "POST" }));
+      expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ decisao: "humano", resposta: null }));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   it("pergunta, registra e continua após o comprador informar a moto", async () => {
     const conversa = { conversation_id: "teste", to_id: "comprador-teste", to_name: "Teste", to_avatar: null, ultima_mensagem: "", nao_lidas: 1, ultima_em: null, pendente: true };
     mocks.send.mockResolvedValue({ ok: true });

@@ -39,9 +39,6 @@ export const CERTEZA_MINIMA = 0.85;
 /** Depois de encaminhar para humano, o robô fica quieto nesta conversa por este tempo. */
 export const SILENCIO_APOS_HUMANO_MS = 24 * 60 * 60_000;
 
-export const MENSAGEM_HUMANO =
-  "Olá! Já encaminhei sua mensagem para nossa equipe. Em breve um atendente vai te responder por aqui.";
-
 export type Decisao =
   | { tipo: "responder"; assunto: AssuntoAuto }
   | { tipo: "compat"; fato: CompatAuto; texto: string }
