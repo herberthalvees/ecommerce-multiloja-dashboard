@@ -9,6 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 - Entry routes await the persisted session in client-only beforeLoad before rendering login; home redirects directly to the dashboard for signed-in users to avoid a login flash and extra navigation. Never infer authorization from a storage flag.
+- Chat shipping context reads the buyer's latest order card within the conversation store, prioritizes persisted order dates/status, and resolves relative purchase periods against message timestamps in Brasília. A known shipping date bypasses redundant date/hour questions; forecasts never assert unconfirmed posting.
 - Conta demo: loja fixa id 999 (status 'demo', papel 'demo'); funções filtram "todas" excluindo 999 e forçam 999 para demo — mantém dados reais isolados do portfólio.
 - Server functions de ação usam `exigirDono` (src/lib/dono-middleware.ts) — impede demo/contas sem papel de agir na Shopee.
 - DreamAI Ads reads use `consultar_ads` and security-invoker `ia_ads_diarios`/`ia_ads_produtos` views; raw Ads SQL is blocked to prevent shop totals being added to their campaign detail. Daily consolidation partitions by store and UTC business date, preferring an existing total even when zero.

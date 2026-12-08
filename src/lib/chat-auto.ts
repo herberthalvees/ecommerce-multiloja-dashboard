@@ -27,6 +27,46 @@ export function dataEnvio(pedidoEm: string): string | null {
   return brasilia.toISOString().slice(0, 10);
 }
 
+export type ContextoEnvio = {
+  agora: string;
+  pedido?: { order_sn: string; status: string | null; data_criacao_pedido: string | null } | null;
+  dia_previsto?: string | null;
+};
+
+/** Resolve períodos sem inventar hora; tarde/noite seguem o próximo dia útil. */
+export function envioRelativo(historico: { de_loja: boolean; texto: string; em?: string | null }[], agora: string): string | null {
+  for (const m of [...historico].reverse()) {
+    if (m.de_loja) continue;
+    const texto = m.texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const periodo = texto.match(/\b(anteontem|ontem|hoje)\s+(?:(?:a|na|pela|de)\s+)?(tarde|noite|manha)\b/);
+    if (!periodo) continue;
+    const referencia = new Date(m.em ?? agora);
+    if (!Number.isFinite(referencia.getTime())) continue;
+    const dia = new Date(referencia.getTime() - 3 * 60 * 60_000);
+    dia.setUTCDate(dia.getUTCDate() - (periodo[1] === "anteontem" ? 2 : periodo[1] === "ontem" ? 1 : 0));
+    if (periodo[2] !== "manha" || [0, 6].includes(dia.getUTCDay())) {
+      do { dia.setUTCDate(dia.getUTCDate() + 1); } while ([0, 6].includes(dia.getUTCDay()));
+    }
+    return dia.toISOString().slice(0, 10);
+  }
+  return null;
+}
+
+function respostaEnvio(contexto: ContextoEnvio, pedidoEm?: string | null): string | null {
+  const status = contexto.pedido?.status;
+  if (["UNPAID", "CANCELLED", "TO_RETURN"].includes(status ?? "")) return null;
+  if (["SHIPPED", "TO_CONFIRM_RECEIVE", "COMPLETED"].includes(status ?? "")) {
+    return "Seu pedido já consta como enviado. Você pode acompanhar o andamento pelo rastreamento na Shopee.";
+  }
+  const dia = (contexto.pedido?.data_criacao_pedido ? dataEnvio(contexto.pedido.data_criacao_pedido) : null)
+    ?? contexto.dia_previsto ?? (pedidoEm ? dataEnvio(pedidoEm) : null);
+  if (!dia) return null;
+  const hoje = new Date(new Date(contexto.agora).getTime() - 3 * 60 * 60_000).toISOString().slice(0, 10);
+  const data = dia.split("-").reverse().join("/");
+  if (dia < hoje) return `Pela nossa regra, o envio estava previsto para ${data}. Ainda não tenho confirmação de postagem.`;
+  return `A previsão de envio do seu pedido é ${dia === hoje ? "hoje" : `dia ${data}`}, conforme nossa regra de envio.`;
+}
+
 /** Fato de compatibilidade cadastrado: o anúncio serve (ou não) numa moto. */
 export type CompatAuto = { id: string; moto: string; serve: boolean; observacao: string | null; item_id?: number; produto?: string };
 
@@ -47,8 +87,16 @@ export type Decisao =
   | { tipo: "humano"; motivo: string };
 
 /** Decide o que fazer: só responde quando o assunto existe, está ativo e a certeza é alta. */
-export function decidir(c: Classificacao | null, assuntos: AssuntoAuto[], compat: CompatAuto[] = [], permitirCompat = true, buscarProduto = false): Decisao {
+export function decidir(c: Classificacao | null, assuntos: AssuntoAuto[], compat: CompatAuto[] = [], permitirCompat = true, buscarProduto = false, contextoEnvio?: ContextoEnvio): Decisao {
   if (!c) return { tipo: "humano", motivo: "não foi possível classificar" };
+  const envio = assuntos.find((a) => a.id === c.assunto_id && a.titulo === "Prazo de envio");
+  if (envio && c.acao !== "humano" && c.certeza >= CERTEZA_MINIMA && contextoEnvio) {
+    const texto = respostaEnvio(contextoEnvio, c.pedido_em);
+    if (texto) return { tipo: "conversar", texto, titulo: envio.titulo, assuntoId: envio.id };
+    if (["UNPAID", "CANCELLED", "TO_RETURN"].includes(contextoEnvio.pedido?.status ?? "")) {
+      return { tipo: "humano", motivo: "pedido sem previsão de envio aplicável ao status atual" };
+    }
+  }
   if (c.assunto_id === ASSUNTO_COMPAT && !permitirCompat) return { tipo: "humano", motivo: "compatibilidade desativada" };
   if (c.acao === "humano") return { tipo: "humano", motivo: "informação não disponível nas fontes cadastradas" };
   if (c.acao === "perguntar") {

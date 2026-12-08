@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ASSUNTO_COMPAT, dataEnvio, decidir, lerClassificacao, soTexto } from "./chat-auto";
+import { ASSUNTO_COMPAT, dataEnvio, decidir, envioRelativo, lerClassificacao, soTexto } from "./chat-auto";
 
 const assuntos = [{ id: "a1", titulo: "Saudação", quando_usar: "oi", resposta: "Olá! Como podemos ajudar?" }];
 
@@ -85,5 +85,40 @@ describe("card de pedido", () => {
   it("não é tratado como anexo", () => {
     expect(soTexto([{ tipo: "order", texto: "[order]" }, { tipo: "text", texto: "quando chega?" }])).toBe(true);
     expect(soTexto([{ tipo: "order", texto: "[order]" }])).toBe(false);
+  });
+});
+
+describe("envio sem repetir perguntas", () => {
+  const agora = "2026-12-08T13:59:00Z";
+  const envio = [{ id: "envio", titulo: "Prazo de envio", quando_usar: "envio", resposta: "regra" }];
+  const pergunta = { assunto_id: "envio", certeza: 0.99, acao: "perguntar" as const, informacao_faltante: "data e horário", resposta: "Quando comprou?" };
+  it("ontem à tarde em terça prevê terça, sem horário inventado", () => {
+    expect(envioRelativo([{ de_loja: false, texto: "Eu comprei ontem à tarde mas outro produto já despacharam" }], agora)).toBe("2026-12-08");
+    expect(decidir(pergunta, envio, [], true, false, { agora, dia_previsto: "2026-12-08" }).tipo).toBe("conversar");
+  });
+  it("ontem à tarde em sábado prevê segunda", () => {
+    expect(envioRelativo([{ de_loja: false, texto: "Comprei ontem à tarde" }], "2026-12-12T13:00:00Z")).toBe("2026-12-14");
+  });
+  it("ontem usa a data da mensagem mesmo se processada no dia seguinte", () => {
+    expect(envioRelativo([{ de_loja: false, texto: "Comprei ontem à tarde", em: "2026-12-08T23:00:00-03:00" }], "2026-12-09T14:00:00Z")).toBe("2026-12-08");
+  });
+  it("ontem de manhã prevê o mesmo dia útil da compra", () => {
+    expect(envioRelativo([{ de_loja: false, texto: "Comprei ontem de manhã" }], agora)).toBe("2026-12-07");
+  });
+  it("ontem sem período não inventa hora", () => {
+    expect(envioRelativo([{ de_loja: false, texto: "Comprei ontem" }], agora)).toBeNull();
+  });
+  it("data real do pedido tem prioridade sobre o relato", () => {
+    const r = decidir(pergunta, envio, [], true, false, { agora, dia_previsto: "2026-12-08", pedido: { order_sn: "teste", status: "PROCESSED", data_criacao_pedido: "2026-12-08T14:00:00-03:00" } });
+    expect(r.tipo === "conversar" && r.texto.includes("09/12/2026")).toBe(true);
+  });
+  it.each(["UNPAID", "CANCELLED", "TO_RETURN"])("não prevê envio para %s", (status) => {
+    expect(decidir(pergunta, envio, [], true, false, { agora, dia_previsto: "2026-12-08", pedido: { order_sn: "teste", status, data_criacao_pedido: "2026-12-07T14:00:00-03:00" } }).tipo).toBe("humano");
+  });
+  it("mantém o assunto desativado bloqueado", () => {
+    expect(decidir(pergunta, [], [], true, false, { agora, dia_previsto: "2026-12-08" }).tipo).toBe("humano");
+  });
+  it("preserva encaminhamento humano explícito", () => {
+    expect(decidir({ ...pergunta, acao: "humano" }, envio, [], true, false, { agora, dia_previsto: "2026-12-08" }).tipo).toBe("humano");
   });
 });

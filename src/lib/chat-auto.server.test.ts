@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { ASSUNTO_COMPAT, decidir, REGRA_ENVIO } from "./chat-auto";
+import { ASSUNTO_COMPAT, decidir, REGRA_ENVIO, envioRelativo } from "./chat-auto";
 
 const mocks = vi.hoisted(() => ({ stream: vi.fn(), send: vi.fn(), list: vi.fn(), update: vi.fn(), eq: vi.fn(), reservation: 0,
   fatos: [] as { id: string; item_id: number; produto: string; moto: string; serve: boolean; observacao: string | null }[],
   produtos: [] as { item_id: number; produto: string }[],
+  pedido: null as { order_sn: string; status: string; data_criacao_pedido: string } | null,
 }));
 vi.mock("@lovable.dev/ai-gateway", async (original) => {
   const actual = await original<typeof import("@lovable.dev/ai-gateway")>();
@@ -14,11 +15,11 @@ vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: { from: (table: string) => {
     const chain = {
       select: () => chain, eq: (column: string, value: unknown) => { mocks.eq(table, column, value); return chain; }, gte: () => chain,
-      order: () => chain, gt: () => chain, in: () => chain,
+      order: () => chain, gt: () => chain, in: () => chain, not: () => chain,
       limit: async () => ({ data: table === "chat_auto_compat" ? mocks.fatos : table === "produtos" ? mocks.produtos : [] }),
       insert: () => { mocks.reservation++; return chain; },
       update: (value: unknown) => { mocks.update(value); return chain; },
-      maybeSingle: async () => ({ data: table === "config" ? { chat_auto_regras: "Peça dados faltantes, sem inventar.", chat_auto_compat_ativo: true, webhook_whatsapp_url: "https://whatsapp-teste.invalid/aviso" } : { id: String(mocks.reservation) } }),
+      maybeSingle: async () => ({ data: table === "pedidos" ? mocks.pedido : table === "config" ? { chat_auto_regras: "Peça dados faltantes, sem inventar.", chat_auto_compat_ativo: true, webhook_whatsapp_url: "https://whatsapp-teste.invalid/aviso" } : { id: String(mocks.reservation) } }),
     };
     return chain;
   } },
@@ -34,6 +35,27 @@ function resposta(value: unknown) {
 }
 
 describe("continuidade do atendimento sem envio real", () => {
+  it("consulta o pedido da mesma loja e responde sem repetir data/hora", async () => {
+    mocks.pedido = { order_sn: "PEDIDO-TESTE", status: "PROCESSED", data_criacao_pedido: "2026-12-07T14:00:00-03:00" };
+    mocks.send.mockClear(); mocks.eq.mockClear(); mocks.update.mockClear();
+    mocks.send.mockResolvedValue({ ok: true });
+    vi.useFakeTimers(); vi.setSystemTime(new Date("2026-12-08T13:59:00Z"));
+    mocks.list.mockResolvedValue({ ok: true, mensagens: [
+      { id: "card", tipo: "order", order_sn: "PEDIDO-TESTE", de_loja: false, texto: "[order]", em: "2026-12-08T12:00:00Z" },
+      { id: "pergunta", tipo: "text", de_loja: false, texto: "Será despachado hoje?", em: "2026-12-08T12:01:00Z" },
+    ] });
+    resposta({ assunto_id: "envio", certeza: 0.99, acao: "perguntar", informacao_faltante: "horário", resposta: "Quando comprou?" });
+    try {
+      const c = { conversation_id: "envio-teste", to_id: "teste", to_name: "Teste", to_avatar: null, ultima_mensagem: "", nao_lidas: 1, ultima_em: null, pendente: true };
+      expect(await atenderConversa(c, 2, "Loja teste", [{ id: "envio", titulo: "Prazo de envio", quando_usar: "envio", resposta: REGRA_ENVIO }])).toBe("respondido");
+      expect(mocks.eq).toHaveBeenCalledWith("pedidos", "loja_id", 2);
+      expect(mocks.eq).toHaveBeenCalledWith("pedidos", "order_sn", "PEDIDO-TESTE");
+      expect(mocks.send).toHaveBeenCalledTimes(1);
+      const enviado = mocks.send.mock.calls[0]?.[0];
+      expect(enviado?.texto).toBe("A previsão de envio do seu pedido é hoje, conforme nossa regra de envio.");
+      expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ decisao: "respondido", assunto_id: "envio" }));
+    } finally { mocks.pedido = null; vi.useRealTimers(); }
+  });
   it("sem cartão recomenda e anexa o produto compatível da mesma loja", async () => {
     mocks.fatos = [{ id: "seta", item_id: 321, produto: "Seta LED", moto: "Honda Biz 125 2010", serve: true, observacao: null }];
     mocks.produtos = [{ item_id: 321, produto: "Seta LED" }];
@@ -102,6 +124,25 @@ describe("continuidade do atendimento sem envio real", () => {
 
 // Opt-in: chamadas reais ao modelo, sem acesso à Shopee e sem gravar dados reais.
 describe.skipIf(process.env["RUN_CHAT_AI"] !== "1")("agente com IA real", () => {
+  it("entende ontem à tarde e encerra a repetição do exemplo", async () => {
+    const actual = await vi.importActual<typeof import("@lovable.dev/ai-gateway")>("@lovable.dev/ai-gateway");
+    mocks.stream.mockImplementation(actual.streamResponse);
+    const assuntos = [{ id: "envio", titulo: "Prazo de envio", quando_usar: "Quando será enviado", resposta: REGRA_ENVIO }];
+    const historico = [
+      { de_loja: false, tipo: "text", texto: "Esse produto vai ser despachado hoje?", em: "2026-12-08T12:22:00Z" },
+      { de_loja: true, tipo: "text", texto: "Qual foi a data e horário da compra?", em: "2026-12-08T12:25:00Z" },
+      { de_loja: false, tipo: "text", texto: "Eu comprei ontem à tarde mas eu comprei outro produto no mesmo horário já despacharam", em: "2026-12-08T12:32:00Z" },
+      { de_loja: true, tipo: "text", texto: "Pode confirmar a data e horário exato?", em: "2026-12-08T12:35:00Z" },
+      { de_loja: false, tipo: "text", texto: "Mas será que vocês conseguem fazer o encaminhamento hoje?", em: "2026-12-08T12:38:00Z" },
+    ];
+    const agora = "2026-12-08T13:59:00Z";
+    const contexto = { agora, dia_previsto: envioRelativo(historico, agora) };
+    const resultado = await classificar(historico, assuntos, null, "anuncio", contexto);
+    expect(resultado?.acao).toBe("responder");
+    expect(resultado?.assunto_id).toBe("envio");
+    const decisao = decidir(resultado, assuntos, [], true, false, contexto);
+    expect(decisao.tipo === "conversar" && decisao.texto).toBe("A previsão de envio do seu pedido é hoje, conforme nossa regra de envio.");
+  }, 120_000);
   it("sem anúncio seleciona seta compatível, não antena da mesma moto", async () => {
     const actual = await vi.importActual<typeof import("@lovable.dev/ai-gateway")>("@lovable.dev/ai-gateway");
     mocks.stream.mockImplementation(actual.streamResponse);

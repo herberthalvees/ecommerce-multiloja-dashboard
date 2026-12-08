@@ -1,4 +1,7 @@
 # Correção de Ads no DreamAI
+# Atendimento — envio sem perguntas repetidas
+- [x] Consultar pedido da conversa por loja e interpretar períodos relativos já informados.
+- [x] Validar 42 testes, incluindo a conversa da imagem com IA real, fins de semana, consulta do pedido por loja e encaminhamento; nenhuma mensagem enviada a comprador real.
 # Abertura com sessão salva
 - [x] Aguardar sessão antes de mostrar login e abrir o painel sem passar por /auth.
 - [x] Testar /, /auth, /dashboard e recarregamento em computador e celular: sessão salva abre painel sem mostrar login; sem sessão mantém login. Cinco testes passaram.
