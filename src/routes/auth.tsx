@@ -1,5 +1,5 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, useNavigate, redirect } from "@tanstack/react-router";
+import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,9 +10,18 @@ import { Loader2 } from "lucide-react";
 import markUrl from "@/assets/dreamice-mark.png";
 import { entrarDemo } from "@/lib/demo.functions";
 import { BotaoTema } from "@/components/botao-tema";
+import { destinoEntrada } from "@/lib/auth-entrada";
+import { AberturaPainel } from "@/components/abertura-painel";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
+  beforeLoad: async () => {
+    const destino = await destinoEntrada(() => supabase.auth.getSession());
+    if (destino === "/dashboard") throw redirect({ to: destino, replace: true });
+  },
+  pendingComponent: AberturaPainel,
+  pendingMs: 0,
+  pendingMinMs: 0,
   head: () => ({
     meta: [
       { title: "Entrar — Dream Ice" },
@@ -33,12 +42,6 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session?.user) navigate({ to: "/dashboard", replace: true });
-    });
-  }, [navigate]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();

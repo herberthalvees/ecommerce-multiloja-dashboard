@@ -1,4 +1,7 @@
 # Correção de Ads no DreamAI
+# Abertura com sessão salva
+- [x] Aguardar sessão antes de mostrar login e abrir o painel sem passar por /auth.
+- [x] Testar /, /auth, /dashboard e recarregamento em computador e celular: sessão salva abre painel sem mostrar login; sem sessão mantém login. Cinco testes passaram.
 # Acesso externo somente leitura
 - [x] Criar cinco visões calculadas, privadas e sem dados de compradores.
 - [x] Criar consulta GET protegida, validação e catálogo de colunas.
