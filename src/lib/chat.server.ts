@@ -41,6 +41,7 @@ export type Conversa = {
   ultima_em: string | null;
   /** A última mensagem da conversa foi enviada pelo comprador (ou seja, ainda não respondida). */
   pendente: boolean;
+  card_produto?: boolean;
 };
 
 function nanoParaIso(v: unknown): string | null {
@@ -51,7 +52,7 @@ function nanoParaIso(v: unknown): string | null {
   return new Date(ms).toISOString();
 }
 
-export async function listarConversas(lojaId?: number) {
+export async function listarConversas(lojaId?: number, incluirCardProduto = false) {
   const r = await comRetry(
     (c, id) => getConversationList(c.access_token, c.shop_id, id, { pageSize: 25 }),
     lojaId,
@@ -61,7 +62,7 @@ export async function listarConversas(lojaId?: number) {
   // Conversas cuja última mensagem é só um card de produto (comprador abriu o chat
   // pela página do anúncio) não são interação real: ficam fora da lista.
   const conversas: Conversa[] = lista
-    .filter((c) => String(c.latest_message_type ?? "").toLowerCase() !== "product")
+    .filter((c) => incluirCardProduto || String(c.latest_message_type ?? "").toLowerCase() !== "product")
     .map((c) => {
     const remetente =
       c.latest_message_from_id ?? c.last_message_from_id ?? c.latest_message_sender_id ?? null;
@@ -84,6 +85,7 @@ export async function listarConversas(lojaId?: number) {
       nao_lidas: naoLidas,
       ultima_em: nanoParaIso(c.last_message_timestamp),
       pendente,
+      card_produto: String(c.latest_message_type ?? "").toLowerCase() === "product",
     };
   });
   return { ok: true as const, conversas };

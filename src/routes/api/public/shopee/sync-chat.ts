@@ -16,7 +16,7 @@ async function sincronizarLoja(lojaId: number, lojaNome?: string) {
   const { listarConversas, listarMensagens } = await import("@/lib/chat.server");
   const { notificarNovoChat } = await import("@/lib/push.server");
 
-  const r = await listarConversas(lojaId);
+  const r = await listarConversas(lojaId, true);
   if (!r.ok) return { loja_id: lojaId, ok: false, erro: r.error };
 
   const agora = Date.now();
@@ -41,6 +41,9 @@ async function sincronizarLoja(lojaId: number, lojaNome?: string) {
         atendimento.erro = (atendimento.erro ?? 0) + 1;
       }
     }
+    // Última mensagem é só o card do anúncio: o atendimento já leu o texto antes dele;
+    // não gera notificação extra.
+    if (c.card_produto) continue;
 
     // Busca a última mensagem realmente enviada pelo comprador, para não notificar
     // com um texto da própria loja.
