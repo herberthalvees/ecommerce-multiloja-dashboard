@@ -62,7 +62,7 @@ export async function listarConversas(lojaId?: number, incluirCardProduto = fals
   // Conversas cuja última mensagem é só um card de produto (comprador abriu o chat
   // pela página do anúncio) não são interação real: ficam fora da lista.
   const conversas: Conversa[] = lista
-    .filter((c) => incluirCardProduto || String(c.latest_message_type ?? "").toLowerCase() !== "product")
+    .filter((c) => incluirCardProduto || String(c.latest_message_type ?? "").toLowerCase() !== "product" && String(c.latest_message_type ?? "").toLowerCase() !== "variation_card")
     .map((c) => {
     const remetente =
       c.latest_message_from_id ?? c.last_message_from_id ?? c.latest_message_sender_id ?? null;
@@ -130,9 +130,7 @@ export async function listarMensagens(conversationId: string, buyerId?: string, 
             : "",
       tipo: String(m.message_type ?? "text"),
       em: nanoParaIso(m.created_timestamp),
-      item_id: m.content?.item_id || m.content?.product?.item_id || m.content?.item?.item_id
-        ? Number(m.content.item_id ?? m.content.product?.item_id ?? m.content.item?.item_id)
-        : null,
+      item_id: acharItemId(m.content),
       order_sn: m.content?.order_sn ? String(m.content.order_sn) : null,
     }))
     .sort((a, b) => (a.em ?? "").localeCompare(b.em ?? ""));
@@ -169,4 +167,13 @@ export async function enviarMensagem(input: {
     erro: r.ok ? null : r.error,
   } as never);
   return r.ok ? { ok: true as const } : { ok: false as const, error: r.error };
+}
+
+/** Procura o item_id em qualquer card (anúncio, produto ou variação), sem depender do formato exato. */
+function acharItemId(c: any, prof = 0): number | null {
+  if (!c || typeof c !== "object" || prof > 4) return null;
+  const v = c.item_id ?? c.itemid;
+  if (v && Number(v) > 0) return Number(v);
+  for (const k of Object.keys(c)) { const r = acharItemId(c[k], prof + 1); if (r) return r; }
+  return null;
 }

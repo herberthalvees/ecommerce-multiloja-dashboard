@@ -94,7 +94,7 @@ export async function classificar(
   }
   const conversa = historico
     .slice(-10)
-    .map((m) => `${m.de_loja ? "LOJA" : "COMPRADOR"}: ${m.tipo === "item" ? "[abriu o chat pelo anúncio]" : m.tipo === "order" ? `[perguntou sobre o pedido ${m.order_sn ?? ""}]` : m.texto}${m.em ? ` [mensagem em ${m.em}]` : ""}`)
+    .map((m) => `${m.de_loja ? "LOJA" : "COMPRADOR"}: ${m.tipo === "item" || m.tipo === "product" || m.tipo === "variation_card" ? "[abriu o chat pelo anúncio]" : m.tipo === "order" ? `[perguntou sobre o pedido ${m.order_sn ?? ""}]` : m.texto}${m.em ? ` [mensagem em ${m.em}]` : ""}`)
     .join("\n");
   const regras = await regrasDono();
   const stream = await streamResponse({

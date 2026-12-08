@@ -159,7 +159,7 @@ export function lerClassificacao(texto: string): Classificacao | null {
 /** Mensagens que não são texto (foto, vídeo, pedido, figurinha) sempre vão para humano. */
 /** Cards de anúncio (comprador abriu o chat pelo produto) são contexto, não anexo. */
 /** Cards de contexto (anúncio ou pedido) não são anexos do comprador. */
-export const CARDS = ["item", "product", "order"];
+export const CARDS = ["item", "product", "order", "variation_card"];
 
 export function soTexto(mensagens: { tipo: string; texto: string }[]) {
   const textos = mensagens.filter((m) => !CARDS.includes(m.tipo));
