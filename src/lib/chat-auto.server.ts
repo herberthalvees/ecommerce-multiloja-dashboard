@@ -203,7 +203,9 @@ export async function atenderConversa(c: Conversa, lojaId: number, lojaNome: str
     .eq("decisao", "humano")
     .gte("created_at", desde)
     .limit(1);
-  if (humanoRecente && humanoRecente.length > 0) return "aguardando humano";
+  // Durante a pausa, ainda responde o que um assunto cadastrado cobre (ex.: reembolso),
+  // mas não pergunta nem avisa a equipe de novo.
+  const emPausa = !!humanoRecente && humanoRecente.length > 0;
 
   // Reserva a mensagem (chave única) antes de agir.
   const { data: reserva, error: errReserva } = await supabaseAdmin
@@ -250,7 +252,12 @@ export async function atenderConversa(c: Conversa, lojaId: number, lojaNome: str
       erroIa = e instanceof GatewayError ? `IA: ${e.code}` : `IA: ${(e as Error).message}`;
     }
   }
-  const decisao = soTexto(doCliente) ? decidir(classif, assuntos, compatCarregado, permitirCompat, !itemId, contextoEnvio) : { tipo: "humano" as const, motivo: "cliente mandou foto, vídeo ou outro anexo" };
+  const decisao0 = soTexto(doCliente) ? decidir(classif, assuntos, compatCarregado, permitirCompat, !itemId, contextoEnvio) : { tipo: "humano" as const, motivo: "cliente mandou foto, vídeo ou outro anexo" };
+  if (emPausa && decisao0.tipo !== "responder" && !(decisao0.tipo === "conversar" && classif?.acao === "responder")) {
+    await supabaseAdmin.from("chat_auto_registros").update({ decisao: "aguardando humano", erro: "conversa em pausa após encaminhamento" }).eq("id", reserva.id);
+    return "aguardando humano";
+  }
+  const decisao = decisao0;
 
   if (decisao.tipo === "recomendar") {
     const env = await enviarMensagem({ toId: c.to_id, texto: decisao.texto, conversationId: c.conversation_id, comprador: c.to_name, lojaId });
