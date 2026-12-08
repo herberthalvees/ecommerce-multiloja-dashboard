@@ -80,3 +80,10 @@ describe("atendimento automático", () => {
     expect(dataEnvio("2026-12-08T13:00:00")).toBeNull();
   });
 });
+
+describe("card de pedido", () => {
+  it("não é tratado como anexo", () => {
+    expect(soTexto([{ tipo: "order", texto: "[order]" }, { tipo: "text", texto: "quando chega?" }])).toBe(true);
+    expect(soTexto([{ tipo: "order", texto: "[order]" }])).toBe(false);
+  });
+});

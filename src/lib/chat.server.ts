@@ -97,6 +97,8 @@ export type Mensagem = {
   em: string | null;
   /** Anúncio do card de produto, quando a mensagem é um card. */
   item_id?: number | null;
+  /** Pedido do card "O cliente está perguntando sobre este pedido". */
+  order_sn?: string | null;
 };
 
 export async function listarMensagens(conversationId: string, buyerId?: string, lojaId?: number) {
@@ -129,6 +131,7 @@ export async function listarMensagens(conversationId: string, buyerId?: string, 
       item_id: m.content?.item_id || m.content?.product?.item_id || m.content?.item?.item_id
         ? Number(m.content.item_id ?? m.content.product?.item_id ?? m.content.item?.item_id)
         : null,
+      order_sn: m.content?.order_sn ? String(m.content.order_sn) : null,
     }))
     .sort((a, b) => (a.em ?? "").localeCompare(b.em ?? ""));
   return { ok: true as const, mensagens };

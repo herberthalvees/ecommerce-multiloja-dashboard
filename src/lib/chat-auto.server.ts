@@ -14,6 +14,7 @@ import {
   type AssuntoAuto,
   type Classificacao,
   type CompatAuto,
+  CARDS,
 } from "./chat-auto";
 
 export async function chatAutoAtivo() {
@@ -71,7 +72,7 @@ export async function carregarAssuntos(): Promise<AssuntoAuto[]> {
 }
 
 export async function classificar(
-  historico: { de_loja: boolean; texto: string; tipo: string }[],
+  historico: { de_loja: boolean; texto: string; tipo: string; order_sn?: string | null }[],
   assuntos: AssuntoAuto[],
   compat: CompatAuto[] | null,
   modo: "anuncio" | "catalogo" = "anuncio",
@@ -87,7 +88,7 @@ export async function classificar(
   }
   const conversa = historico
     .slice(-10)
-    .map((m) => `${m.de_loja ? "LOJA" : "COMPRADOR"}: ${m.tipo === "item" ? "[abriu o chat pelo anúncio]" : m.texto}`)
+    .map((m) => `${m.de_loja ? "LOJA" : "COMPRADOR"}: ${m.tipo === "item" ? "[abriu o chat pelo anúncio]" : m.tipo === "order" ? `[perguntou sobre o pedido ${m.order_sn ?? ""}]` : m.texto}`)
     .join("\n");
   const regras = await regrasDono();
   const stream = await streamResponse({
@@ -180,7 +181,9 @@ export async function atenderConversa(c: Conversa, lojaId: number, lojaNome: str
   while (i > 0 && !msgs[i - 1].de_loja) i--;
   const doCliente = msgs.slice(i);
   const ultima = doCliente[doCliente.length - 1];
-  const textoCliente = doCliente.filter((m) => m.tipo !== "item").map((m) => m.texto).join("\n");
+  const textoCliente = doCliente.filter((m) => !CARDS.includes(m.tipo)).map((m) => m.texto).join("\n");
+  // Só o card (anúncio/pedido), sem texto ainda: espera o comprador escrever.
+  if (doCliente.every((m) => CARDS.includes(m.tipo))) return "ignorado";
 
   // Conversa já entregue para humano recentemente: o robô não se mete.
   const desde = new Date(Date.now() - SILENCIO_APOS_HUMANO_MS).toISOString();
@@ -207,7 +210,16 @@ export async function atenderConversa(c: Conversa, lojaId: number, lojaNome: str
   let compatCarregado: CompatAuto[] = [];
   let permitirCompat = false;
   // Anúncio da conversa: o card mais recente (o comprador abre o chat pelo produto).
-  const itemId = [...msgs].reverse().find((m) => m.item_id)?.item_id ?? null;
+  // Sem card de anúncio, usa o produto do card de pedido (mesma loja).
+  let itemId = [...msgs].reverse().find((m) => m.item_id)?.item_id ?? null;
+  if (!itemId) {
+    const orderSn = [...msgs].reverse().find((m) => m.order_sn)?.order_sn;
+    if (orderSn) {
+      const { data: itens } = await supabaseAdmin.from("pedido_itens").select("item_id").eq("loja_id", lojaId).eq("order_sn", orderSn).not("item_id", "is", null).limit(5);
+      const ids = [...new Set((itens ?? []).map((x) => Number(x.item_id)))];
+      if (ids.length === 1) itemId = ids[0];
+    }
+  }
   if (soTexto(doCliente)) {
     try {
       permitirCompat = await compatAtivo();
