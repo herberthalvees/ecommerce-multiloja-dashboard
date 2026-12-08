@@ -47,6 +47,7 @@ import {
   listarMensagensShopee,
 } from "@/lib/chat.functions";
 import type { Conversa } from "@/lib/chat.server";
+import { ChatAutomatico } from "@/components/chat-automatico";
 
 export const Route = createLazyFileRoute("/_authenticated/chat")({
   component: ChatPage,
@@ -278,6 +279,7 @@ function ChatPage() {
         <TabsList className="w-full justify-start overflow-x-auto">
           <TabsTrigger value="conversas">Conversas</TabsTrigger>
           <TabsTrigger value="textos">Textos prontos</TabsTrigger>
+          <TabsTrigger value="auto">Automático</TabsTrigger>
         </TabsList>
 
         <TabsContent value="conversas" className="mt-4">
@@ -515,6 +517,10 @@ function ChatPage() {
 
         <TabsContent value="textos" className="mt-4">
           <TextosProntos respostas={respostas.data ?? []} carregando={respostas.isLoading} />
+        </TabsContent>
+
+        <TabsContent value="auto" className="mt-4">
+          <ChatAutomatico />
         </TabsContent>
       </Tabs>
     </div>

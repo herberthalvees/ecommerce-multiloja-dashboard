@@ -21,12 +21,26 @@ async function sincronizarLoja(lojaId: number, lojaNome?: string) {
 
   const agora = Date.now();
   let notificadas = 0;
+  const auto = await import("@/lib/chat-auto.server");
+  const autoAtivo = lojaId !== 999 && (await auto.chatAutoAtivo());
+  const assuntos = autoAtivo ? await auto.carregarAssuntos() : [];
+  const atendimento: Record<string, number> = {};
 
   for (const c of r.conversas) {
     // Só notifica quando a última mensagem é do comprador (conversa sem resposta).
     if (!c.pendente) continue;
     const em = c.ultima_em ? new Date(c.ultima_em).getTime() : 0;
     if (!em || agora - em > JANELA_MS) continue;
+
+    if (autoAtivo) {
+      try {
+        const r = await auto.atenderConversa(c, lojaId, lojaNome, assuntos);
+        atendimento[r] = (atendimento[r] ?? 0) + 1;
+      } catch (e) {
+        console.error("erro no atendimento automático", String(e));
+        atendimento.erro = (atendimento.erro ?? 0) + 1;
+      }
+    }
 
     // Busca a última mensagem realmente enviada pelo comprador, para não notificar
     // com um texto da própria loja.
@@ -46,7 +60,7 @@ async function sincronizarLoja(lojaId: number, lojaNome?: string) {
     if (res.ok) notificadas++;
   }
 
-  return { loja_id: lojaId, ok: true, conversas: r.conversas.length, notificadas };
+  return { loja_id: lojaId, ok: true, conversas: r.conversas.length, notificadas, atendimento };
 }
 
 async function handler({ request }: { request: Request }) {

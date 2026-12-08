@@ -386,6 +386,13 @@
       "when": 1796681583971,
       "tag": "0054_estoque_custo_atual_previa",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796690677817,
+      "tag": "0055_chat_atendimento_automatico",
+      "breakpoints": true
     }
   ]
 }

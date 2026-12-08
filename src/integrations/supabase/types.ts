@@ -376,6 +376,86 @@ export type Database = {
           },
         ]
       }
+      chat_auto_assuntos: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          id: string
+          ordem: number
+          quando_usar: string
+          resposta: string
+          titulo: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          ordem?: number
+          quando_usar: string
+          resposta: string
+          titulo: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          ordem?: number
+          quando_usar?: string
+          resposta?: string
+          titulo?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      chat_auto_registros: {
+        Row: {
+          assunto_id: string | null
+          assunto_titulo: string | null
+          comprador: string | null
+          conversation_id: string
+          created_at: string
+          decisao: string
+          erro: string | null
+          id: string
+          loja_id: number
+          mensagem_id: string
+          resposta: string | null
+          texto_cliente: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          assunto_id?: string | null
+          assunto_titulo?: string | null
+          comprador?: string | null
+          conversation_id: string
+          created_at?: string
+          decisao?: string
+          erro?: string | null
+          id?: string
+          loja_id: number
+          mensagem_id: string
+          resposta?: string | null
+          texto_cliente?: string | null
+        }
+        Update: {
+          assunto_id?: string | null
+          assunto_titulo?: string | null
+          comprador?: string | null
+          conversation_id?: string
+          created_at?: string
+          decisao?: string
+          erro?: string | null
+          id?: string
+          loja_id?: number
+          mensagem_id?: string
+          resposta?: string | null
+          texto_cliente?: string | null
+        }
+        Relationships: []
+      }
       chat_envios: {
         Row: {
           comprador: string | null
@@ -458,6 +538,7 @@ export type Database = {
           avaliacoes_auto_ativo: boolean
           avaliacoes_prompt: string
           avaliacoes_usar_ia: boolean
+          chat_auto_ativo: boolean
           eventos: NonNullable<Json>
           id: number
           limite_estoque_baixo: number
@@ -477,6 +558,7 @@ export type Database = {
           avaliacoes_auto_ativo?: boolean
           avaliacoes_prompt?: string
           avaliacoes_usar_ia?: boolean
+          chat_auto_ativo?: boolean
           eventos?: NonNullable<Json>
           id?: number
           limite_estoque_baixo?: number
@@ -495,6 +577,7 @@ export type Database = {
           avaliacoes_auto_ativo?: boolean
           avaliacoes_prompt?: string
           avaliacoes_usar_ia?: boolean
+          chat_auto_ativo?: boolean
           eventos?: NonNullable<Json>
           id?: number
           limite_estoque_baixo?: number

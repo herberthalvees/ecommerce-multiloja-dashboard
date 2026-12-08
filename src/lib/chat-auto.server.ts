@@ -1,0 +1,162 @@
+// Server-only: atendimento automático do chat Shopee.
+// Responde só com respostas já cadastradas; o resto vai para humano com aviso no grupo do WhatsApp.
+import { streamResponse, GatewayError } from "@lovable.dev/ai-gateway";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { enviarMensagem, listarMensagens, type Conversa } from "./chat.server";
+import {
+  decidir,
+  lerClassificacao,
+  soTexto,
+  MENSAGEM_HUMANO,
+  SILENCIO_APOS_HUMANO_MS,
+  type AssuntoAuto,
+  type Classificacao,
+} from "./chat-auto";
+
+export async function chatAutoAtivo() {
+  const { data } = await supabaseAdmin.from("config").select("chat_auto_ativo").eq("id", 1).maybeSingle();
+  return Boolean((data as { chat_auto_ativo?: boolean } | null)?.chat_auto_ativo);
+}
+
+export async function carregarAssuntos(): Promise<AssuntoAuto[]> {
+  const { data, error } = await supabaseAdmin
+    .from("chat_auto_assuntos")
+    .select("id, titulo, quando_usar, resposta")
+    .eq("ativo", true)
+    .order("ordem");
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+async function classificar(
+  historico: { de_loja: boolean; texto: string }[],
+  assuntos: AssuntoAuto[],
+): Promise<Classificacao | null> {
+  const lista = assuntos.map((a) => ({ id: a.id, assunto: a.titulo, quando_usar: a.quando_usar }));
+  const conversa = historico
+    .slice(-10)
+    .map((m) => `${m.de_loja ? "LOJA" : "COMPRADOR"}: ${m.texto}`)
+    .join("\n");
+  const stream = await streamResponse({
+    model: "openai/gpt-6-astra",
+    instructions:
+      "Você classifica mensagens de compradores da Shopee em UM dos assuntos cadastrados. " +
+      "Escolha um assunto só quando a resposta pronta dele responde por completo as últimas mensagens do COMPRADOR. " +
+      "Se o comprador perguntar algo fora da lista, fizer mais de uma pergunta de assuntos diferentes, pedir informação técnica do produto, " +
+      "ou houver qualquer dúvida, use assunto_id null. certeza vai de 0 a 1.",
+    input: [
+      {
+        role: "user",
+        content: `Assuntos:\n${JSON.stringify(lista)}\n\nConversa (mais recente por último):\n${conversa}`,
+      },
+    ],
+    text: {
+      format: {
+        type: "json_schema",
+        name: "classificacao",
+        strict: true,
+        schema: {
+          type: "object",
+          properties: {
+            assunto_id: { type: ["string", "null"] },
+            certeza: { type: "number" },
+          },
+          required: ["assunto_id", "certeza"],
+          additionalProperties: false,
+        },
+      },
+    },
+  });
+  let texto = "";
+  for await (const ev of stream) {
+    if (ev.type === "response.output_text.delta") texto += ev.delta;
+  }
+  return lerClassificacao(texto);
+}
+
+async function avisarGrupo(info: { loja?: string; comprador: string; texto: string; motivo: string }) {
+  const { data: cfg } = await supabaseAdmin.from("config").select("webhook_whatsapp_url").eq("id", 1).maybeSingle();
+  const url = cfg?.webhook_whatsapp_url?.trim();
+  if (!url) return "webhook do WhatsApp não configurado";
+  const mensagem =
+    `🙋 *Atendimento humano no chat*${info.loja ? ` — ${info.loja}` : ""}\n` +
+    `Comprador: ${info.comprador}\n` +
+    `Mensagem: ${info.texto.slice(0, 400)}\n` +
+    `Motivo: ${info.motivo}\n` +
+    `Responda pelo chat da Shopee ou pelo painel.`;
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ evento: "chat_atendimento_humano", tipo: "chat_atendimento_humano", mensagem, comprador: info.comprador, loja: info.loja ?? null, timestamp: new Date().toISOString() }),
+    });
+    return res.ok ? null : `WhatsApp HTTP ${res.status}`;
+  } catch (e) {
+    return `WhatsApp: ${(e as Error).message}`;
+  }
+}
+
+/** Trata uma conversa pendente. Nunca responde duas vezes a mesma mensagem. */
+export async function atenderConversa(c: Conversa, lojaId: number, lojaNome: string | undefined, assuntos: AssuntoAuto[]) {
+  const hist = await listarMensagens(c.conversation_id, c.to_id, lojaId);
+  if (!hist.ok) return "erro";
+  const msgs = hist.mensagens;
+  if (msgs.length === 0 || msgs[msgs.length - 1].de_loja) return "ignorado";
+
+  // Últimas mensagens seguidas do comprador (ele pode mandar várias de uma vez).
+  let i = msgs.length - 1;
+  while (i > 0 && !msgs[i - 1].de_loja) i--;
+  const doCliente = msgs.slice(i);
+  const ultima = doCliente[doCliente.length - 1];
+  const textoCliente = doCliente.map((m) => m.texto).join("\n");
+
+  // Conversa já entregue para humano recentemente: o robô não se mete.
+  const desde = new Date(Date.now() - SILENCIO_APOS_HUMANO_MS).toISOString();
+  const { data: humanoRecente } = await supabaseAdmin
+    .from("chat_auto_registros")
+    .select("id")
+    .eq("loja_id", lojaId)
+    .eq("conversation_id", c.conversation_id)
+    .eq("decisao", "humano")
+    .gte("created_at", desde)
+    .limit(1);
+  if (humanoRecente && humanoRecente.length > 0) return "aguardando humano";
+
+  // Reserva a mensagem (chave única) antes de agir.
+  const { data: reserva, error: errReserva } = await supabaseAdmin
+    .from("chat_auto_registros")
+    .insert({ loja_id: lojaId, conversation_id: c.conversation_id, mensagem_id: ultima.id || String(ultima.em), comprador: c.to_name, texto_cliente: textoCliente.slice(0, 2000) })
+    .select("id")
+    .maybeSingle();
+  if (errReserva || !reserva) return "já tratado";
+
+  let classif: Classificacao | null = null;
+  let erroIa: string | null = null;
+  if (soTexto(doCliente) && assuntos.length > 0) {
+    try {
+      classif = await classificar(msgs, assuntos);
+    } catch (e) {
+      erroIa = e instanceof GatewayError ? `IA: ${e.code}` : `IA: ${(e as Error).message}`;
+    }
+  }
+  const decisao = soTexto(doCliente) ? decidir(classif, assuntos) : { tipo: "humano" as const, motivo: "cliente mandou foto, vídeo ou outro anexo" };
+
+  if (decisao.tipo === "responder") {
+    const env = await enviarMensagem({ toId: c.to_id, texto: decisao.assunto.resposta, conversationId: c.conversation_id, comprador: c.to_name, lojaId });
+    if (env.ok) {
+      await supabaseAdmin.from("chat_auto_registros").update({ decisao: "respondido", assunto_id: decisao.assunto.id, assunto_titulo: decisao.assunto.titulo, resposta: decisao.assunto.resposta }).eq("id", reserva.id);
+      return "respondido";
+    }
+    // Falhou o envio: chama humano para não deixar o cliente sem resposta.
+    return await encaminhar(reserva.id, c, lojaId, lojaNome, textoCliente, `falha ao enviar resposta automática (${env.error})`);
+  }
+  return await encaminhar(reserva.id, c, lojaId, lojaNome, textoCliente, erroIa ?? decisao.motivo);
+}
+
+async function encaminhar(registroId: string, c: Conversa, lojaId: number, lojaNome: string | undefined, texto: string, motivo: string) {
+  const env = await enviarMensagem({ toId: c.to_id, texto: MENSAGEM_HUMANO, conversationId: c.conversation_id, comprador: c.to_name, lojaId });
+  const erroWhats = await avisarGrupo({ loja: lojaNome, comprador: c.to_name || "Comprador", texto, motivo });
+  const erros = [env.ok ? null : `chat: ${env.error}`, erroWhats].filter(Boolean).join("; ");
+  await supabaseAdmin.from("chat_auto_registros").update({ decisao: "humano", resposta: env.ok ? MENSAGEM_HUMANO : null, erro: erros ? `${motivo} | ${erros}` : motivo }).eq("id", registroId);
+  return "humano";
+}
