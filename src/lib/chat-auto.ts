@@ -29,7 +29,7 @@ export function dataEnvio(pedidoEm: string): string | null {
 
 export type ContextoEnvio = {
   agora: string;
-  pedido?: { order_sn: string; status: string | null; data_criacao_pedido: string | null } | null;
+  pedido?: { order_sn: string; status: string | null; data_criacao_pedido: string | null; situacao?: string; nf_emitida?: boolean } | null;
   dia_previsto?: string | null;
 };
 
@@ -170,4 +170,15 @@ export function soTexto(mensagens: { tipo: string; texto: string }[]) {
 export function textoCompat(f: CompatAuto) {
   const base = f.serve ? `Olá, tudo bem? Serve sim na ${f.moto}!` : `Olá, tudo bem? Infelizmente não serve na ${f.moto}.`;
   return f.observacao?.trim() ? `${base}\n${f.observacao.trim()}` : base;
+}
+
+const SITUACOES: Record<string, string> = {
+  UNPAID: "aguardando pagamento", READY_TO_SHIP: "pago, em preparação (nota fiscal ainda não emitida)",
+  PROCESSED: "faturado/nota emitida, aguardando coleta", RETRY_SHIP: "reenvio em andamento", SHIPPED: "enviado, em transporte",
+  TO_CONFIRM_RECEIVE: "entregue, aguardando confirmação", COMPLETED: "concluído", IN_CANCEL: "cancelamento em análise",
+  CANCELLED: "cancelado", TO_RETURN: "em devolução",
+};
+/** Situação do pedido em português para o atendimento, sem perguntar ao comprador. */
+export function situacaoPedido(status: string | null | undefined): string | undefined {
+  return status ? (SITUACOES[status] ?? status) : undefined;
 }
