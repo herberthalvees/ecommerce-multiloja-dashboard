@@ -166,6 +166,22 @@ export function soTexto(mensagens: { tipo: string; texto: string }[]) {
   return textos.length > 0 && textos.every((m) => m.tipo === "text" && m.texto.trim().length > 0);
 }
 
+/** Só o card chegou: o comprador abriu o chat pelo anúncio ou pelo pedido, sem escrever. */
+export function soCards(mensagens: { tipo: string; texto: string }[]) {
+  return mensagens.length > 0 && mensagens.every((m) => CARDS.includes(m.tipo));
+}
+
+/** Abre a conversa quando chega só o card, sem esperar o comprador escrever. */
+export const SAUDACAO_PRODUTO = "Olá! Como podemos ajudar?";
+export const SAUDACAO_PEDIDO = "Olá! Como podemos ajudar com o seu pedido?";
+/** Não repete a saudação na mesma conversa dentro deste tempo. */
+export const SAUDACAO_REPETIR_MS = 24 * 60 * 60_000;
+
+export function saudacaoCard(mensagens: { tipo: string; texto: string; order_sn?: string | null }[]): string {
+  const ultimo = [...mensagens].reverse().find((m) => CARDS.includes(m.tipo));
+  return ultimo?.tipo === "order" || ultimo?.order_sn ? SAUDACAO_PEDIDO : SAUDACAO_PRODUTO;
+}
+
 /** Texto enviado ao comprador, montado só com o que está cadastrado. */
 export function textoCompat(f: CompatAuto) {
   const base = f.serve ? `Olá, tudo bem? Serve sim na ${f.moto}!` : `Olá, tudo bem? Infelizmente não serve na ${f.moto}.`;

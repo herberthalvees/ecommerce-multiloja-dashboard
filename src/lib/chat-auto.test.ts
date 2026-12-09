@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ASSUNTO_COMPAT, dataEnvio, decidir, envioRelativo, lerClassificacao, soTexto } from "./chat-auto";
+import { ASSUNTO_COMPAT, dataEnvio, decidir, envioRelativo, lerClassificacao, saudacaoCard, soCards, soTexto } from "./chat-auto";
 
 const assuntos = [{ id: "a1", titulo: "Saudação", quando_usar: "oi", resposta: "Olá! Como podemos ajudar?" }];
 
@@ -23,6 +23,15 @@ describe("atendimento automático", () => {
   it("card do anúncio não manda para humano", () => {
     expect(soTexto([{ tipo: "text", texto: "serve na biz?" }, { tipo: "item", texto: "[item]" }])).toBe(true);
     expect(soTexto([{ tipo: "item", texto: "[item]" }])).toBe(false);
+  });
+  it("só o card abre a conversa com saudação", () => {
+    expect(soCards([{ tipo: "product", texto: "[product]" }])).toBe(true);
+    expect(soCards([{ tipo: "variation_card", texto: "[variation_card]" }])).toBe(true);
+    expect(soCards([{ tipo: "order", texto: "[order]" }, { tipo: "text", texto: "oi" }])).toBe(false);
+    expect(soCards([])).toBe(false);
+    expect(saudacaoCard([{ tipo: "product", texto: "[product]" }])).toBe("Olá! Como podemos ajudar?");
+    expect(saudacaoCard([{ tipo: "variation_card", texto: "[variation_card]" }])).toBe("Olá! Como podemos ajudar?");
+    expect(saudacaoCard([{ tipo: "order", texto: "[order]", order_sn: "P1" }])).toBe("Olá! Como podemos ajudar com o seu pedido?");
   });
   const compat = [
     { id: "c1", moto: "Honda Biz 125 2010", serve: true, observacao: null },

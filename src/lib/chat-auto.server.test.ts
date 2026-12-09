@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({ stream: vi.fn(), send: vi.fn(), list: vi.fn(),
   fatos: [] as { id: string; item_id: number; produto: string; moto: string; serve: boolean; observacao: string | null }[],
   produtos: [] as { item_id: number; produto: string }[],
   pedido: null as { order_sn: string; status: string; data_criacao_pedido: string } | null,
+  decisao: null as string | null, humanoRecente: false, saudacaoRecente: false,
 }));
 vi.mock("@lovable.dev/ai-gateway", async (original) => {
   const actual = await original<typeof import("@lovable.dev/ai-gateway")>();
@@ -14,9 +15,11 @@ vi.mock("@lovable.dev/ai-gateway", async (original) => {
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: { from: (table: string) => {
     const chain = {
-      select: () => chain, eq: (column: string, value: unknown) => { mocks.eq(table, column, value); return chain; }, gte: () => chain,
+      select: () => chain, eq: (column: string, value: unknown) => { if (column === "decisao") mocks.decisao = String(value); mocks.eq(table, column, value); return chain; }, gte: () => chain,
       order: () => chain, gt: () => chain, in: () => chain, not: () => chain,
-      limit: async () => ({ data: table === "chat_auto_compat" ? mocks.fatos : table === "produtos" ? mocks.produtos : [] }),
+      limit: async () => ({ data: table === "chat_auto_compat" ? mocks.fatos : table === "produtos" ? mocks.produtos
+        : mocks.humanoRecente && mocks.decisao === "humano" ? [{ id: "h" }]
+        : mocks.saudacaoRecente && mocks.decisao === "saudacao" ? [{ id: "s" }] : [] }),
       insert: () => { mocks.reservation++; return chain; },
       update: (value: unknown) => { mocks.update(value); return chain; },
       maybeSingle: async () => ({ data: table === "pedidos" ? mocks.pedido : table === "config" ? { chat_auto_regras: "Peça dados faltantes, sem inventar.", chat_auto_compat_ativo: true, webhook_whatsapp_url: "https://whatsapp-teste.invalid/aviso" } : { id: String(mocks.reservation) } }),
@@ -119,6 +122,46 @@ describe("continuidade do atendimento sem envio real", () => {
     const call = mocks.stream.mock.calls.at(-1)?.[0];
     expect(call.input[0].content).toContain("LOJA: Qual o modelo e ano");
     expect(call.input[0].content).toContain("COMPRADOR: Biz 125 2010");
+  });
+});
+
+describe("saudação quando chega só o card", () => {
+  const conversa = { conversation_id: "card-so", to_id: "comprador-teste", to_name: "Teste", to_avatar: null, ultima_mensagem: "", nao_lidas: 1, ultima_em: null, pendente: true };
+  function limpar() {
+    mocks.send.mockClear(); mocks.stream.mockClear(); mocks.update.mockClear(); mocks.decisao = null;
+    mocks.humanoRecente = false; mocks.saudacaoRecente = false;
+  }
+  it("abre a conversa no card do anúncio, sem chamar a IA", async () => {
+    limpar();
+    mocks.send.mockResolvedValue({ ok: true });
+    mocks.list.mockResolvedValue({ ok: true, mensagens: [{ id: "card", tipo: "product", item_id: 55, de_loja: false, texto: "[product]", em: "2026-12-09T00:00:00Z" }] });
+    expect(await atenderConversa(conversa, 2, "Loja teste", [])).toBe("respondido");
+    expect(mocks.send).toHaveBeenCalledTimes(1);
+    expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ texto: "Olá! Como podemos ajudar?", lojaId: 2 }));
+    expect(mocks.stream).not.toHaveBeenCalled();
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ decisao: "saudacao", resposta: "Olá! Como podemos ajudar?" }));
+  });
+  it("card de pedido saúda sobre o pedido", async () => {
+    limpar();
+    mocks.send.mockResolvedValue({ ok: true });
+    mocks.list.mockResolvedValue({ ok: true, mensagens: [{ id: "card2", tipo: "order", order_sn: "PED-CARD", de_loja: false, texto: "[order]", em: "2026-12-09T00:00:00Z" }] });
+    expect(await atenderConversa(conversa, 2, "Loja teste", [])).toBe("respondido");
+    expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ texto: "Olá! Como podemos ajudar com o seu pedido?" }));
+  });
+  it("não repete a saudação já enviada na conversa", async () => {
+    limpar();
+    mocks.saudacaoRecente = true;
+    mocks.list.mockResolvedValue({ ok: true, mensagens: [{ id: "card3", tipo: "item", item_id: 55, de_loja: false, texto: "[item]", em: "2026-12-09T00:00:00Z" }] });
+    expect(await atenderConversa(conversa, 2, "Loja teste", [])).toBe("ignorado");
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.stream).not.toHaveBeenCalled();
+  });
+  it("não cumprimenta enquanto a conversa está em pausa após humano", async () => {
+    limpar();
+    mocks.humanoRecente = true;
+    mocks.list.mockResolvedValue({ ok: true, mensagens: [{ id: "card4", tipo: "variation_card", item_id: 55, de_loja: false, texto: "[variation_card]", em: "2026-12-09T00:00:00Z" }] });
+    expect(await atenderConversa(conversa, 2, "Loja teste", [])).toBe("aguardando humano");
+    expect(mocks.send).not.toHaveBeenCalled();
   });
 });
 

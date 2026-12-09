@@ -2,11 +2,14 @@
 // Conversa usando fontes cadastradas; informação desconhecida vai para humano com WhatsApp.
 import { streamResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { enviarMensagem, listarMensagens, type Conversa } from "./chat.server";
+import { enviarMensagem, listarMensagens, type Conversa, type Mensagem } from "./chat.server";
 import {
   decidir,
   lerClassificacao,
   soTexto,
+  soCards,
+  saudacaoCard,
+  SAUDACAO_REPETIR_MS,
   SILENCIO_APOS_HUMANO_MS,
   ASSUNTO_COMPAT,
   ASSUNTO_ESCLARECER,
@@ -190,8 +193,6 @@ export async function atenderConversa(c: Conversa, lojaId: number, lojaNome: str
   const doCliente = msgs.slice(i);
   const ultima = doCliente[doCliente.length - 1];
   const textoCliente = doCliente.filter((m) => !CARDS.includes(m.tipo)).map((m) => m.texto).join("\n");
-  // Só o card (anúncio/pedido), sem texto ainda: espera o comprador escrever.
-  if (doCliente.every((m) => CARDS.includes(m.tipo))) return "ignorado";
 
   // Conversa já entregue para humano recentemente: o robô não se mete.
   const desde = new Date(Date.now() - SILENCIO_APOS_HUMANO_MS).toISOString();
@@ -206,6 +207,9 @@ export async function atenderConversa(c: Conversa, lojaId: number, lojaNome: str
   // Durante a pausa, ainda responde o que um assunto cadastrado cobre (ex.: reembolso),
   // mas não pergunta nem avisa a equipe de novo.
   const emPausa = !!humanoRecente && humanoRecente.length > 0;
+
+  // Só o card (anúncio/pedido), sem texto: abre a conversa em vez de ficar esperando.
+  if (soCards(doCliente)) return await cumprimentar(c, lojaId, doCliente, emPausa);
 
   // Reserva a mensagem (chave única) antes de agir.
   const { data: reserva, error: errReserva } = await supabaseAdmin
@@ -294,6 +298,41 @@ export async function atenderConversa(c: Conversa, lojaId: number, lojaNome: str
     return await encaminhar(reserva.id, c, lojaId, lojaNome, textoCliente, `falha ao enviar resposta automática (${env.error})`);
   }
   return await encaminhar(reserva.id, c, lojaId, lojaNome, textoCliente, erroIa ?? decisao.motivo);
+}
+
+/** Só o card chegou: abre a conversa com uma saudação, sem esperar o comprador escrever. */
+async function cumprimentar(c: Conversa, lojaId: number, doCliente: Mensagem[], emPausa: boolean) {
+  if (emPausa) return "aguardando humano";
+  const desde = new Date(Date.now() - SAUDACAO_REPETIR_MS).toISOString();
+  const { data: jaCumprimentado } = await supabaseAdmin
+    .from("chat_auto_registros")
+    .select("id")
+    .eq("loja_id", lojaId)
+    .eq("conversation_id", c.conversation_id)
+    .eq("decisao", "saudacao")
+    .gte("created_at", desde)
+    .limit(1);
+  if (jaCumprimentado && jaCumprimentado.length > 0) return "ignorado";
+
+  const ultima = doCliente[doCliente.length - 1];
+  const texto = saudacaoCard(doCliente);
+  const origem = doCliente.some((m) => m.tipo === "order" || m.order_sn)
+    ? `[perguntou sobre o pedido ${ultima.order_sn ?? ""}]`
+    : "[abriu o chat pelo anúncio]";
+  const { data: reserva, error: errReserva } = await supabaseAdmin
+    .from("chat_auto_registros")
+    .insert({ loja_id: lojaId, conversation_id: c.conversation_id, mensagem_id: ultima.id || String(ultima.em), comprador: c.to_name, texto_cliente: origem })
+    .select("id")
+    .maybeSingle();
+  if (errReserva || !reserva) return "já tratado";
+
+  const env = await enviarMensagem({ toId: c.to_id, texto, conversationId: c.conversation_id, comprador: c.to_name, lojaId });
+  if (!env.ok) {
+    await supabaseAdmin.from("chat_auto_registros").update({ decisao: "erro", erro: `falha ao enviar saudação (${env.error})` }).eq("id", reserva.id);
+    return "erro";
+  }
+  await supabaseAdmin.from("chat_auto_registros").update({ decisao: "saudacao", assunto_titulo: "Saudação inicial", resposta: texto }).eq("id", reserva.id);
+  return "respondido";
 }
 
 async function encaminhar(registroId: string, c: Conversa, lojaId: number, lojaNome: string | undefined, texto: string, motivo: string) {
