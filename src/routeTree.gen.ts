@@ -20,6 +20,7 @@ import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authen
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDreRouteImport } from './routes/_authenticated/dre'
 import { Route as AuthenticatedEstoqueRouteImport } from './routes/_authenticated/estoque'
+import { Route as AuthenticatedEstoqueMobileRouteImport } from './routes/_authenticated/estoque-mobile'
 import { Route as AuthenticatedFinanceiroRouteImport } from './routes/_authenticated/financeiro'
 import { Route as AuthenticatedLojasRouteImport } from './routes/_authenticated/lojas'
 import { Route as AuthenticatedNotificacoesRouteImport } from './routes/_authenticated/notificacoes'
@@ -28,6 +29,7 @@ import { Route as AuthenticatedPosVendaRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedPrecificacaoRouteImport } from './routes/_authenticated/precificacao'
 import { Route as AuthenticatedProdutosRouteImport } from './routes/_authenticated/produtos'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as EstoqueMobileLoginRouteImport } from './routes/estoque-mobile_.login'
 import { Route as AuthenticatedIaIndexRouteImport } from './routes/_authenticated/ia.index'
 import { Route as AuthenticatedIaConversaIdRouteImport } from './routes/_authenticated/ia.$conversaId'
 import { Route as ApiPublicConsultaAgenteRouteImport } from './routes/api/public/consulta-agente'
@@ -119,6 +121,12 @@ const AuthenticatedEstoqueRoute = AuthenticatedEstoqueRouteImport.update({
 } as any).lazy(() =>
   import('./routes/_authenticated/estoque.lazy').then((d) => d.Route),
 )
+const AuthenticatedEstoqueMobileRoute =
+  AuthenticatedEstoqueMobileRouteImport.update({
+    id: '/estoque-mobile',
+    path: '/estoque-mobile',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedFinanceiroRoute = AuthenticatedFinanceiroRouteImport.update({
   id: '/financeiro',
   path: '/financeiro',
@@ -173,6 +181,11 @@ const AuthenticatedProdutosRoute = AuthenticatedProdutosRouteImport.update({
 const ApiChatRoute = ApiChatRouteImport.update({
   id: '/api/chat',
   path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EstoqueMobileLoginRoute = EstoqueMobileLoginRouteImport.update({
+  id: '/estoque-mobile_/login',
+  path: '/estoque-mobile/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedIaIndexRoute = AuthenticatedIaIndexRouteImport.update({
@@ -300,6 +313,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/dre': typeof AuthenticatedDreRoute
   '/estoque': typeof AuthenticatedEstoqueRoute
+  '/estoque-mobile': typeof AuthenticatedEstoqueMobileRoute
   '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/lojas': typeof AuthenticatedLojasRoute
   '/notificacoes': typeof AuthenticatedNotificacoesRoute
@@ -308,6 +322,7 @@ export interface FileRoutesByFullPath {
   '/precificacao': typeof AuthenticatedPrecificacaoRoute
   '/produtos': typeof AuthenticatedProdutosRoute
   '/api/chat': typeof ApiChatRoute
+  '/estoque-mobile/login': typeof EstoqueMobileLoginRoute
   '/ia/$conversaId': typeof AuthenticatedIaConversaIdRoute
   '/api/public/consulta-agente': typeof ApiPublicConsultaAgenteRoute
   '/api/shopee/auth-url': typeof ApiShopeeAuthUrlRoute
@@ -340,6 +355,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/dre': typeof AuthenticatedDreRoute
   '/estoque': typeof AuthenticatedEstoqueRoute
+  '/estoque-mobile': typeof AuthenticatedEstoqueMobileRoute
   '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/lojas': typeof AuthenticatedLojasRoute
   '/notificacoes': typeof AuthenticatedNotificacoesRoute
@@ -348,6 +364,7 @@ export interface FileRoutesByTo {
   '/precificacao': typeof AuthenticatedPrecificacaoRoute
   '/produtos': typeof AuthenticatedProdutosRoute
   '/api/chat': typeof ApiChatRoute
+  '/estoque-mobile/login': typeof EstoqueMobileLoginRoute
   '/ia/$conversaId': typeof AuthenticatedIaConversaIdRoute
   '/api/public/consulta-agente': typeof ApiPublicConsultaAgenteRoute
   '/api/shopee/auth-url': typeof ApiShopeeAuthUrlRoute
@@ -382,6 +399,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/dre': typeof AuthenticatedDreRoute
   '/_authenticated/estoque': typeof AuthenticatedEstoqueRoute
+  '/_authenticated/estoque-mobile': typeof AuthenticatedEstoqueMobileRoute
   '/_authenticated/financeiro': typeof AuthenticatedFinanceiroRoute
   '/_authenticated/lojas': typeof AuthenticatedLojasRoute
   '/_authenticated/notificacoes': typeof AuthenticatedNotificacoesRoute
@@ -390,6 +408,7 @@ export interface FileRoutesById {
   '/_authenticated/precificacao': typeof AuthenticatedPrecificacaoRoute
   '/_authenticated/produtos': typeof AuthenticatedProdutosRoute
   '/api/chat': typeof ApiChatRoute
+  '/estoque-mobile_/login': typeof EstoqueMobileLoginRoute
   '/_authenticated/ia/$conversaId': typeof AuthenticatedIaConversaIdRoute
   '/api/public/consulta-agente': typeof ApiPublicConsultaAgenteRoute
   '/api/shopee/auth-url': typeof ApiShopeeAuthUrlRoute
@@ -424,6 +443,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/dre'
     | '/estoque'
+    | '/estoque-mobile'
     | '/financeiro'
     | '/lojas'
     | '/notificacoes'
@@ -432,6 +452,7 @@ export interface FileRouteTypes {
     | '/precificacao'
     | '/produtos'
     | '/api/chat'
+    | '/estoque-mobile/login'
     | '/ia/$conversaId'
     | '/api/public/consulta-agente'
     | '/api/shopee/auth-url'
@@ -464,6 +485,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/dre'
     | '/estoque'
+    | '/estoque-mobile'
     | '/financeiro'
     | '/lojas'
     | '/notificacoes'
@@ -472,6 +494,7 @@ export interface FileRouteTypes {
     | '/precificacao'
     | '/produtos'
     | '/api/chat'
+    | '/estoque-mobile/login'
     | '/ia/$conversaId'
     | '/api/public/consulta-agente'
     | '/api/shopee/auth-url'
@@ -505,6 +528,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/dre'
     | '/_authenticated/estoque'
+    | '/_authenticated/estoque-mobile'
     | '/_authenticated/financeiro'
     | '/_authenticated/lojas'
     | '/_authenticated/notificacoes'
@@ -513,6 +537,7 @@ export interface FileRouteTypes {
     | '/_authenticated/precificacao'
     | '/_authenticated/produtos'
     | '/api/chat'
+    | '/estoque-mobile_/login'
     | '/_authenticated/ia/$conversaId'
     | '/api/public/consulta-agente'
     | '/api/shopee/auth-url'
@@ -541,6 +566,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiChatRoute: typeof ApiChatRoute
+  EstoqueMobileLoginRoute: typeof EstoqueMobileLoginRoute
   ApiPublicConsultaAgenteRoute: typeof ApiPublicConsultaAgenteRoute
   ApiShopeeAuthUrlRoute: typeof ApiShopeeAuthUrlRoute
   ApiPublicShopeeCallbackRoute: typeof ApiPublicShopeeCallbackRoute
@@ -640,6 +666,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEstoqueRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/estoque-mobile': {
+      id: '/_authenticated/estoque-mobile'
+      path: '/estoque-mobile'
+      fullPath: '/estoque-mobile'
+      preLoaderRoute: typeof AuthenticatedEstoqueMobileRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/financeiro': {
       id: '/_authenticated/financeiro'
       path: '/financeiro'
@@ -694,6 +727,13 @@ declare module '@tanstack/react-router' {
       path: '/api/chat'
       fullPath: '/api/chat'
       preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/estoque-mobile_/login': {
+      id: '/estoque-mobile_/login'
+      path: '/estoque-mobile/login'
+      fullPath: '/estoque-mobile/login'
+      preLoaderRoute: typeof EstoqueMobileLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/ia/': {
@@ -847,6 +887,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDreRoute: typeof AuthenticatedDreRoute
   AuthenticatedEstoqueRoute: typeof AuthenticatedEstoqueRoute
+  AuthenticatedEstoqueMobileRoute: typeof AuthenticatedEstoqueMobileRoute
   AuthenticatedFinanceiroRoute: typeof AuthenticatedFinanceiroRoute
   AuthenticatedLojasRoute: typeof AuthenticatedLojasRoute
   AuthenticatedNotificacoesRoute: typeof AuthenticatedNotificacoesRoute
@@ -866,6 +907,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDreRoute: AuthenticatedDreRoute,
   AuthenticatedEstoqueRoute: AuthenticatedEstoqueRoute,
+  AuthenticatedEstoqueMobileRoute: AuthenticatedEstoqueMobileRoute,
   AuthenticatedFinanceiroRoute: AuthenticatedFinanceiroRoute,
   AuthenticatedLojasRoute: AuthenticatedLojasRoute,
   AuthenticatedNotificacoesRoute: AuthenticatedNotificacoesRoute,
@@ -886,6 +928,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiChatRoute: ApiChatRoute,
+  EstoqueMobileLoginRoute: EstoqueMobileLoginRoute,
   ApiPublicConsultaAgenteRoute: ApiPublicConsultaAgenteRoute,
   ApiShopeeAuthUrlRoute: ApiShopeeAuthUrlRoute,
   ApiPublicShopeeCallbackRoute: ApiPublicShopeeCallbackRoute,

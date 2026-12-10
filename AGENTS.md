@@ -8,6 +8,8 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+- Inventory-only mobile routes share the existing inventory/auth components and authenticated gate, but use a menu-free shell and a scoped manifest; no app-shell service worker, so the main panel remains unchanged.
+- Mobile inventory listens to a private data-free owner doorbell and invalidates existing stock queries with debounce/reconnect checks; RLS/RPCs remain the sole data authorization layer.
 - Entry routes await the persisted session in client-only beforeLoad before rendering login; home redirects directly to the dashboard for signed-in users to avoid a login flash and extra navigation. Never infer authorization from a storage flag.
 - Chat shipping context reads the buyer's latest order card within the conversation store, prioritizes persisted order dates/status, and resolves relative purchase periods against message timestamps in Brasília. A known shipping date bypasses redundant date/hour questions; forecasts never assert unconfirmed posting.
 - Conta demo: loja fixa id 999 (status 'demo', papel 'demo'); funções filtram "todas" excluindo 999 e forçam 999 para demo — mantém dados reais isolados do portfólio.

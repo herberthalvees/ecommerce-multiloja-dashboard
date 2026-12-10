@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useLocation } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
@@ -10,6 +10,8 @@ import { useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BotaoTema } from "@/components/botao-tema";
+import { EstoqueMobileShell } from "@/components/estoque-mobile-shell";
+import { ehEstoqueMobile } from "@/lib/estoque-mobile";
 
 function BotaoOcultar() {
   const [oculto, setOculto] = useState(false);
@@ -37,7 +39,7 @@ export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async ({ location }) => {
     const { data, error } = await supabase.auth.getSession();
-    if (error || !data.session?.user) throw redirect({ to: "/auth" });
+    if (error || !data.session?.user) throw redirect({ to: ehEstoqueMobile(location.pathname) ? "/estoque-mobile/login" : "/auth" });
     const ehDemo = await consultarEhDemo();
     if (ehDemo) {
       if (lojaFiltroStore.get() !== null) lojaFiltroStore.set(null);
@@ -50,7 +52,9 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AuthenticatedLayout() {
   const ehDemo = useEhDemo();
+  const { pathname } = useLocation();
   useTabelasOrdenaveis();
+  if (ehEstoqueMobile(pathname)) return <EstoqueMobileShell />;
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full bg-background">

@@ -134,3 +134,8 @@
 - [x] Não pedir anúncio e usar o produto da conversa.
 - [x] Sem produto na conversa, recomendar e anexar opção compatível da mesma loja.
 - [x] Testar recomendação, envio de produto e isolamento sem mensagens a compradores reais: 30 testes passaram, incluindo seleção com IA real; cartão validado com envio simulado, não enviado a comprador real.
+
+## Estoque exclusivo no iPhone
+- [x] Reaproveitar Estoque em /estoque-mobile sem navegação do painel, com login próprio.
+- [x] Adicionar instalação pela tela inicial sem modo offline e atualizações privadas em tempo real.
+- [x] Testar acesso, telas de 320/390 px, entrada, cadastro e histórico; 53 testes passaram. Item temporário criado/relido e título atualizado em outra tela por aviso privado, depois removido; painel principal preservado. Instalação em iPhone físico não verificada.
