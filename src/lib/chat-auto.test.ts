@@ -131,3 +131,13 @@ describe("envio sem repetir perguntas", () => {
     expect(decidir({ ...pergunta, acao: "humano" }, envio, [], true, false, { agora, dia_previsto: "2026-12-08" }).tipo).toBe("humano");
   });
 });
+
+import { semCancelar } from "./chat-auto";
+describe("nunca usa cancelar", () => {
+  it("troca por desistir", () => {
+    expect(semCancelar("Você pode cancelar pela Shopee.")).toBe("Você pode desistir pela Shopee.");
+    expect(semCancelar("Cancelamento em análise")).toBe("Desistência em análise");
+    expect(semCancelar("pedido cancelado")).toBe("pedido desistido");
+    expect(semCancelar("x")).toBe("x");
+  });
+});

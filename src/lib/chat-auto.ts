@@ -198,3 +198,18 @@ const SITUACOES: Record<string, string> = {
 export function situacaoPedido(status: string | null | undefined): string | undefined {
   return status ? (SITUACOES[status] ?? status) : undefined;
 }
+
+/** Troca "cancelar" e derivados por "desistir" nas mensagens ao comprador. */
+export function semCancelar(texto: string): string {
+  const mapa: [RegExp, string][] = [
+    [/cancelamentos/gi, "desistências"], [/cancelamento/gi, "desistência"],
+    [/cancelad([oa]s?)/gi, "desistid$1"], [/cancelar/gi, "desistir"],
+    [/cancel(e|em|ou|a|am|ando)\b/gi, "desist$1"], [/cancel\w*/gi, "desistir"],
+  ];
+  let r = texto;
+  for (const [re, novo] of mapa) r = r.replace(re, (m, ...g) => {
+    const out = novo.replace("$1", typeof g[0] === "string" ? g[0] : "");
+    return m[0] === m[0].toUpperCase() ? out[0].toUpperCase() + out.slice(1) : out;
+  });
+  return r;
+}
