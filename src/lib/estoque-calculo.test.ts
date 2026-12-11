@@ -164,3 +164,18 @@ describe("calcularCustoMedioPonderado", () => {
     expect(calcularCustoMedioPonderado(0, 10, 50, 7).custoMedio).toBe(7);
   });
 });
+
+describe("custo médio: compra, saída e nova compra", () => {
+  it("2.000 a R$10, sai 1.500, entra 1.000 a R$10,50", () => {
+    const inicial = calcularCustoMedioPonderado(0, null, 2000, 10);
+    expect(inicial.custoMedio).toBe(10);
+    const restante = inicial.saldo - 1500; // saída mantém o custo médio
+    const r = calcularCustoMedioPonderado(restante, inicial.custoMedio, 1000, 10.5);
+    expect(r.saldo).toBe(1500);
+    expect(r.valorTotal).toBeCloseTo(15500, 6);
+    expect(r.custoMedio).toBeCloseTo(10.333333, 6);
+  });
+  it("estoque zerado usa o custo da nova compra", () => {
+    expect(calcularCustoMedioPonderado(0, 9, 100, 12).custoMedio).toBe(12);
+  });
+});

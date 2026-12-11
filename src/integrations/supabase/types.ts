@@ -927,6 +927,7 @@ export type Database = {
         Row: {
           created_at: string
           custo_medio_apos: number | null
+          custo_total: number | null
           custo_unitario: number | null
           estoque_item_id: string
           id: string
@@ -945,6 +946,7 @@ export type Database = {
         Insert: {
           created_at?: string
           custo_medio_apos?: number | null
+          custo_total?: number | null
           custo_unitario?: number | null
           estoque_item_id: string
           id?: string
@@ -962,6 +964,7 @@ export type Database = {
         Update: {
           created_at?: string
           custo_medio_apos?: number | null
+          custo_total?: number | null
           custo_unitario?: number | null
           estoque_item_id?: string
           id?: string
