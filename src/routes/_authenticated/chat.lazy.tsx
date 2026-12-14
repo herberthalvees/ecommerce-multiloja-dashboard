@@ -47,6 +47,7 @@ import {
 } from "lucide-react";
 import {
   enviarMensagemShopee,
+  garantirHistoricoImportado,
   importarHistoricoChatIA,
   listarConversasShopee,
   listarMensagensShopee,
@@ -700,11 +701,33 @@ function ConfiguracaoIA() {
   const statusFn = useServerFn(statusChaveAnthropic);
   const salvarFn = useServerFn(salvarChaveAnthropic);
   const importarFn = useServerFn(importarHistoricoChatIA);
+  const garantirHistoricoFn = useServerFn(garantirHistoricoImportado);
   const [chave, setChave] = useState("");
 
   const status = useQuery({
     queryKey: ["chat-ia-chave-status"],
     queryFn: () => statusFn(),
+  });
+
+  // Dispara sozinho na 1ª vez que essa aba é aberta — sem precisar de
+  // nenhum clique. Nas vezes seguintes só confirma que já rodou (rápido).
+  useQuery({
+    queryKey: ["chat-ia-historico-auto"],
+    queryFn: async () => {
+      const r = await garantirHistoricoFn();
+      if (r.ok && !r.jaRodou && r.resultado.ok) {
+        const total = r.resultado.lojas.reduce((s, l) => s + l.inseridos, 0);
+        if (total > 0) {
+          toast.success(`${total} respostas do histórico importadas automaticamente`, {
+            description: "Já estão ativas na base de conhecimento.",
+          });
+          qc.invalidateQueries({ queryKey: ["chat-conhecimento"] });
+        }
+      }
+      return r;
+    },
+    staleTime: Infinity,
+    retry: false,
   });
 
   const salvar = useMutation({
@@ -793,9 +816,9 @@ function ConfiguracaoIA() {
         </div>
         <div className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">
-            Importa as perguntas que compradores já fizeram e que você já respondeu de verdade no
-            chat da Shopee pra base de conhecimento — a IA já nasce sabendo responder do jeito que
-            você responde. Pode rodar quantas vezes quiser, não duplica.
+            Isso já roda sozinho, uma vez, assim que essa aba é aberta: importa perguntas que
+            compradores já fizeram e respostas que você já mandou de verdade no chat. Use este
+            botão só se quiser repetir manualmente (ex.: puxar conversas mais recentes).
           </p>
           <Button
             variant="outline"

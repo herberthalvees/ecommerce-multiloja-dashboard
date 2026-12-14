@@ -85,7 +85,8 @@ export const statusChaveAnthropic = createServerFn({ method: "GET" })
 
 // Importa o histórico real de conversas do chat (perguntas do comprador que
 // já foram respondidas de verdade por um humano) pra base de conhecimento
-// da IA. Roda uma vez (ou de novo quando quiser) — é idempotente.
+// da IA. Botão manual, pra rodar de novo quando quiser (ex.: pegar mais
+// conversas além do limite de segurança por execução) — é idempotente.
 export const importarHistoricoChatIA = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, exigirDono])
   .handler(async () => {
@@ -94,6 +95,30 @@ export const importarHistoricoChatIA = createServerFn({ method: "POST" })
     const lojas = await listarLojasAtivas();
     if (lojas.length === 0) return { ok: false as const, error: "nenhuma loja ativa cadastrada" };
     return await importarHistoricoChat(lojas.map((l) => l.id));
+  });
+
+// Roda a importação de histórico sozinha, só na 1ª vez (controlado por
+// ia_config.historico_importado_em) — chamado ao abrir a aba Automático,
+// sem precisar de nenhum clique. Nas vezes seguintes só confirma que já
+// rodou e retorna na hora.
+export const garantirHistoricoImportado = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, exigirDono])
+  .handler(async () => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: atual } = await db.from("ia_config").select("historico_importado_em").eq("id", 1).maybeSingle();
+    if (atual?.historico_importado_em) return { ok: true as const, jaRodou: true as const };
+
+    const { listarLojasAtivas } = await import("./lojas.server");
+    const { importarHistoricoChat } = await import("./chat-historico.server");
+    const lojas = await listarLojasAtivas();
+    const resultado = lojas.length > 0 ? await importarHistoricoChat(lojas.map((l) => l.id)) : { ok: true as const, lojas: [] };
+
+    // Marca como feito mesmo se der erro parcial — nunca reprocessa sozinho
+    // de novo; se precisar repetir, o botão manual continua disponível.
+    await db.from("ia_config").upsert({ id: 1, historico_importado_em: new Date().toISOString() }, { onConflict: "id" });
+
+    return { ok: true as const, jaRodou: false as const, resultado };
   });
 
 export const salvarChaveAnthropic = createServerFn({ method: "POST" })
