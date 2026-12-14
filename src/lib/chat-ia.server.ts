@@ -639,7 +639,16 @@ export async function responderComIA(opts: {
         enviada_automaticamente: false,
         item_id: itemId,
       });
-      await avisarWhatsApp({ comprador: opts.comprador, texto: opts.perguntaTexto, motivo, loja: opts.lojaNome });
+      // O cron tenta de novo a cada 5min enquanto a conversa seguir pendente
+      // (de propósito — permite que ela seja respondida depois, ex.: quando
+      // um ajuste resolve o motivo da escalada) — mas o AVISO no WhatsApp não
+      // pode repetir a cada tentativa, senão a mesma mensagem nunca respondida
+      // manda um "assunto sensível" novo a cada 5min pro dono pra sempre.
+      // Um só aviso por mensagem já é suficiente pra chamar atenção.
+      const podeAlertar = !referenciaEnvio || (await reservarEnvio("chat_ia_alerta", referenciaEnvio, "chat_ia_alerta"));
+      if (podeAlertar) {
+        await avisarWhatsApp({ comprador: opts.comprador, texto: opts.perguntaTexto, motivo, loja: opts.lojaNome });
+      }
     };
 
     if (!json.pode_responder || json.sensivel || !json.resposta) {
@@ -689,12 +698,20 @@ export async function responderComIA(opts: {
     const erro = e instanceof Error ? e.message : String(e);
     // Erro técnico (chave sem crédito, rede, etc.) nunca pode ficar silencioso —
     // sem isso, o chat simplesmente não é respondido e ninguém percebe a tempo.
-    await avisarWhatsApp({
-      comprador: opts.comprador,
-      texto: opts.perguntaTexto,
-      motivo: `erro técnico ao tentar responder automaticamente: ${erro.slice(0, 200)}`,
-      loja: opts.lojaNome,
-    });
+    // Mas se o erro persistir (ex.: chave sem crédito) e o cron tentar de novo
+    // a cada 5min, não pode mandar um aviso novo a cada tentativa pra sempre —
+    // um só aviso por mensagem já chama atenção o suficiente.
+    const mid = opts.contexto?.mensagemId;
+    const ref = mid ? `${opts.lojaId}:${opts.toId}:${mid}` : null;
+    const podeAlertar = !ref || (await reservarEnvio("chat_ia_alerta", ref, "chat_ia_alerta"));
+    if (podeAlertar) {
+      await avisarWhatsApp({
+        comprador: opts.comprador,
+        texto: opts.perguntaTexto,
+        motivo: `erro técnico ao tentar responder automaticamente: ${erro.slice(0, 200)}`,
+        loja: opts.lojaNome,
+      });
+    }
     return { ok: false, error: erro };
   }
 }
