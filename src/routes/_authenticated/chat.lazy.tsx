@@ -53,7 +53,6 @@ import {
   statusChaveAnthropic,
 } from "@/lib/chat.functions";
 import type { Conversa } from "@/lib/chat.server";
-import { ChatAutomatico } from "@/components/chat-automatico";
 
 export const Route = createLazyFileRoute("/_authenticated/chat")({
   component: ChatPage,
@@ -286,7 +285,6 @@ function ChatPage() {
           <TabsTrigger value="conversas">Conversas</TabsTrigger>
           <TabsTrigger value="textos">Textos prontos</TabsTrigger>
           <TabsTrigger value="auto">Automático</TabsTrigger>
-          <TabsTrigger value="ia">IA · Base de conhecimento</TabsTrigger>
         </TabsList>
 
         <TabsContent value="conversas" className="mt-4">
@@ -527,10 +525,6 @@ function ChatPage() {
         </TabsContent>
 
         <TabsContent value="auto" className="mt-4">
-          <ChatAutomatico />
-        </TabsContent>
-
-        <TabsContent value="ia" className="mt-4">
           <BaseConhecimento />
         </TabsContent>
       </Tabs>

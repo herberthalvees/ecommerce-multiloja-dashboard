@@ -121,13 +121,41 @@ async function handlePush(request: Request) {
                 const lojaId = await lojaIdPorShopId(shopId);
                 if (lojaId) {
                   const { listarMensagens, enviarMensagem } = await import("@/lib/chat.server");
+                  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
                   const historicoResp = conversationId
                     ? await listarMensagens(conversationId, toId, lojaId)
                     : null;
-                  const historico =
-                    historicoResp && historicoResp.ok
-                      ? historicoResp.mensagens.map((m) => ({ de_loja: m.de_loja, texto: m.texto }))
-                      : [];
+                  const mensagens = historicoResp && historicoResp.ok ? historicoResp.mensagens : [];
+                  const historico = mensagens.map((m) => ({ de_loja: m.de_loja, texto: m.texto, em: m.em }));
+
+                  // Último cartão de produto/pedido da conversa (contexto real,
+                  // nunca "chutado") para a IA não perguntar o que já se sabe.
+                  const card = [...mensagens].reverse().find((m) => m.de_loja === false && (m.order_sn || m.item_id));
+                  const orderSn = card?.order_sn ?? null;
+                  let itemId = card?.item_id ?? null;
+                  let pedido: { status: string | null; data_criacao_pedido: string | null } | null = null;
+                  if (orderSn) {
+                    const { data } = await (supabaseAdmin.from("pedidos") as any)
+                      .select("status, data_criacao_pedido")
+                      .eq("loja_id", lojaId)
+                      .eq("order_sn", orderSn)
+                      .maybeSingle();
+                    if (data) pedido = { status: data.status ?? null, data_criacao_pedido: data.data_criacao_pedido ?? null };
+                    if (!itemId) {
+                      const { data: itens } = await (supabaseAdmin.from("pedido_itens") as any)
+                        .select("item_id")
+                        .eq("loja_id", lojaId)
+                        .eq("order_sn", orderSn)
+                        .not("item_id", "is", null)
+                        .limit(5);
+                      const ids = [...new Set((itens ?? []).map((x: any) => Number(x.item_id)))];
+                      if (ids.length === 1) itemId = ids[0] as number;
+                    }
+                  }
+                  const { data: lojaRow } = await (supabaseAdmin.from("lojas") as any)
+                    .select("nome")
+                    .eq("id", lojaId)
+                    .maybeSingle();
 
                   const { responderComIA } = await import("@/lib/chat-ia.server");
                   const resultado = await responderComIA({
@@ -137,6 +165,8 @@ async function handlePush(request: Request) {
                     comprador: comprador ?? "Comprador",
                     perguntaTexto: texto,
                     historico,
+                    lojaNome: lojaRow?.nome ?? null,
+                    contexto: { itemId, orderSn, pedido, mensagemId: referencia },
                   });
 
                   if (resultado.ok && resultado.autoSend) {
