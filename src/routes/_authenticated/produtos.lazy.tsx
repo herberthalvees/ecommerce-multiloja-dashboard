@@ -358,6 +358,7 @@ function ProdutosPage() {
         <TabsList>
           <TabsTrigger value="catalogo">Catálogo</TabsTrigger>
           <TabsTrigger value="ads">Ads</TabsTrigger>
+          <TabsTrigger value="devolucoes">Devoluções</TabsTrigger>
         </TabsList>
         <TabsContent value="catalogo" className="space-y-4">
           <Card>
@@ -631,6 +632,9 @@ function ProdutosPage() {
         </TabsContent>
         <TabsContent value="ads">
           <AdsPorProduto p_de={p_de} p_ate={p_ate} rangeLabel={rangeLabel} />
+        </TabsContent>
+        <TabsContent value="devolucoes">
+          <DevolucoesPorProduto p_de={p_de} p_ate={p_ate} rangeLabel={rangeLabel} />
         </TabsContent>
       </Tabs>
     </div>
@@ -1084,6 +1088,251 @@ function AdsPorProduto({
                       </TableRow>
                     );
                   })
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+type LinhaDevolucao = {
+  item_id: number;
+  model_id: number;
+  sku: string | null;
+  produto: string | null;
+  variacao: string | null;
+  imagem_url: string | null;
+  qtd_vendida: number;
+  qtd_devolvida: number;
+  valor_devolvido: number;
+  taxa_devolucao: number;
+};
+
+type DevolucaoSortKey = "produto" | "qtd_vendida" | "qtd_devolvida" | "valor_devolvido" | "taxa_devolucao";
+
+function DevolucoesPorProduto({
+  p_de,
+  p_ate,
+  rangeLabel,
+}: {
+  p_de: string;
+  p_ate: string;
+  rangeLabel: string;
+}) {
+  const { lojaId } = useLojaFiltro();
+  const [sortKey, setSortKey] = useState<DevolucaoSortKey>("qtd_devolvida");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["produtos-devolucoes", p_de, p_ate, lojaId],
+    queryFn: async (): Promise<LinhaDevolucao[]> => {
+      const { data, error } = await supabase.rpc("produtos_devolucoes" as any, {
+        p_de,
+        p_ate,
+        p_loja_id: lojaId,
+      });
+      if (error) throw error;
+      return ((data as any[]) ?? []).map((r) => ({
+        item_id: Number(r.item_id ?? 0),
+        model_id: Number(r.model_id ?? 0),
+        sku: r.sku ?? null,
+        produto: r.produto ?? null,
+        variacao: r.variacao ?? null,
+        imagem_url: r.imagem_url ?? null,
+        qtd_vendida: Number(r.qtd_vendida ?? 0),
+        qtd_devolvida: Number(r.qtd_devolvida ?? 0),
+        valor_devolvido: Number(r.valor_devolvido ?? 0),
+        taxa_devolucao: Number(r.taxa_devolucao ?? 0),
+      }));
+    },
+    placeholderData: (prev) => prev,
+    staleTime: 60_000,
+  });
+
+  const linhas = data ?? [];
+
+  const ordenadas = useMemo(() => {
+    const dir = sortDir === "asc" ? 1 : -1;
+    const cmpStr = (a: string | null, b: string | null) => {
+      if (a == null && b == null) return 0;
+      if (a == null) return 1;
+      if (b == null) return -1;
+      return a.localeCompare(b, "pt-BR");
+    };
+    const cmpNum = (a: number, b: number) => a - b;
+    const sorted = [...linhas];
+    switch (sortKey) {
+      case "produto":
+        sorted.sort((a, b) => dir * cmpStr(a.produto, b.produto));
+        break;
+      case "qtd_vendida":
+        sorted.sort((a, b) => dir * cmpNum(a.qtd_vendida, b.qtd_vendida));
+        break;
+      case "qtd_devolvida":
+        sorted.sort((a, b) => dir * cmpNum(a.qtd_devolvida, b.qtd_devolvida));
+        break;
+      case "valor_devolvido":
+        sorted.sort((a, b) => dir * cmpNum(a.valor_devolvido, b.valor_devolvido));
+        break;
+      case "taxa_devolucao":
+        sorted.sort((a, b) => dir * cmpNum(a.taxa_devolucao, b.taxa_devolucao));
+        break;
+    }
+    return sorted;
+  }, [linhas, sortKey, sortDir]);
+
+  const handleSort = (key: DevolucaoSortKey) => {
+    if (key === sortKey) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir("desc");
+    }
+  };
+
+  const SortHeadDev = ({
+    label,
+    col,
+    align = "left",
+    className,
+  }: {
+    label: string;
+    col: DevolucaoSortKey;
+    align?: "left" | "right";
+    className?: string;
+  }) => {
+    const active = sortKey === col;
+    const Icon = !active ? ArrowUpDown : sortDir === "asc" ? ArrowUp : ArrowDown;
+    return (
+      <TableHead className={className}>
+        <button
+          type="button"
+          onClick={() => handleSort(col)}
+          className={cn(
+            "inline-flex items-center gap-1 select-none hover:text-foreground transition-colors",
+            align === "right" && "w-full justify-end",
+            active ? "text-foreground" : "text-muted-foreground",
+          )}
+        >
+          <span>{label}</span>
+          <Icon className={cn("h-3.5 w-3.5", !active && "opacity-40")} />
+        </button>
+      </TableHead>
+    );
+  };
+
+  const totais = useMemo(() => {
+    const vendidos = linhas.reduce((s, l) => s + l.qtd_vendida, 0);
+    const devolvidos = linhas.reduce((s, l) => s + l.qtd_devolvida, 0);
+    const valor = linhas.reduce((s, l) => s + l.valor_devolvido, 0);
+    return {
+      vendidos,
+      devolvidos,
+      valor,
+      taxa: vendidos > 0 ? (devolvidos / vendidos) * 100 : 0,
+    };
+  }, [linhas]);
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">Unidades devolvidas</p>
+            <p className="text-2xl font-semibold">{totais.devolvidos.toLocaleString("pt-BR")}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">Valor devolvido</p>
+            <p className="text-2xl font-semibold">{brl(totais.valor)}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">Taxa de devolução</p>
+            <p className="text-2xl font-semibold">{totais.taxa.toFixed(2)}%</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">Período</p>
+            <p className="text-sm font-medium">{rangeLabel}</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <p className="text-xs text-muted-foreground">
+            Conta pedidos com devolução/reembolso aberto na Shopee (status do pedido), não distingue se
+            a devolução foi concluída ou se o comprador abriu e não deu seguimento — mesmo critério já
+            usado nos relatórios de financeiro e estoque.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12"></TableHead>
+                  <SortHeadDev label="Produto" col="produto" />
+                  <TableHead>SKU</TableHead>
+                  <SortHeadDev label="Vendidos" col="qtd_vendida" align="right" className="text-right" />
+                  <SortHeadDev label="Devolvidos" col="qtd_devolvida" align="right" className="text-right" />
+                  <SortHeadDev label="Valor devolvido" col="valor_devolvido" align="right" className="text-right" />
+                  <SortHeadDev label="Taxa" col="taxa_devolucao" align="right" className="text-right" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {isLoading ? (
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <TableRow key={i}>
+                      <TableCell colSpan={7}>
+                        <Skeleton className="h-10 w-full" />
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : error ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center text-sm text-destructive py-6">
+                      Erro ao carregar devoluções.
+                    </TableCell>
+                  </TableRow>
+                ) : ordenadas.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center text-sm text-muted-foreground py-6">
+                      Nenhuma devolução no período.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  ordenadas.map((l) => (
+                    <TableRow key={`${l.item_id}-${l.model_id}`}>
+                      <TableCell>
+                        {l.imagem_url ? (
+                          <img src={l.imagem_url} alt="" className="h-9 w-9 rounded object-cover" />
+                        ) : (
+                          <div className="h-9 w-9 rounded bg-muted" />
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="font-medium">{l.produto ?? `Item ${l.item_id}`}</div>
+                        {l.variacao && (
+                          <div className="text-xs text-muted-foreground">{l.variacao}</div>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{l.sku || "—"}</TableCell>
+                      <TableCell className="text-right">{l.qtd_vendida.toLocaleString("pt-BR")}</TableCell>
+                      <TableCell className="text-right font-medium">
+                        {l.qtd_devolvida.toLocaleString("pt-BR")}
+                      </TableCell>
+                      <TableCell className="text-right">{brl(l.valor_devolvido)}</TableCell>
+                      <TableCell className="text-right">{l.taxa_devolucao.toFixed(2)}%</TableCell>
+                    </TableRow>
+                  ))
                 )}
               </TableBody>
             </Table>
