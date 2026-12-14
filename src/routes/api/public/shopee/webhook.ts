@@ -120,7 +120,7 @@ async function handlePush(request: Request) {
                 const { lojaIdPorShopId } = await import("@/lib/lojas.server");
                 const lojaId = await lojaIdPorShopId(shopId);
                 if (lojaId) {
-                  const { listarMensagens, enviarMensagem } = await import("@/lib/chat.server");
+                  const { listarMensagens, enviarMensagem, nanoParaIso } = await import("@/lib/chat.server");
                   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
                   const historicoResp = conversationId
                     ? await listarMensagens(conversationId, toId, lojaId)
@@ -166,7 +166,13 @@ async function handlePush(request: Request) {
                     perguntaTexto: texto,
                     historico,
                     lojaNome: lojaRow?.nome ?? null,
-                    contexto: { itemId, orderSn, pedido, mensagemId: referencia },
+                    contexto: {
+                      itemId,
+                      orderSn,
+                      pedido,
+                      mensagemId: referencia,
+                      mensagemEm: nanoParaIso(d["created_timestamp"]) ?? new Date().toISOString(),
+                    },
                   });
 
                   if (resultado.ok && resultado.autoSend) {

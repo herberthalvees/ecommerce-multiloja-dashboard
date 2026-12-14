@@ -90,9 +90,13 @@ export const salvarChaveAnthropic = createServerFn({ method: "POST" })
     if (!data.chave) throw new Error("informe a chave");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
-    const { error } = await db
-      .from("ia_config")
-      .upsert({ id: 1, anthropic_api_key: data.chave }, { onConflict: "id" });
+    // "ativo_desde" marca a primeira ativação: a partir daqui a IA nunca
+    // responde mensagem anterior a esse instante. Só é definido uma vez —
+    // trocar a chave depois não empurra essa data pra frente.
+    const { data: atual } = await db.from("ia_config").select("ativo_desde").eq("id", 1).maybeSingle();
+    const payload: Record<string, unknown> = { id: 1, anthropic_api_key: data.chave };
+    if (!atual?.ativo_desde) payload.ativo_desde = new Date().toISOString();
+    const { error } = await db.from("ia_config").upsert(payload, { onConflict: "id" });
     if (error) throw new Error(error.message);
     return { ok: true };
   });

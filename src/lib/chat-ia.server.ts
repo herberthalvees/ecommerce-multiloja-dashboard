@@ -21,6 +21,10 @@ type ContextoPedido = {
   orderSn?: string | null;
   pedido?: { status: string | null; data_criacao_pedido: string | null } | null;
   mensagemId?: string | null;
+  /** Data/hora real da mensagem do comprador (ISO). Sem isso, ou se for
+   * anterior à ativação da IA, a mensagem NUNCA é respondida automaticamente
+   * — só conversas novas, a partir do momento em que a chave foi salva. */
+  mensagemEm?: string | null;
 };
 
 async function carregarTermos(): Promise<Termo[]> {
@@ -255,14 +259,13 @@ function montarUserPrompt(
 
 // Chave configurada pelo próprio site (aba IA do Chat) tem prioridade;
 // cai pro secret do Lovable só se ninguém tiver salvo uma pelo site ainda.
-async function obterChaveAnthropic(): Promise<string | undefined> {
-  const { data } = await db.from("ia_config").select("anthropic_api_key").eq("id", 1).maybeSingle();
+async function obterConfigIA(): Promise<{ apiKey: string | undefined; ativoDesde: string | null }> {
+  const { data } = await db.from("ia_config").select("anthropic_api_key, ativo_desde").eq("id", 1).maybeSingle();
   const daTela = data?.anthropic_api_key?.trim();
-  return daTela || process.env.ANTHROPIC_API_KEY;
+  return { apiKey: daTela || process.env.ANTHROPIC_API_KEY, ativoDesde: data?.ativo_desde ?? null };
 }
 
-async function chamarClaude(systemPrompt: string, userPrompt: string): Promise<string> {
-  const apiKey = await obterChaveAnthropic();
+async function chamarClaude(systemPrompt: string, userPrompt: string, apiKey: string | undefined): Promise<string> {
   if (!apiKey) throw new Error("nenhuma chave da Anthropic configurada");
 
   const res = await fetch("https://api.anthropic.com/v1/messages", {
@@ -326,6 +329,17 @@ export async function responderComIA(opts: {
   contexto?: ContextoPedido;
 }): Promise<ResultadoIA> {
   try {
+    const { apiKey, ativoDesde } = await obterConfigIA();
+
+    // Trava de segurança pedida explicitamente: a IA só responde mensagens
+    // NOVAS, a partir do momento em que foi ligada (chave salva pela 1ª vez).
+    // Sem confirmação de data, ou mensagem anterior a isso, nunca responde
+    // sozinha — a conversa segue 100% manual, como sempre foi.
+    const mensagemEm = opts.contexto?.mensagemEm;
+    if (!ativoDesde || !mensagemEm || new Date(mensagemEm).getTime() < new Date(ativoDesde).getTime()) {
+      return { ok: true, autoSend: false, rascunho: null };
+    }
+
     // Mesma mensagem não pode gerar duas respostas (reenvio de webhook, corrida
     // entre eventos etc.) — reaproveita a mesma trava de idempotência do push.
     const mensagemId = opts.contexto?.mensagemId;
@@ -343,7 +357,7 @@ export async function responderComIA(opts: {
 
     const systemPrompt = montarSystemPrompt(conhecimento, fatos.texto);
     const userPrompt = montarUserPrompt(historico, opts.perguntaTexto, opts.comprador);
-    const bruto = await chamarClaude(systemPrompt, userPrompt);
+    const bruto = await chamarClaude(systemPrompt, userPrompt, apiKey);
     const json = extrairJson(bruto);
 
     const registrarPendente = async (resposta: string | null, motivo: string) => {

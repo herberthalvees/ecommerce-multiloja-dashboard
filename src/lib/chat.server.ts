@@ -44,7 +44,7 @@ export type Conversa = {
   card_produto?: boolean;
 };
 
-function nanoParaIso(v: unknown): string | null {
+export function nanoParaIso(v: unknown): string | null {
   const n = Number(v);
   if (!Number.isFinite(n) || n <= 0) return null;
   // A Shopee retorna timestamps em segundos ou nanossegundos dependendo do campo.
