@@ -41,6 +41,7 @@ export type Conversa = {
   ultima_em: string | null;
   /** A última mensagem da conversa foi enviada pelo comprador (ou seja, ainda não respondida). */
   pendente: boolean;
+  card_produto?: boolean;
 };
 
 function nanoParaIso(v: unknown): string | null {
@@ -51,14 +52,18 @@ function nanoParaIso(v: unknown): string | null {
   return new Date(ms).toISOString();
 }
 
-export async function listarConversas(lojaId?: number) {
+export async function listarConversas(lojaId?: number, incluirCardProduto = false) {
   const r = await comRetry(
     (c, id) => getConversationList(c.access_token, c.shop_id, id, { pageSize: 25 }),
     lojaId,
   );
   if (!r.ok) return r;
   const lista = ((r.data as any)?.response?.conversations ?? []) as any[];
-  const conversas: Conversa[] = lista.map((c) => {
+  // Conversas cuja última mensagem é só um card de produto (comprador abriu o chat
+  // pela página do anúncio) não são interação real: ficam fora da lista.
+  const conversas: Conversa[] = lista
+    .filter((c) => incluirCardProduto || String(c.latest_message_type ?? "").toLowerCase() !== "product" && String(c.latest_message_type ?? "").toLowerCase() !== "variation_card")
+    .map((c) => {
     const remetente =
       c.latest_message_from_id ?? c.last_message_from_id ?? c.latest_message_sender_id ?? null;
     const naoLidas = Number(c.unread_count ?? 0);
@@ -80,6 +85,7 @@ export async function listarConversas(lojaId?: number) {
       nao_lidas: naoLidas,
       ultima_em: nanoParaIso(c.last_message_timestamp),
       pendente,
+      card_produto: ["product", "variation_card"].includes(String(c.latest_message_type ?? "").toLowerCase()),
     };
   });
   return { ok: true as const, conversas };
@@ -91,6 +97,10 @@ export type Mensagem = {
   texto: string;
   tipo: string;
   em: string | null;
+  /** Anúncio do card de produto, quando a mensagem é um card. */
+  item_id?: number | null;
+  /** Pedido do card "O cliente está perguntando sobre este pedido". */
+  order_sn?: string | null;
 };
 
 export async function listarMensagens(conversationId: string, buyerId?: string, lojaId?: number) {
@@ -120,6 +130,8 @@ export async function listarMensagens(conversationId: string, buyerId?: string, 
             : "",
       tipo: String(m.message_type ?? "text"),
       em: nanoParaIso(m.created_timestamp),
+      item_id: acharItemId(m.content),
+      order_sn: m.content?.order_sn ? String(m.content.order_sn) : null,
     }))
     .sort((a, b) => (a.em ?? "").localeCompare(b.em ?? ""));
   return { ok: true as const, mensagens };
@@ -134,10 +146,18 @@ export async function enviarMensagem(input: {
   /** "ia" = enviado pelo agente automático (não alimenta o aprendizado,
    * senão a IA ficaria "aprendendo" com as próprias respostas). */
   origem?: "humano" | "ia";
+  itemId?: number;
 }) {
   const lojaId = await resolverLojaId(input.lojaId);
+  if (input.itemId) {
+    // O cartão só pode apontar para um produto disponível da loja desta conversa.
+    const { data, error } = await supabaseAdmin.from("produtos").select("item_id")
+      .eq("loja_id", lojaId ?? 0).eq("item_id", input.itemId).eq("status_item", "NORMAL")
+      .gt("estoque_disponivel", 0).limit(1);
+    if (error || !data?.length) return { ok: false as const, error: "produto indisponível na loja da conversa" };
+  }
   const r = await comRetry(
-    (c, id) => sendChatMessage(c.access_token, c.shop_id, id, input.toId, input.texto),
+    (c, id) => sendChatMessage(c.access_token, c.shop_id, id, input.toId, input.texto, input.itemId),
     input.lojaId,
   );
   await supabaseAdmin.from("chat_envios").insert({
@@ -160,4 +180,13 @@ export async function enviarMensagem(input: {
   }
 
   return r.ok ? { ok: true as const } : { ok: false as const, error: r.error };
+}
+
+/** Procura o item_id em qualquer card (anúncio, produto ou variação), sem depender do formato exato. */
+function acharItemId(c: any, prof = 0): number | null {
+  if (!c || typeof c !== "object" || prof > 4) return null;
+  const v = c.item_id ?? c.itemid;
+  if (v && Number(v) > 0) return Number(v);
+  for (const k of Object.keys(c)) { const r = acharItemId(c[k], prof + 1); if (r) return r; }
+  return null;
 }

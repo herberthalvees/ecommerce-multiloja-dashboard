@@ -8,6 +8,419 @@
       "when": 1790138336542,
       "tag": "0000_corrige_ads_horario_multi_loja",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1790299885264,
+      "tag": "0001_registrar_custo_multi_loja",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790301022583,
+      "tag": "0002_acelera_avaliacoes",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790392027207,
+      "tag": "0003_dre_receita_bruta_inclui_cancelados",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790534793996,
+      "tag": "0004_faturamento_por_produtos_alinhado_pedidos",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790541415392,
+      "tag": "0005_dre_fechamento_mensal",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1790541469547,
+      "tag": "0006_dre_fechar_mes_permissao",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1790746472770,
+      "tag": "0007_conta_demo",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1790746786596,
+      "tag": "0008_conta_demo_filtro_todas",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1790803825745,
+      "tag": "0009_indice_receita_itens",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1790803862012,
+      "tag": "0010_indice_cobertura_pedidos_dash",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1790803911701,
+      "tag": "0011_indices_pedidos_listagem",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1790803939707,
+      "tag": "0012_indice_avaliacoes_respostas",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1790825107175,
+      "tag": "0013_taxa_fixa_shopee_450_a_partir_2026_10_01",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1790830470181,
+      "tag": "0014_taxa_efetiva_20pct_todos_pedidos",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1790855778487,
+      "tag": "0015_reverter_taxa_20pct_visoes",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1790980668492,
+      "tag": "0016_carteira_resumo_rapido",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792339950954,
+      "tag": "0017_dreamai_ads_consolidados_por_loja_dia",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792465411838,
+      "tag": "0018_visoes_privadas_agente_leitura",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792465678548,
+      "tag": "0019_agente_revogar_escrita_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1792467770008,
+      "tag": "0020_ads_campanha_config_hist",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792467876573,
+      "tag": "0021_ads_config_hist_revogar",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1792624544510,
+      "tag": "0022_ads_dia_brasilia_explicito",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1792630552216,
+      "tag": "0023_top_produtos_por_loja_e_variacao",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1792631452329,
+      "tag": "0024_pos_venda_filtros_avaliou_recorrente",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1792631497314,
+      "tag": "0025_pos_venda_contatos_lista_limpa",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1792631637147,
+      "tag": "0026_pos_venda_contatos_ordem_pedidos",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1792634426760,
+      "tag": "0027_pos_venda_contatos_rapido",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1792634610434,
+      "tag": "0028_pos_venda_contatos_aval_direta",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1792634776502,
+      "tag": "0029_pos_venda_contatos_ordem_coluna",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1792634905324,
+      "tag": "0030_pos_venda_contatos_coluna_loja",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1792635612496,
+      "tag": "0031_pos_venda_historico_pedidos_contato",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1793146371013,
+      "tag": "0032_dashboard_produtos_variacoes",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1793146750520,
+      "tag": "0033_dashboard_produto_painel",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1793147179039,
+      "tag": "0034_dashboard_produtos_variacoes_taxas",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1794224801580,
+      "tag": "0035_dre_linha_difal",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1794224843752,
+      "tag": "0036_dre_linha_difal_funcoes",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796078010980,
+      "tag": "0037_agente_vendas_diario_rpc",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796081758872,
+      "tag": "0038_agente_ads_diario_rpc",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796119576485,
+      "tag": "0039_produtos_ads_sem_venda",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796588478717,
+      "tag": "0040_estoque_caixas_saldo_compartilhado",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796595364464,
+      "tag": "0041_estoque_identidade_independente_titulo",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796601536588,
+      "tag": "0042_estoque_entrada_por_caixa_predefinida",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796601914201,
+      "tag": "0043_estoque_entrada_caixa_valida_cada_sku",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796603053138,
+      "tag": "0044_estoque_novos_itens_obrigatorios",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796605189439,
+      "tag": "0045_estoque_cadastro_manual_campos_opcionais",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796608167602,
+      "tag": "0046_estoque_variacao_multiplos_saldos",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796643316114,
+      "tag": "0047_estoque_historico_vendas_global",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796645209373,
+      "tag": "0048_estoque_baixa_agrupada_sem_devolucao_parcial",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796661687116,
+      "tag": "0049_estoque_baixa_apos_nota_fiscal",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796661867744,
+      "tag": "0050_estoque_historico_limpar",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796662393027,
+      "tag": "0051_estoque_baixa_status_processado",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796680337484,
+      "tag": "0052_estoque_custo_medio_ponderado",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796681132818,
+      "tag": "0053_estoque_custo_medio_precisao_unitario",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796681583971,
+      "tag": "0054_estoque_custo_atual_previa",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796690677817,
+      "tag": "0055_chat_atendimento_automatico",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796692253190,
+      "tag": "0056_chat_auto_compatibilidade",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796694182539,
+      "tag": "0057_chat_auto_regras",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796940569835,
+      "tag": "0058_estoque_mobile_realtime_privado",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797021575401,
+      "tag": "0059_estoque_custo_nas_saidas",
+      "breakpoints": true
     }
   ]
 }

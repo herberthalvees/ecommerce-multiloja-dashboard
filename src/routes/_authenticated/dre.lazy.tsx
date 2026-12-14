@@ -133,7 +133,7 @@ function DrePage() {
   const { data, isLoading } = useQuery({
     queryKey: ["dre-mensal", ano, mes, lojaId],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("dre_mensal", {
+      const { data, error } = await (supabase as any).rpc("dre_mensal_contabil", {
         p_ano: ano,
         p_mes: mes,
         p_loja_id: lojaId ?? undefined,
@@ -209,6 +209,15 @@ function DrePage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">DRE Mensal</h1>
           <p className="text-sm text-muted-foreground">Demonstrativo de resultado do exercício</p>
+          {data?.fechado ? (
+            <Badge variant="secondary" className="mt-1 gap-1">
+              🔒 Mês fechado
+              {data?.fechado_em &&
+                ` em ${format(new Date(data.fechado_em), "dd/MM/yyyy", { locale: ptBR })}`}
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="mt-1">Mês aberto — atualiza com as sincronizações</Badge>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="icon" onClick={() => mover(-1)} aria-label="Mês anterior">
@@ -240,6 +249,18 @@ function DrePage() {
             <CardContent className="divide-y">
               <Linha label="Receita Bruta" valor={data?.receita_bruta} />
               <Linha label="(-) Cancelamentos" valor={data?.cancelamentos} tone="negative" />
+              <Linha
+                label="(-) Não pagos / devolvidos"
+                valor={data?.nao_pagos}
+                tone="negative"
+              />
+              {Number(data?.estornos_receita ?? 0) > 0 && (
+                <Linha
+                  label="(-) Devoluções/cancelamentos de meses anteriores"
+                  valor={data?.estornos_receita}
+                  tone="negative"
+                />
+              )}
               <Linha label="= Receita Líquida" valor={data?.receita_liquida} strong />
             </CardContent>
           </Card>
@@ -257,6 +278,9 @@ function DrePage() {
                 tone="negative"
                 badge={<Badge variant="secondary">{pct(data?.cmv_pct)}</Badge>}
               />
+              {Number(data?.estornos_cmv ?? 0) > 0 && (
+                <Linha label="(+) CMV estornado de meses anteriores" valor={data?.estornos_cmv} />
+              )}
               <div className="pt-2">
                 <Linha
                   label="= Lucro Bruto"
@@ -376,6 +400,14 @@ function DrePage() {
                 tone="negative"
                 badge={<Badge variant="secondary">{pct(data?.devolucoes_pct)}</Badge>}
               />
+              {Number(data?.difal ?? 0) !== 0 && (
+                <Linha
+                  label="(-) DIFAL (ICMS descontado pela Shopee)"
+                  valor={data?.difal}
+                  tone="negative"
+                  badge={<Badge variant="secondary">{pct(data?.difal_pct)}</Badge>}
+                />
+              )}
               <div className="pt-2">
                 <Linha
                   label="= Resultado Operacional"

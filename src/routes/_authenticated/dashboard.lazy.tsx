@@ -1,3 +1,4 @@
+import { useEhDemo } from "@/lib/demo";
 import { createLazyFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -31,6 +32,7 @@ import {
   CartesianGrid,
   Legend,
   Cell,
+  LabelList,
 } from "recharts";
 import {
   Snowflake,
@@ -43,6 +45,8 @@ import {
 import { CheckCircle2, AlertCircle, XCircle } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { DashboardProdutos, produtosVariacoesQuery } from "@/components/dashboard-produtos";
+import { OpcaoProduto } from "@/components/opcao-produto";
 
 export const Route = createLazyFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
@@ -50,12 +54,48 @@ export const Route = createLazyFileRoute("/_authenticated/dashboard")({
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-const brlAbrev = (v: number) => {
-  const abs = Math.abs(v);
-  if (abs >= 1_000_000) return `R$ ${(v / 1_000_000).toFixed(1)}M`;
-  if (abs >= 1_000) return `R$ ${(v / 1_000).toFixed(1)}k`;
-  return `R$ ${v.toFixed(0)}`;
+const brlAbrev = (v: number) => brl(v);
+
+// Rótulo de dados com contorno escuro atrás do texto, para ler bem sobre linhas e barras.
+const rotuloGrafico = (
+  props: any,
+  fmt: (v: number) => string,
+  cor: string,
+  dy: number,
+  fonte: number,
+) => {
+  const { x, y, value } = props;
+  const v = Number(value);
+  if (!v || v <= 0 || x == null || y == null) return null;
+  return (
+    <text
+      x={x}
+      y={y + dy}
+      textAnchor="middle"
+      fontSize={fonte}
+      fontWeight={700}
+      fill={cor}
+      stroke="var(--background)"
+      strokeWidth={3}
+      paintOrder="stroke"
+      style={{ pointerEvents: "none" }}
+    >
+      {fmt(v)}
+    </text>
+  );
 };
+// Topo "arredondado" de um eixo (0..max), como o gráfico escolheria, para compararmos
+// a altura das linhas sem precisar da escala interna do recharts.
+const MULTIPLICADORES_EIXO = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+const topoEixo = (max: number, inteiro = false) => {
+  if (!max || max <= 0) return 1;
+  const expoente = Math.pow(10, Math.floor(Math.log10(max)));
+  const base = max / expoente;
+  const mult = MULTIPLICADORES_EIXO.find((m) => base <= m + 1e-9) ?? 10;
+  const topo = mult * expoente;
+  return inteiro ? Math.max(1, Math.round(topo)) : topo;
+};
+
 const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
 const toISO = (d: Date) => format(d, "yyyy-MM-dd");
 const fmtBR = (d: Date) => format(d, "dd/MM/yyyy");
@@ -200,10 +240,11 @@ function DashboardPage() {
     },
   });
   const notConnected = !loadConn && !(conexoes ?? []).some((c) => c.shop_id);
+  const ehDemo = useEhDemo();
 
   const {
-    data: kpis,
-    isLoading: loadKpis,
+    data: kpisLoja,
+    isLoading: loadKpisLoja,
     error: erroKpis,
   } = useQuery({
     queryKey: ["kpis", p_de, p_ate, lojaId],
@@ -246,7 +287,7 @@ function DashboardPage() {
     retry: 2,
   });
 
-  const { data: kpisPrev, isLoading: loadKpisPrev } = useQuery({
+  const { data: kpisPrevLoja, isLoading: loadKpisPrevLoja } = useQuery({
     queryKey: ["kpis-anterior", p_prev_de, p_prev_ate, minutoMax, lojaId],
     queryFn: async () => {
       const { data, error } =
@@ -287,7 +328,7 @@ function DashboardPage() {
     retry: 2,
   });
 
-  const { data: serie, isLoading: loadSerie } = useQuery({
+  const { data: serieLoja, isLoading: loadSerieLoja } = useQuery({
     queryKey: ["serie", p_de, p_ate, lojaId],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("dashboard_serie_periodo" as any, {
@@ -335,24 +376,8 @@ function DashboardPage() {
     retry: 2,
   });
 
-  const { data: recentes, isLoading: loadRec } = useQuery({
-    queryKey: ["recentes", lojaId],
-    queryFn: async () => {
-      let q = supabase
-        .from("pedidos")
-        .select("order_sn, status, valor_total, comprador_username, data_criacao_pedido")
-        .order("data_criacao_pedido", { ascending: false, nullsFirst: false })
-        .limit(10);
-      if (lojaId != null) q = (q as any).eq("loja_id", lojaId);
-      const { data, error } = await q;
-      if (error) throw error;
-      return data ?? [];
-    },
-    placeholderData: (prev) => prev,
-    staleTime: 60_000,
-  });
 
-  const { data: serieHora, isLoading: loadHora } = useQuery({
+  const { data: serieHoraLoja, isLoading: loadHoraLoja } = useQuery({
     queryKey: ["serie-horaria", p_de, p_ate, lojaId],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("dashboard_serie_horaria" as any, {
@@ -373,7 +398,6 @@ function DashboardPage() {
     retry: 2,
   });
 
-  const semDadosHora = (serieHora ?? []).every((h) => h.pedidos === 0 && h.faturamento === 0);
 
   const { data: transito, isLoading: loadTransito } = useQuery({
     queryKey: ["pedidos-em-transito", lojaId],
@@ -396,7 +420,7 @@ function DashboardPage() {
     retry: 2,
   });
 
-  const { data: ads, isLoading: loadAds } = useQuery({
+  const { data: adsLoja, isLoading: loadAdsLoja } = useQuery({
     queryKey: ["ads-resumo", p_de, p_ate, lojaId],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("ads_resumo" as any, {
@@ -419,6 +443,96 @@ function DashboardPage() {
     staleTime: 60_000,
     retry: 2,
   });
+
+  // Filtro de produto: uma única chamada traz cards, comparativo e gráficos do produto.
+  const [prodChave, setProdChave] = useState<string>("todos");
+  const { data: listaProdutos } = useQuery(produtosVariacoesQuery(p_de, p_ate, lojaId));
+  const prodSel =
+    prodChave !== "todos" ? (listaProdutos ?? []).find((p) => p.chave === prodChave) : undefined;
+  const prodItemId = prodChave !== "todos" ? Number(prodChave.split("-")[1]) : null;
+  const prodLojaId = prodChave !== "todos" ? Number(prodChave.split("-")[0]) : null;
+  const { data: painelProd, isLoading: loadProd } = useQuery({
+    queryKey: ["dash-produto-painel", p_de, p_ate, p_prev_de, p_prev_ate, minutoMax, prodLojaId, prodItemId],
+    enabled: prodItemId != null,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("dashboard_produto_painel" as any, {
+        p_de,
+        p_ate,
+        p_prev_de,
+        p_prev_ate,
+        p_minuto_max: minutoMax,
+        p_loja_id: prodLojaId,
+        p_item_id: prodItemId,
+      });
+      if (error) throw error;
+      const d = (data ?? {}) as any;
+      const mapK = (r: any) => ({
+        pedidosValidos: Number(r?.pedidos_validos ?? 0),
+        unidades: Number(r?.unidades ?? 0),
+        faturamento: Number(r?.faturamento ?? 0),
+        ticketMedio: Number(r?.ticket_medio ?? 0),
+        cancelados: Number(r?.pedidos_cancelados ?? 0),
+        valorCancelado: Number(r?.valor_cancelado ?? 0),
+        devolvidos: Number(r?.pedidos_devolvidos ?? 0),
+        valorDevolvido: Number(r?.valor_devolvido ?? 0),
+        taxas: Number(r?.taxas ?? 0),
+        taxasPct: Number(r?.taxas_pct ?? 0),
+        custoTotal: Number(r?.custo_total ?? 0),
+        custoPct: Number(r?.custo_pct ?? 0),
+        coberturaCusto: Number(r?.cobertura_custo ?? 0),
+        imposto: Number(r?.imposto ?? 0),
+        impostoPct: Number(r?.imposto_pct ?? 0),
+        valorLiquido: Number(r?.valor_liquido ?? 0),
+        lucroSemAds: Number(r?.lucro_sem_ads ?? 0),
+        lucroSemAdsPct: Number(r?.lucro_sem_ads_pct ?? 0),
+        lucroComAds: Number(r?.lucro_com_ads ?? 0),
+        lucroComAdsPct: Number(r?.lucro_com_ads_pct ?? 0),
+        lucroMedio: Number(r?.lucro_medio ?? 0),
+      });
+      const k = mapK(d.kpis);
+      const inv = Number(d.kpis?.ads_investimento ?? 0);
+      const rec = Number(d.kpis?.ads_receita ?? 0);
+      return {
+        kpis: k,
+        kpisPrev: mapK(d.kpis_prev),
+        serie: ((d.serie as any[]) ?? []).map((r) => ({
+          periodo: String(r.periodo),
+          rotulo: String(r.rotulo),
+          pedidos: Number(r.pedidos ?? 0),
+          faturamento: Number(r.faturamento ?? 0),
+          parcial: Boolean(r.parcial),
+        })),
+        serieHora: ((d.serie_hora as any[]) ?? []).map((r) => ({
+          rotulo: String(r.rotulo),
+          pedidos: Number(r.pedidos ?? 0),
+          faturamento: Number(r.faturamento ?? 0),
+          ads: 0,
+        })),
+        ads: {
+          investimento: inv,
+          receita: rec,
+          pedidos: Number(d.kpis?.ads_pedidos ?? 0),
+          roas: inv ? rec / inv : 0,
+          acos: rec ? (100 * inv) / rec : 0,
+          tacos: k.faturamento ? (100 * inv) / k.faturamento : 0,
+        },
+      };
+    },
+    placeholderData: (prev) => prev,
+    staleTime: 60_000,
+    retry: 2,
+  });
+  const comProd = prodItemId != null;
+  const kpis = comProd ? painelProd?.kpis : kpisLoja;
+  const kpisPrev = comProd ? painelProd?.kpisPrev : kpisPrevLoja;
+  const serie = comProd ? painelProd?.serie : serieLoja;
+  const serieHora = comProd ? painelProd?.serieHora : serieHoraLoja;
+  const ads = comProd ? painelProd?.ads : adsLoja;
+  const loadKpis = comProd ? loadProd : loadKpisLoja;
+  const loadKpisPrev = comProd ? loadProd : loadKpisPrevLoja;
+  const loadSerie = comProd ? loadProd : loadSerieLoja;
+  const loadHora = comProd ? loadProd : loadHoraLoja;
+  const loadAds = comProd ? loadProd : loadAdsLoja;
 
   const { data: cancelados, isLoading: loadCanc } = useQuery({
     queryKey: ["cancelados", p_de, p_ate, lojaId],
@@ -467,6 +581,56 @@ function DashboardPage() {
     retry: 2,
   });
 
+  const semDadosHora = (serieHora ?? []).every((h) => h.pedidos === 0 && h.faturamento === 0);
+
+  // Topo de cada eixo calculado do mesmo jeito que o gráfico faria. Serve para saber a
+  // altura relativa de cada linha e esconder o rótulo de Ads quando ele cola em cima do
+  // valor de Vendido ou de Pedidos (ex.: madrugadas em que as três linhas se encostam).
+  const serieHoraData = serieHora ?? [];
+  const topoEixoEsq = topoEixo(
+    Math.max(0, ...serieHoraData.map((h) => Math.max(h.faturamento, h.ads))),
+  );
+  const topoEixoDir = topoEixo(
+    Math.max(0, ...serieHoraData.map((h) => h.pedidos)),
+    true,
+  );
+  // Rótulos sem "R$" (o eixo já mostra) para caber nos 24 horários.
+  const numCurto = (v: number) => {
+    if (v >= 1_000) return `${(v / 1_000).toFixed(1).replace(".", ",")}k`;
+    return v.toFixed(0);
+  };
+  const fonteHora = isMobile ? 8 : 9;
+  const alturas = (i: number) => {
+    const h = serieHoraData[i];
+    if (!h) return null;
+    return {
+      f: h.faturamento / topoEixoEsq,
+      p: h.pedidos / topoEixoDir,
+      a: h.ads / topoEixoEsq,
+    };
+  };
+  // No celular, só horários pares, para não amontoar.
+  const pulaHora = (i: number) => isMobile && i % 2 === 1;
+  // Vendido fica do lado de fora: acima se for a linha mais alta, abaixo se for a mais baixa.
+  const rotuloVendido = (p: any) => {
+    const al = alturas(p.index ?? 0);
+    if (!al || pulaHora(p.index ?? 0)) return null;
+    const acima = al.f >= al.p - 0.02;
+    return rotuloGrafico(p, numCurto, "var(--color-chart-1)", acima ? -9 : 15, fonteHora);
+  };
+  const rotuloPedidos = (p: any) => {
+    const al = alturas(p.index ?? 0);
+    if (!al || pulaHora(p.index ?? 0)) return null;
+    const vendidoAcima = al.f >= al.p - 0.02;
+    return rotuloGrafico(p, (v) => String(v), "var(--color-chart-2)", vendidoAcima ? 15 : -9, fonteHora);
+  };
+  const rotuloAds = (p: any) => {
+    const al = alturas(p.index ?? 0);
+    if (!al || pulaHora(p.index ?? 0)) return null;
+    // Só mostra quando o Ads está bem abaixo das outras duas linhas (sem disputar espaço).
+    if (Math.min(al.f, al.p) - al.a < 0.2) return null;
+    return rotuloGrafico(p, numCurto, "var(--color-chart-3)", -7, fonteHora);
+  };
   const rangeLabel = de.getTime() === ate.getTime() ? fmtBR(de) : `${fmtBR(de)} a ${fmtBR(ate)}`;
 
   return (
@@ -529,6 +693,21 @@ function DashboardPage() {
           <span className="hidden text-xs text-muted-foreground md:inline tabular-nums">
             {rangeLabel}
           </span>
+          <Select value={prodChave} onValueChange={setProdChave}>
+            <SelectTrigger className="w-full min-w-44 flex-1 sm:w-64 sm:flex-none" title="Filtrar todo o painel por um produto">
+              <SelectValue placeholder="Todos os produtos" />
+            </SelectTrigger>
+            <SelectContent className="max-h-80">
+              <SelectItem value="todos">Todos os produtos</SelectItem>
+              {[...(listaProdutos ?? [])]
+                .sort((a, b) => b.receita - a.receita)
+                .map((p) => (
+                  <SelectItem key={p.chave} value={p.chave}>
+                    <OpcaoProduto imagem={p.imagem_url} nome={p.produto} max={55} />
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
           <Select
             value={preset}
             onValueChange={(v) => {
@@ -590,7 +769,7 @@ function DashboardPage() {
         </div>
       </div>
 
-      {notConnected && (
+      {notConnected && !ehDemo && (
         <Card className="relative overflow-hidden border-primary/30 bg-gradient-to-br from-primary/10 via-background to-background">
           <div
             className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/20 blur-3xl"
@@ -621,6 +800,22 @@ function DashboardPage() {
         </Card>
       )}
 
+      {comProd && (
+        <div className="flex flex-col gap-2 rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <span className="font-medium">Filtrando por produto:</span>{" "}
+            <span className="truncate">{prodSel?.produto ?? `ID ${prodItemId}`}</span>
+            <div className="text-xs text-muted-foreground">
+              Cards, comparativo e gráficos mostram só este produto (Ads da campanha dele).
+              Em trânsito, Top 10, Curva ABC e cancelados continuam da loja toda. Ads por hora não
+              existe por produto.
+            </div>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => setProdChave("todos")}>
+            Limpar filtro
+          </Button>
+        </div>
+      )}
       {erroKpis && (
         <Card className="border-destructive/40 bg-destructive/10">
           <CardContent className="flex items-center gap-3 p-4 text-sm">
@@ -1074,6 +1269,20 @@ function DashboardPage() {
                           {(serie ?? []).map((entry, i) => (
                             <Cell key={i} fillOpacity={entry.parcial ? 0.4 : 1} />
                           ))}
+                          <LabelList
+                            dataKey="faturamento"
+                            content={(p: any) => {
+                              const total = (serie ?? []).length;
+                              if (total > 14 && (p.index ?? 0) % 2 !== 0) return null;
+                              return rotuloGrafico(
+                                p,
+                                brlAbrev,
+                                "var(--muted-foreground)",
+                                -6,
+                                isMobile ? 9 : 10,
+                              );
+                            }}
+                          />
                         </Bar>
                         <Line
                           yAxisId="right"
@@ -1187,6 +1396,8 @@ function DashboardPage() {
                   <YAxis
                     yAxisId="left"
                     width={isMobile ? 46 : 60}
+                    domain={[0, topoEixoEsq]}
+                    allowDecimals={false}
                     tick={{ fontSize: isMobile ? 10 : 11, fill: "var(--muted-foreground)" }}
                     stroke="var(--border)"
                     tickFormatter={(v) => brlAbrev(Number(v))}
@@ -1195,6 +1406,7 @@ function DashboardPage() {
                     yAxisId="right"
                     orientation="right"
                     width={isMobile ? 32 : 60}
+                    domain={[0, topoEixoDir]}
                     allowDecimals={false}
                     tick={{ fontSize: isMobile ? 10 : 11, fill: "var(--muted-foreground)" }}
                     stroke="var(--border)"
@@ -1230,7 +1442,12 @@ function DashboardPage() {
                     strokeWidth={2}
                     dot={{ r: 2 }}
                     activeDot={{ r: 4 }}
-                  />
+                  >
+                    <LabelList
+                      dataKey="faturamento"
+                      content={rotuloVendido}
+                    />
+                  </Line>
                   <Line
                     yAxisId="right"
                     type="monotone"
@@ -1240,7 +1457,12 @@ function DashboardPage() {
                     strokeWidth={1.5}
                     dot={{ r: 2 }}
                     activeDot={{ r: 4 }}
-                  />
+                  >
+                    <LabelList
+                      dataKey="pedidos"
+                      content={rotuloPedidos}
+                    />
+                  </Line>
                   <Line
                     yAxisId="left"
                     type="monotone"
@@ -1250,7 +1472,9 @@ function DashboardPage() {
                     strokeWidth={1.5}
                     strokeDasharray="4 4"
                     dot={false}
-                  />
+                  >
+                    <LabelList dataKey="ads" content={rotuloAds} />
+                  </Line>
                 </ComposedChart>
               </ResponsiveContainer>
             )}
@@ -1258,52 +1482,13 @@ function DashboardPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Pedidos recentes</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {loadRec ? (
-            <div className="space-y-2">
-              {[...Array(5)].map((_, i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ))}
-            </div>
-          ) : (recentes ?? []).length === 0 ? (
-            <EmptyMini msg="Nenhum pedido ainda. Conecte a loja em Configurações." />
-          ) : (
-            <div className="divide-y divide-border">
-              {(recentes ?? []).map((p) => (
-                <div
-                  key={p.order_sn}
-                  className="flex items-center justify-between gap-3 py-3 text-sm"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="font-medium truncate">#{p.order_sn}</div>
-                    <div className="text-xs text-muted-foreground truncate">
-                      {p.comprador_username ?? "—"} ·{" "}
-                      {p.data_criacao_pedido
-                        ? new Date(p.data_criacao_pedido).toLocaleString("pt-BR")
-                        : "—"}
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
-                    <Badge
-                      variant="secondary"
-                      className="max-w-[9rem] truncate text-[10px] sm:text-xs"
-                    >
-                      {p.status ?? "—"}
-                    </Badge>
-                    <span className="tabular-nums font-medium">
-                      {brl(Number(p.valor_total ?? 0))}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <DashboardProdutos
+        p_de={p_de}
+        p_ate={p_ate}
+        lojaId={lojaId}
+        filtro={prodChave}
+        setFiltro={setProdChave}
+      />
     </div>
   );
 }
@@ -1417,6 +1602,26 @@ function CurvaAbcTable({
   }>;
   loading: boolean;
 }) {
+  type Col = "produto" | "sku" | "unidades" | "receita" | "participacao" | "acumulado" | "classe";
+  const [sort, setSort] = useState<{ col: Col; dir: "asc" | "desc" } | null>(null);
+  const ordenados = useMemo(() => {
+    if (!sort) return data;
+    const m = sort.dir === "asc" ? 1 : -1;
+    return [...data].sort((a, b) => {
+      const va = a[sort.col];
+      const vb = b[sort.col];
+      if (typeof va === "number" && typeof vb === "number") return (va - vb) * m;
+      return String(va ?? "").localeCompare(String(vb ?? ""), "pt-BR", { numeric: true }) * m;
+    });
+  }, [data, sort]);
+  const clicar = (col: Col) =>
+    setSort((s) =>
+      s?.col !== col
+        ? { col, dir: col === "produto" || col === "sku" || col === "classe" ? "asc" : "desc" }
+        : s.dir === "desc"
+          ? { col, dir: "asc" }
+          : { col, dir: "desc" },
+    );
   if (loading) return <Skeleton className="h-72 w-full" />;
   if (!data.length)
     return (
@@ -1432,6 +1637,20 @@ function CurvaAbcTable({
       : c === "B"
         ? "bg-[color:var(--warning)]/15 text-[color:var(--warning)] border-[color:var(--warning)]/30"
         : "bg-muted text-muted-foreground border-border";
+  const Th = ({ col, label, align }: { col: Col; label: string; align: string }) => (
+    <th className={`px-3 py-2 ${align}`}>
+      <button
+        type="button"
+        onClick={() => clicar(col)}
+        className="inline-flex items-center gap-1 uppercase hover:text-foreground"
+      >
+        {label}
+        <span className="text-[10px]">
+          {sort?.col === col ? (sort.dir === "asc" ? "▲" : "▼") : "↕"}
+        </span>
+      </button>
+    </th>
+  );
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">
@@ -1442,17 +1661,17 @@ function CurvaAbcTable({
         <table className="w-full min-w-[600px] text-sm">
           <thead className="sticky top-0 bg-muted/50 text-xs uppercase text-muted-foreground">
             <tr>
-              <th className="px-3 py-2 text-left">Produto</th>
-              <th className="px-3 py-2 text-left">SKU</th>
-              <th className="px-3 py-2 text-right">Un.</th>
-              <th className="px-3 py-2 text-right">Receita</th>
-              <th className="px-3 py-2 text-right">Part.</th>
-              <th className="px-3 py-2 text-right">Acum.</th>
-              <th className="px-3 py-2 text-center">Classe</th>
+              <Th col="produto" label="Produto" align="text-left" />
+              <Th col="sku" label="SKU" align="text-left" />
+              <Th col="unidades" label="Un." align="text-right" />
+              <Th col="receita" label="Receita" align="text-right" />
+              <Th col="participacao" label="Part." align="text-right" />
+              <Th col="acumulado" label="Acum." align="text-right" />
+              <Th col="classe" label="Classe" align="text-center" />
             </tr>
           </thead>
           <tbody>
-            {data.map((r, i) => (
+            {ordenados.map((r, i) => (
               <tr key={r.sku + i} className="border-t hover:bg-muted/30">
                 <td className="max-w-[200px] truncate px-3 py-2 sm:max-w-[240px]" title={r.produto}>
                   {r.produto}

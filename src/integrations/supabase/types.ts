@@ -14,6 +14,49 @@ export type Database = {
   }
   public: {
     Tables: {
+      ads_campanha_config_hist: {
+        Row: {
+          campaign_id: number
+          coletado_em: string
+          dia: string
+          item_ids: number[]
+          loja_id: number
+          metodo_lance: string | null
+          nome: string | null
+          orcamento_tipo: string | null
+          orcamento_valor: number | null
+          roas_alvo: number | null
+          status: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: number
+          coletado_em?: string
+          dia: string
+          item_ids?: number[]
+          loja_id: number
+          metodo_lance?: string | null
+          nome?: string | null
+          orcamento_tipo?: string | null
+          orcamento_valor?: number | null
+          roas_alvo?: number | null
+          status?: string | null
+        }
+        Update: {
+          campaign_id?: number
+          coletado_em?: string
+          dia?: string
+          item_ids?: number[]
+          loja_id?: number
+          metodo_lance?: string | null
+          nome?: string | null
+          orcamento_tipo?: string | null
+          orcamento_valor?: number | null
+          roas_alvo?: number | null
+          status?: string | null
+        }
+        Relationships: []
+      }
       ads_campanhas: {
         Row: {
           campaign_id: number
@@ -33,6 +76,7 @@ export type Database = {
           roas: number | null
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           campaign_id: number
           cliques?: number | null
@@ -87,6 +131,7 @@ export type Database = {
           investimento: number
           loja_id: number
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           data: string
@@ -122,6 +167,7 @@ export type Database = {
           loja_id: number
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           chave: string
           created_at?: string
@@ -174,6 +220,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           comentario?: string | null
           comment_id: number
@@ -235,6 +282,7 @@ export type Database = {
           texto: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -275,6 +323,7 @@ export type Database = {
           withdrawal_id: number | null
           withdrawal_type: string | null
         }
+        ComputedFields: never
         Insert: {
           comprador?: string | null
           created_at?: string
@@ -327,6 +376,186 @@ export type Database = {
           },
         ]
       }
+      chat_auto_assuntos: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          id: string
+          ordem: number
+          quando_usar: string
+          resposta: string
+          titulo: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          ordem?: number
+          quando_usar: string
+          resposta: string
+          titulo: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          ordem?: number
+          quando_usar?: string
+          resposta?: string
+          titulo?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      chat_auto_compat: {
+        Row: {
+          ativo: boolean
+          conversation_id: string | null
+          created_at: string
+          fonte: string
+          id: string
+          item_id: number
+          loja_id: number
+          moto: string
+          moto_chave: string | null
+          observacao: string | null
+          produto: string | null
+          serve: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          conversation_id?: string | null
+          created_at?: string
+          fonte?: string
+          id?: string
+          item_id: number
+          loja_id: number
+          moto: string
+          moto_chave?: never
+          observacao?: string | null
+          produto?: string | null
+          serve: boolean
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          conversation_id?: string | null
+          created_at?: string
+          fonte?: string
+          id?: string
+          item_id?: number
+          loja_id?: number
+          moto?: string
+          moto_chave?: never
+          observacao?: string | null
+          produto?: string | null
+          serve?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      chat_auto_registros: {
+        Row: {
+          assunto_id: string | null
+          assunto_titulo: string | null
+          comprador: string | null
+          conversation_id: string
+          created_at: string
+          decisao: string
+          erro: string | null
+          id: string
+          loja_id: number
+          mensagem_id: string
+          resposta: string | null
+          texto_cliente: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          assunto_id?: string | null
+          assunto_titulo?: string | null
+          comprador?: string | null
+          conversation_id: string
+          created_at?: string
+          decisao?: string
+          erro?: string | null
+          id?: string
+          loja_id: number
+          mensagem_id: string
+          resposta?: string | null
+          texto_cliente?: string | null
+        }
+        Update: {
+          assunto_id?: string | null
+          assunto_titulo?: string | null
+          comprador?: string | null
+          conversation_id?: string
+          created_at?: string
+          decisao?: string
+          erro?: string | null
+          id?: string
+          loja_id?: number
+          mensagem_id?: string
+          resposta?: string | null
+          texto_cliente?: string | null
+        }
+        Relationships: []
+      }
+      chat_conhecimento: {
+        Row: {
+          ativo: boolean
+          busca: unknown
+          categoria: string | null
+          created_at: string
+          id: string
+          loja_id: number | null
+          origem: string
+          pergunta: string
+          resposta: string
+          updated_at: string
+          vezes_usada: number
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          busca?: never
+          categoria?: string | null
+          created_at?: string
+          id?: string
+          loja_id?: number | null
+          origem?: string
+          pergunta: string
+          resposta: string
+          updated_at?: string
+          vezes_usada?: number
+        }
+        Update: {
+          ativo?: boolean
+          busca?: never
+          categoria?: string | null
+          created_at?: string
+          id?: string
+          loja_id?: number | null
+          origem?: string
+          pergunta?: string
+          resposta?: string
+          updated_at?: string
+          vezes_usada?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_conhecimento_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_envios: {
         Row: {
           comprador: string | null
@@ -339,6 +568,7 @@ export type Database = {
           texto: string
           to_id: string | null
         }
+        ComputedFields: never
         Insert: {
           comprador?: string | null
           conversation_id?: string | null
@@ -371,6 +601,64 @@ export type Database = {
           },
         ]
       }
+      chat_ia_respostas: {
+        Row: {
+          aprendida: boolean
+          confianca: string
+          conhecimento_usado_id: string | null
+          conversation_id: string | null
+          created_at: string
+          enviada_automaticamente: boolean
+          id: string
+          loja_id: number | null
+          pergunta: string
+          resposta: string | null
+          to_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aprendida?: boolean
+          confianca: string
+          conhecimento_usado_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          enviada_automaticamente?: boolean
+          id?: string
+          loja_id?: number | null
+          pergunta: string
+          resposta?: string | null
+          to_id: string
+        }
+        Update: {
+          aprendida?: boolean
+          confianca?: string
+          conhecimento_usado_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          enviada_automaticamente?: boolean
+          id?: string
+          loja_id?: number | null
+          pergunta?: string
+          resposta?: string | null
+          to_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_ia_respostas_conhecimento_usado_id_fkey"
+            columns: ["conhecimento_usado_id"]
+            isOneToOne: false
+            referencedRelation: "chat_conhecimento"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_ia_respostas_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_respostas_rapidas: {
         Row: {
           ativo: boolean
@@ -381,6 +669,7 @@ export type Database = {
           titulo: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           corpo: string
@@ -401,13 +690,41 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_termos_proibidos: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          id: string
+          substituir_por: string | null
+          termo: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          substituir_por?: string | null
+          termo: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          substituir_por?: string | null
+          termo?: string
+        }
+        Relationships: []
+      }
       config: {
         Row: {
           aliquota_imposto: number
           avaliacoes_auto_ativo: boolean
           avaliacoes_prompt: string
           avaliacoes_usar_ia: boolean
-          eventos: Json
+          chat_auto_ativo: boolean
+          chat_auto_compat_ativo: boolean
+          chat_auto_regras: string
+          eventos: NonNullable<Json>
           id: number
           limite_estoque_baixo: number
           notificacoes_ativas: boolean
@@ -420,12 +737,16 @@ export type Database = {
           updated_at: string
           webhook_whatsapp_url: string | null
         }
+        ComputedFields: never
         Insert: {
           aliquota_imposto?: number
           avaliacoes_auto_ativo?: boolean
           avaliacoes_prompt?: string
           avaliacoes_usar_ia?: boolean
-          eventos?: Json
+          chat_auto_ativo?: boolean
+          chat_auto_compat_ativo?: boolean
+          chat_auto_regras?: string
+          eventos?: NonNullable<Json>
           id?: number
           limite_estoque_baixo?: number
           notificacoes_ativas?: boolean
@@ -443,7 +764,10 @@ export type Database = {
           avaliacoes_auto_ativo?: boolean
           avaliacoes_prompt?: string
           avaliacoes_usar_ia?: boolean
-          eventos?: Json
+          chat_auto_ativo?: boolean
+          chat_auto_compat_ativo?: boolean
+          chat_auto_regras?: string
+          eventos?: NonNullable<Json>
           id?: number
           limite_estoque_baixo?: number
           notificacoes_ativas?: boolean
@@ -468,6 +792,7 @@ export type Database = {
           loja_id: number
           valor: number
         }
+        ComputedFields: never
         Insert: {
           ativa?: boolean
           categoria?: string | null
@@ -508,6 +833,7 @@ export type Database = {
           updated_at: string
           valor_por_pedido: number
         }
+        ComputedFields: never
         Insert: {
           ativa?: boolean
           created_at?: string
@@ -549,6 +875,7 @@ export type Database = {
           produto: string | null
           sku: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           categoria?: string | null
@@ -567,41 +894,165 @@ export type Database = {
         }
         Relationships: []
       }
+      dre_fechamentos: {
+        Row: {
+          fechado_em: string
+          linhas: NonNullable<Json>
+          loja_id: number
+          mes: string
+        }
+        ComputedFields: never
+        Insert: {
+          fechado_em?: string
+          linhas: NonNullable<Json>
+          loja_id: number
+          mes: string
+        }
+        Update: {
+          fechado_em?: string
+          linhas?: NonNullable<Json>
+          loja_id?: number
+          mes?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dre_fechamentos_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      estoque_caixa_itens: {
+        Row: {
+          caixa_id: string
+          created_at: string
+          estoque_item_id: string
+          id: string
+          quantidade: number
+          sku: string
+        }
+        ComputedFields: never
+        Insert: {
+          caixa_id: string
+          created_at?: string
+          estoque_item_id: string
+          id?: string
+          quantidade: number
+          sku: string
+        }
+        Update: {
+          caixa_id?: string
+          created_at?: string
+          estoque_item_id?: string
+          id?: string
+          quantidade?: number
+          sku?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estoque_caixa_itens_caixa_id_fkey"
+            columns: ["caixa_id"]
+            isOneToOne: false
+            referencedRelation: "estoque_caixas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "estoque_caixa_itens_estoque_item_id_fkey"
+            columns: ["estoque_item_id"]
+            isOneToOne: false
+            referencedRelation: "estoque_itens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      estoque_caixas: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          id: string
+          nome: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          nome: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          nome?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      estoque_historico_limpezas: {
+        Row: {
+          limpo_em: string
+          loja_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          limpo_em?: string
+          loja_id: number
+        }
+        Update: {
+          limpo_em?: string
+          loja_id?: number
+        }
+        Relationships: []
+      }
       estoque_itens: {
         Row: {
           ativo: boolean
           created_at: string
+          custo_medio: number | null
           descricao: string | null
           estoque_minimo: number
           id: string
           imagem_url: string | null
           nome: string
           saldo: number
+          sku_referencia: string | null
           unidade: string
+          unidades_por_caixa: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
+          custo_medio?: number | null
           descricao?: string | null
           estoque_minimo?: number
           id?: string
           imagem_url?: string | null
           nome: string
           saldo?: number
+          sku_referencia?: string | null
           unidade?: string
+          unidades_por_caixa?: number | null
           updated_at?: string
         }
         Update: {
           ativo?: boolean
           created_at?: string
+          custo_medio?: number | null
           descricao?: string | null
           estoque_minimo?: number
           id?: string
           imagem_url?: string | null
           nome?: string
           saldo?: number
+          sku_referencia?: string | null
           unidade?: string
+          unidades_por_caixa?: number | null
           updated_at?: string
         }
         Relationships: []
@@ -609,9 +1060,13 @@ export type Database = {
       estoque_movimentos: {
         Row: {
           created_at: string
+          custo_medio_apos: number | null
+          custo_total: number | null
+          custo_unitario: number | null
           estoque_item_id: string
           id: string
           item_id: number | null
+          loja_id: number | null
           marketplace: string | null
           model_id: number | null
           observacao: string | null
@@ -621,11 +1076,16 @@ export type Database = {
           saldo_apos: number | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
+          custo_medio_apos?: number | null
+          custo_total?: number | null
+          custo_unitario?: number | null
           estoque_item_id: string
           id?: string
           item_id?: number | null
+          loja_id?: number | null
           marketplace?: string | null
           model_id?: number | null
           observacao?: string | null
@@ -637,9 +1097,13 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          custo_medio_apos?: number | null
+          custo_total?: number | null
+          custo_unitario?: number | null
           estoque_item_id?: string
           id?: string
           item_id?: number | null
+          loja_id?: number | null
           marketplace?: string | null
           model_id?: number | null
           observacao?: string | null
@@ -671,6 +1135,7 @@ export type Database = {
           model_id: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -712,11 +1177,12 @@ export type Database = {
           id: string
           loja_id: number | null
           notificado: boolean
-          payload: Json
+          payload: NonNullable<Json>
           processado: boolean
           shop_id: number | null
           tipo_evento: string | null
         }
+        ComputedFields: never
         Insert: {
           assinatura_valida?: boolean
           code?: number | null
@@ -725,7 +1191,7 @@ export type Database = {
           id?: string
           loja_id?: number | null
           notificado?: boolean
-          payload: Json
+          payload: NonNullable<Json>
           processado?: boolean
           shop_id?: number | null
           tipo_evento?: string | null
@@ -738,7 +1204,7 @@ export type Database = {
           id?: string
           loja_id?: number | null
           notificado?: boolean
-          payload?: Json
+          payload?: NonNullable<Json>
           processado?: boolean
           shop_id?: number | null
           tipo_evento?: string | null
@@ -753,6 +1219,25 @@ export type Database = {
           },
         ]
       }
+      ia_config: {
+        Row: {
+          anthropic_api_key: string | null
+          id: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          anthropic_api_key?: string | null
+          id?: number
+          updated_at?: string
+        }
+        Update: {
+          anthropic_api_key?: string | null
+          id?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ia_conversas: {
         Row: {
           created_at: string
@@ -761,6 +1246,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -787,6 +1273,7 @@ export type Database = {
           tipo: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           chave: string
           conteudo: string
@@ -813,15 +1300,16 @@ export type Database = {
           created_at: string
           id: string
           msg_id: string | null
-          parts: Json
+          parts: NonNullable<Json>
           role: string
         }
+        ComputedFields: never
         Insert: {
           conversa_id: string
           created_at?: string
           id?: string
           msg_id?: string | null
-          parts?: Json
+          parts?: NonNullable<Json>
           role: string
         }
         Update: {
@@ -829,7 +1317,7 @@ export type Database = {
           created_at?: string
           id?: string
           msg_id?: string | null
-          parts?: Json
+          parts?: NonNullable<Json>
           role?: string
         }
         Relationships: [
@@ -854,6 +1342,7 @@ export type Database = {
           tokens_raciocinio: number
           tokens_saida: number
         }
+        ComputedFields: never
         Insert: {
           conversa_id?: string | null
           created_at?: string
@@ -894,6 +1383,7 @@ export type Database = {
           nome: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: never
@@ -927,6 +1417,7 @@ export type Database = {
           sku: string | null
           status_pedido: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data_criacao_pedido?: string | null
@@ -991,6 +1482,7 @@ export type Database = {
           loja_id: number
           marketplace: string
           moeda: string | null
+          nf_emitida_em: string | null
           order_sn: string
           payload: Json | null
           payload_json: Json | null
@@ -1002,6 +1494,7 @@ export type Database = {
           valor_liquido: number | null
           valor_total: number | null
         }
+        ComputedFields: never
         Insert: {
           comissao?: number | null
           comprador_username?: string | null
@@ -1016,6 +1509,7 @@ export type Database = {
           loja_id: number
           marketplace?: string
           moeda?: string | null
+          nf_emitida_em?: string | null
           order_sn: string
           payload?: Json | null
           payload_json?: Json | null
@@ -1041,6 +1535,7 @@ export type Database = {
           loja_id?: number
           marketplace?: string
           moeda?: string | null
+          nf_emitida_em?: string | null
           order_sn?: string
           payload?: Json | null
           payload_json?: Json | null
@@ -1062,6 +1557,34 @@ export type Database = {
           },
         ]
       }
+      pedidos_status_eventos: {
+        Row: {
+          id: number
+          loja_id: number
+          ocorrido_em: string
+          order_sn: string
+          status_de: string | null
+          status_para: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          loja_id: number
+          ocorrido_em?: string
+          order_sn: string
+          status_de?: string | null
+          status_para?: string | null
+        }
+        Update: {
+          id?: number
+          loja_id?: number
+          ocorrido_em?: string
+          order_sn?: string
+          status_de?: string | null
+          status_para?: string | null
+        }
+        Relationships: []
+      }
       produto_custos: {
         Row: {
           created_at: string
@@ -1074,6 +1597,7 @@ export type Database = {
           vigencia_fim: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           custo_unitario: number
@@ -1124,6 +1648,7 @@ export type Database = {
           status_item: string | null
           variacao: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           estoque_disponivel?: number | null
@@ -1181,6 +1706,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           apelido?: string | null
           ativo?: boolean
@@ -1219,6 +1745,7 @@ export type Database = {
           tipo: string
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           corpo?: string | null
           created_at?: string
@@ -1248,7 +1775,7 @@ export type Database = {
           agendada_para: string | null
           created_at: string
           cupom_id: string | null
-          filtros: Json
+          filtros: NonNullable<Json>
           id: string
           janela_dias: number
           limite_diario: number
@@ -1258,11 +1785,12 @@ export type Database = {
           updated_at: string
           variacoes: string[]
         }
+        ComputedFields: never
         Insert: {
           agendada_para?: string | null
           created_at?: string
           cupom_id?: string | null
-          filtros?: Json
+          filtros?: NonNullable<Json>
           id?: string
           janela_dias?: number
           limite_diario?: number
@@ -1276,7 +1804,7 @@ export type Database = {
           agendada_para?: string | null
           created_at?: string
           cupom_id?: string | null
-          filtros?: Json
+          filtros?: NonNullable<Json>
           id?: string
           janela_dias?: number
           limite_diario?: number
@@ -1307,6 +1835,7 @@ export type Database = {
           to_id: string
           ultima_em: string | null
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           comprador_username?: string | null
@@ -1348,6 +1877,7 @@ export type Database = {
           pedido_minimo: number | null
           validade: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           codigo: string
@@ -1384,6 +1914,7 @@ export type Database = {
           texto: string | null
           to_id: string
         }
+        ComputedFields: never
         Insert: {
           campanha_id: string
           comprador?: string | null
@@ -1432,6 +1963,7 @@ export type Database = {
           texto: string
           to_id: string
         }
+        ComputedFields: never
         Insert: {
           comprador?: string | null
           conversation_id?: string | null
@@ -1470,6 +2002,7 @@ export type Database = {
           created_at: string
           motivo: string | null
         }
+        ComputedFields: never
         Insert: {
           comprador_username: string
           created_at?: string
@@ -1489,6 +2022,7 @@ export type Database = {
           id: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           base_url: string
           cron_secret: string
@@ -1513,6 +2047,7 @@ export type Database = {
           tipo: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -1548,6 +2083,7 @@ export type Database = {
           token_expires_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           access_token?: string | null
           app_tipo?: string
@@ -1600,6 +2136,7 @@ export type Database = {
           loja_id: number
           ok: boolean
         }
+        ComputedFields: never
         Insert: {
           ate?: string | null
           campo?: string | null
@@ -1643,6 +2180,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1664,6 +2202,7 @@ export type Database = {
           papel: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           nome?: string | null
@@ -1680,6 +2219,78 @@ export type Database = {
       }
     }
     Views: {
+      ia_ads_diarios: {
+        Row: {
+          cliques: number | null
+          dia: string | null
+          impressoes: number | null
+          investimento: number | null
+          loja_id: number | null
+          pedidos: number | null
+          receita: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "ads_campanhas_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ia_ads_produtos: {
+        Row: {
+          campaign_id: number | null
+          cliques: number | null
+          dia: string | null
+          impressoes: number | null
+          investimento: number | null
+          item_id: number | null
+          loja_id: number | null
+          nome: string | null
+          pedidos: number | null
+          receita: number | null
+          status: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id?: number | null
+          cliques?: number | null
+          dia?: never
+          impressoes?: number | null
+          investimento?: number | null
+          item_id?: number | null
+          loja_id?: number | null
+          nome?: string | null
+          pedidos?: number | null
+          receita?: number | null
+          status?: string | null
+        }
+        Update: {
+          campaign_id?: number | null
+          cliques?: number | null
+          dia?: never
+          impressoes?: number | null
+          investimento?: number | null
+          item_id?: number | null
+          loja_id?: number | null
+          nome?: string | null
+          pedidos?: number | null
+          receita?: number | null
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ads_campanhas_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pedido_itens_custeado: {
         Row: {
           created_at: string | null
@@ -1699,6 +2310,7 @@ export type Database = {
           sku: string | null
           status_pedido: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "pedido_itens_loja_id_fkey"
@@ -1728,6 +2340,7 @@ export type Database = {
           token_expires_at: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           app_tipo?: string | null
           id?: number | null
@@ -1760,6 +2373,187 @@ export type Database = {
           },
         ]
       }
+      vw_agente_ads_campanha: {
+        Row: {
+          acos: number | null
+          campaign_id: number | null
+          cliques: number | null
+          conversoes: number | null
+          ctr: number | null
+          dia: string | null
+          impressoes: number | null
+          investimento: number | null
+          loja_id: number | null
+          nome: string | null
+          orcamento_diario: number | null
+          receita: number | null
+          roas: number | null
+          status: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "ads_campanhas_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vw_agente_ads_config: {
+        Row: {
+          campaign_id: number | null
+          coletado_em: string | null
+          dia: string | null
+          item_ids: number[] | null
+          loja_id: number | null
+          metodo_lance: string | null
+          nome: string | null
+          orcamento_tipo: string | null
+          orcamento_valor: number | null
+          roas_alvo: number | null
+          status: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id?: number | null
+          coletado_em?: string | null
+          dia?: string | null
+          item_ids?: number[] | null
+          loja_id?: number | null
+          metodo_lance?: string | null
+          nome?: string | null
+          orcamento_tipo?: string | null
+          orcamento_valor?: number | null
+          roas_alvo?: number | null
+          status?: string | null
+        }
+        Update: {
+          campaign_id?: number | null
+          coletado_em?: string | null
+          dia?: string | null
+          item_ids?: number[] | null
+          loja_id?: number | null
+          metodo_lance?: string | null
+          nome?: string | null
+          orcamento_tipo?: string | null
+          orcamento_valor?: number | null
+          roas_alvo?: number | null
+          status?: string | null
+        }
+        Relationships: []
+      }
+      vw_agente_ads_diario: {
+        Row: {
+          acos: number | null
+          cliques: number | null
+          ctr: number | null
+          dia: string | null
+          impressoes: number | null
+          investimento: number | null
+          loja_id: number | null
+          pedidos_ads: number | null
+          receita_ads: number | null
+          roas: number | null
+          tacos: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "ads_campanhas_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vw_agente_ads_mudancas: {
+        Row: {
+          campaign_id: number | null
+          dia: string | null
+          dia_anterior: string | null
+          loja_id: number | null
+          mudou_orcamento: boolean | null
+          mudou_roas_alvo: boolean | null
+          mudou_status: boolean | null
+          nome: string | null
+          orcamento_tipo_anterior: string | null
+          orcamento_tipo_novo: string | null
+          orcamento_valor_anterior: number | null
+          orcamento_valor_novo: number | null
+          roas_alvo_anterior: number | null
+          roas_alvo_novo: number | null
+          status_anterior: string | null
+          status_novo: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      vw_agente_produto_diario: {
+        Row: {
+          custo_vigente_data: number | null
+          dia: string | null
+          faturamento: number | null
+          item_id: number | null
+          loja_id: number | null
+          lucro: number | null
+          model_id: number | null
+          produto: string | null
+          sku: string | null
+          unidades_vendidas: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "pedido_itens_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vw_agente_produtos: {
+        Row: {
+          custo_vigente_hoje: number | null
+          estoque: number | null
+          item_id: number | null
+          loja_id: number | null
+          margem: number | null
+          model_id: number | null
+          preco_venda: number | null
+          produto: string | null
+          roas_alvo: number | null
+          roas_minimo: number | null
+          sku: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "produtos_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vw_agente_vendas_diario: {
+        Row: {
+          cancelados: number | null
+          dia: string | null
+          faturamento: number | null
+          loja_id: number | null
+          lucro_com_ads: number | null
+          lucro_sem_ads: number | null
+          pedidos: number | null
+          ticket_medio: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       ads_resumo: {
@@ -1781,6 +2575,35 @@ export type Database = {
           investimento: number
           pedidos: number
           receita: number
+        }[]
+      }
+      agente_ads_diario: {
+        Args: { p_fim: string; p_inicio: string }
+        Returns: {
+          acos: number
+          cliques: number
+          ctr: number
+          dia: string
+          impressoes: number
+          investimento: number
+          loja_id: number
+          pedidos_ads: number
+          receita_ads: number
+          roas: number
+          tacos: number
+        }[]
+      }
+      agente_vendas_diario: {
+        Args: { p_fim: string; p_inicio: string }
+        Returns: {
+          cancelados: number
+          dia: string
+          faturamento: number
+          loja_id: number
+          lucro_com_ads: number
+          lucro_sem_ads: number
+          pedidos: number
+          ticket_medio: number
         }[]
       }
       analise_margem_sku: {
@@ -1902,7 +2725,7 @@ export type Database = {
         }[]
       }
       dashboard_kpis: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           aguardando_envio: number
           faturamento_hoje: number
@@ -1912,7 +2735,7 @@ export type Database = {
         }[]
       }
       dashboard_kpis_impl: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           aguardando_envio: number
           faturamento_hoje: number
@@ -2055,6 +2878,48 @@ export type Database = {
           valor_liquido: number
         }[]
       }
+      dashboard_produto_kpis_impl: {
+        Args: {
+          p_ate: string
+          p_de: string
+          p_item_id: number
+          p_loja_id: number
+          p_minuto_max: number
+        }
+        Returns: Json
+      }
+      dashboard_produto_painel: {
+        Args: {
+          p_ate: string
+          p_de: string
+          p_item_id: number
+          p_loja_id: number
+          p_minuto_max: number
+          p_prev_ate: string
+          p_prev_de: string
+        }
+        Returns: Json
+      }
+      dashboard_produtos_variacoes: {
+        Args: { p_ate: string; p_de: string; p_loja_id?: number }
+        Returns: {
+          ads_investimento: number
+          ads_receita: number
+          custo: number
+          imagem_url: string
+          imposto: number
+          item_id: number
+          loja_id: number
+          model_id: number
+          pedidos: number
+          produto: string
+          receita: number
+          sku: string
+          taxas: number
+          unidades: number
+          variacao: string
+        }[]
+      }
       dashboard_serie_diaria: {
         Args: { p_dias: number }
         Returns: {
@@ -2179,6 +3044,10 @@ export type Database = {
           sku: string
         }[]
       }
+      dre_fechar_mes: {
+        Args: { p_ano: number; p_mes: number }
+        Returns: number
+      }
       dre_mensal: {
         Args: { p_ano: number; p_loja_id?: number; p_mes: number }
         Returns: {
@@ -2199,6 +3068,43 @@ export type Database = {
           lucro_bruto_pct: number
           lucro_liquido: number
           lucro_liquido_pct: number
+          nao_pagos: number
+          receita_bruta: number
+          receita_liquida: number
+          resultado_operacional: number
+          resultado_operacional_pct: number
+          taxas_marketplace: number
+          taxas_pct: number
+        }[]
+      }
+      dre_mensal_contabil: {
+        Args: { p_ano: number; p_loja_id?: number; p_mes: number }
+        Returns: {
+          ads: number
+          ads_pct: number
+          cancelamentos: number
+          cmv: number
+          cmv_pct: number
+          despesas_fixas: number
+          despesas_fixas_pct: number
+          despesas_variaveis: number
+          despesas_variaveis_pct: number
+          devolucoes: number
+          devolucoes_pct: number
+          difal: number
+          difal_pct: number
+          estornos_cmv: number
+          estornos_receita: number
+          estornos_taxas: number
+          fechado: boolean
+          fechado_em: string
+          impostos: number
+          impostos_pct: number
+          lucro_bruto: number
+          lucro_bruto_pct: number
+          lucro_liquido: number
+          lucro_liquido_pct: number
+          nao_pagos: number
           receita_bruta: number
           receita_liquida: number
           resultado_operacional: number
@@ -2231,6 +3137,35 @@ export type Database = {
           taxas_pct: number
         }[]
       }
+      dre_mensal_vivo: {
+        Args: { p_ano: number; p_loja_id?: number; p_mes: number }
+        Returns: {
+          ads: number
+          ads_pct: number
+          cancelamentos: number
+          cmv: number
+          cmv_pct: number
+          despesas_fixas: number
+          despesas_fixas_pct: number
+          despesas_variaveis: number
+          despesas_variaveis_pct: number
+          devolucoes: number
+          devolucoes_pct: number
+          impostos: number
+          impostos_pct: number
+          lucro_bruto: number
+          lucro_bruto_pct: number
+          lucro_liquido: number
+          lucro_liquido_pct: number
+          nao_pagos: number
+          receita_bruta: number
+          receita_liquida: number
+          resultado_operacional: number
+          resultado_operacional_pct: number
+          taxas_marketplace: number
+          taxas_pct: number
+        }[]
+      }
       dre_variaveis_detalhe: {
         Args: { p_ano: number; p_loja_id?: number; p_mes: number }
         Returns: {
@@ -2247,10 +3182,95 @@ export type Database = {
           valor_por_pedido: number
         }[]
       }
-      eh_owner: { Args: never; Returns: boolean }
-      eh_owner_ou_service_role: { Args: never; Returns: boolean }
+      eh_demo: { Args: Record<PropertyKey, never>; Returns: boolean }
+      eh_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      eh_owner_ou_service_role: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      eh_usuario_demo: { Args: { _uid: string }; Returns: boolean }
+      estoque_cadastrar_produto: {
+        Args: {
+          p_fatores?: Json
+          p_imagem_url?: string
+          p_item_id: number
+          p_marketplace: string
+          p_nome: string
+          p_quantidade?: number
+          p_unidades_por_caixa?: number
+        }
+        Returns: string
+      }
+      estoque_caixa_salvar: {
+        Args: { p_caixa_id: string; p_itens: Json; p_nome: string }
+        Returns: string
+      }
+      estoque_caixas_listar: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ativo: boolean
+          id: string
+          itens: Json
+          nome: string
+        }[]
+      }
+      estoque_calcular_custo_medio: {
+        Args: {
+          p_custo_atual: number
+          p_custo_entrada: number
+          p_quantidade_entrada: number
+          p_saldo_atual: number
+        }
+        Returns: number
+      }
+      estoque_custo_atual: {
+        Args: { p_estoque_item_id: string }
+        Returns: {
+          custo_medio: number
+          saldo: number
+        }[]
+      }
+      estoque_entrada_caixa: {
+        Args: {
+          p_caixa_id: string
+          p_numero_caixas: number
+          p_quantidades?: Json
+        }
+        Returns: Json
+      }
+      estoque_entrada_com_custo: {
+        Args: {
+          p_custo_unitario: number
+          p_estoque_item_id: string
+          p_observacao?: string
+          p_quantidade: number
+        }
+        Returns: Json
+      }
+      estoque_historico_limpar: {
+        Args: { p_loja_id?: number }
+        Returns: undefined
+      }
+      estoque_historico_vendas: {
+        Args: { p_limite?: number; p_loja_id?: number; p_offset?: number }
+        Returns: {
+          criado_em: string
+          direcao: string
+          estoque_item_id: string
+          id: string
+          imagem_url: string
+          loja_id: number
+          loja_nome: string
+          order_sn: string
+          origem: string
+          produto: string
+          quantidade: number
+          sku: string
+          variacao: string
+        }[]
+      }
       estoque_listar: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           ativo: boolean
           descricao: string
@@ -2260,6 +3280,39 @@ export type Database = {
           nome: string
           saldo: number
           unidade: string
+          vendidos_30d: number
+          vinculos: Json
+        }[]
+      }
+      estoque_listar_v2: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ativo: boolean
+          descricao: string
+          estoque_minimo: number
+          id: string
+          imagem_url: string
+          nome: string
+          saldo: number
+          unidade: string
+          unidades_por_caixa: number
+          vendidos_30d: number
+          vinculos: Json
+        }[]
+      }
+      estoque_listar_v3: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ativo: boolean
+          descricao: string
+          estoque_minimo: number
+          id: string
+          imagem_url: string
+          nome: string
+          saldo: number
+          sku_referencia: string
+          unidade: string
+          unidades_por_caixa: number
           vendidos_30d: number
           vinculos: Json
         }[]
@@ -2280,8 +3333,12 @@ export type Database = {
         }
         Returns: boolean
       }
-      ia_schema: { Args: never; Returns: Json }
+      ia_schema: { Args: Record<PropertyKey, never>; Returns: Json }
       ia_sql: { Args: { consulta: string; limite?: number }; Returns: Json }
+      incrementar_conhecimento_uso: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
       pedidos_detalhe: {
         Args: {
           p_ate: string
@@ -2482,12 +3539,20 @@ export type Database = {
         }[]
       }
       pv_campanha_resultado: { Args: { _campanha: string }; Returns: Json }
+      pv_contato_pedidos: {
+        Args: { _loja_id: number; _to_id: string }
+        Returns: Json
+      }
       pv_contatos_lista: {
         Args: {
           _busca?: string
+          _direcao?: string
           _janela_dias?: number
           _limite?: number
           _offset?: number
+          _ordem?: string
+          _so_avaliaram?: boolean
+          _so_recorrentes?: boolean
         }
         Returns: Json
       }
@@ -2511,18 +3576,32 @@ export type Database = {
           p_custo: number
           p_inicio?: string
           p_item_id: number
+          p_loja_id?: number
           p_model_id: number
           p_observacao?: string
         }
         Returns: undefined
       }
-      resumo_horarios_aplicar: { Args: never; Returns: number }
+      resumo_horarios_aplicar: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       status_disponiveis: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           pedidos: number
           status: string
         }[]
+      }
+      taxa_pedido_efetiva: {
+        Args: {
+          p_comissao: number
+          p_data: string
+          p_receita: number
+          p_taxa_servico: number
+          p_taxa_transacao: number
+        }
+        Returns: number
       }
     }
     Enums: {

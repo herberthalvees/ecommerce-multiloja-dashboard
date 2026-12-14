@@ -18,13 +18,11 @@ import {
 } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { CodeBlock } from "@/components/ai-elements/code-block";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { lojaFiltroStore } from "@/lib/lojas-filtro-store";
+import { Tool, ToolContent } from "@/components/ai-elements/tool";
 
 const SUGESTOES = [
   "Quanto eu lucraria se vendesse apenas SETAS?",
@@ -34,6 +32,9 @@ const SUGESTOES = [
 ];
 
 const ROTULOS: Record<string, string> = {
+  consultar_resumo: "resumo de vendas e produtos",
+  resumo_loja: "resumo da loja",
+  consultar_ads: "consulta de anúncios",
   consultar_banco: "consulta ao banco",
   listar_tabelas: "leitura do schema",
   salvar_memoria: "aprendizado salvo",
@@ -58,13 +59,13 @@ function DetalhesAtividade({ partes }: { partes: PartTool[] }) {
     .join(" · ");
 
   return (
-    <Collapsible className="group/act not-prose">
+    <Tool defaultOpen={false} className="group/act not-prose border-0">
       <CollapsibleTrigger className="flex items-center gap-1.5 rounded-md px-1 py-0.5 text-[11px] text-muted-foreground/70 transition hover:text-foreground">
         <Database className="size-3" />
         {texto}
         <ChevronRight className="size-3 transition-transform group-data-[state=open]/act:rotate-90" />
       </CollapsibleTrigger>
-      <CollapsibleContent className="mt-2 space-y-3 border-l pl-3">
+      <ToolContent className="mt-2 space-y-3 border-l pl-3">
         {partes.map((p, i) => {
           const input = p.input as { sql?: string } | undefined;
           return (
@@ -81,8 +82,8 @@ function DetalhesAtividade({ partes }: { partes: PartTool[] }) {
             </div>
           );
         })}
-      </CollapsibleContent>
-    </Collapsible>
+      </ToolContent>
+    </Tool>
   );
 }
 
@@ -101,6 +102,9 @@ export function ChatIA({
       new DefaultChatTransport({
         api: "/api/chat",
         body: { conversaId },
+        prepareSendMessagesRequest: ({ messages, body }) => ({
+          body: { ...body, messages, conversaId, lojaId: lojaFiltroStore.get() },
+        }),
         headers: async (): Promise<Record<string, string>> => {
           const { data } = await supabase.auth.getSession();
           const token = data.session?.access_token;
@@ -110,7 +114,7 @@ export function ChatIA({
     [conversaId],
   );
 
-  const { messages, sendMessage, status } = useChat({
+  const { messages, sendMessage, status, stop } = useChat({
     id: conversaId,
     messages: mensagensIniciais,
     transport,
@@ -118,6 +122,27 @@ export function ChatIA({
   });
 
   const carregando = status === "submitted" || status === "streaming";
+  const ultima = messages.at(-1);
+  const pendente =
+    ultima?.role === "assistant"
+      ? ([...ultima.parts]
+          .reverse()
+          .find(
+            (p) =>
+              p.type.startsWith("tool-") &&
+              "state" in p &&
+              (p.state === "input-streaming" || p.state === "input-available"),
+          ) as PartTool | undefined)
+      : undefined;
+  const atividade = pendente?.input as { titulo?: string; visao?: string } | undefined;
+  const rotuloAtivo = pendente
+    ? (atividade?.titulo ??
+      (pendente.type === "tool-consultar_resumo"
+        ? `Consultando ${atividade?.visao === "dre" ? "DRE" : atividade?.visao === "produtos" ? "produtos" : "vendas"}...`
+        : pendente.type === "tool-consultar_ads"
+          ? "Consultando anúncios..."
+          : "Consultando dados..."))
+    : "Analisando os dados...";
 
   useEffect(() => {
     textarea.current?.focus();
@@ -185,7 +210,7 @@ export function ChatIA({
               );
             })
           )}
-          {carregando && <Shimmer>Analisando os dados...</Shimmer>}
+          {carregando && <Shimmer>{rotuloAtivo}</Shimmer>}
         </ConversationContent>
         <ConversationScrollButton />
       </Conversation>
@@ -206,7 +231,13 @@ export function ChatIA({
               placeholder="Ex: quanto eu lucraria vendendo só SETAS com ads?"
             />
             <PromptInputFooter className="justify-end">
-              <PromptInputSubmit status={status} disabled={!texto.trim() || carregando} />
+              <PromptInputSubmit
+                status={status}
+                onStop={() => void stop()}
+                aria-label={carregando ? "Interromper resposta" : "Enviar mensagem"}
+                title={carregando ? "Interromper resposta" : "Enviar mensagem"}
+                disabled={!carregando && !texto.trim()}
+              />
             </PromptInputFooter>
           </PromptInput>
         </div>

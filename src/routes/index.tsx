@@ -1,10 +1,17 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { destinoEntrada } from "@/lib/auth-entrada";
+import { AberturaPainel } from "@/components/abertura-painel";
 
 export const Route = createFileRoute("/")({
-  beforeLoad: () => {
-    throw redirect({ to: "/auth", replace: true });
+  ssr: false,
+  beforeLoad: async () => {
+    const destino = await destinoEntrada(() => supabase.auth.getSession());
+    throw redirect({ to: destino, replace: true });
   },
+  pendingComponent: AberturaPainel,
+  pendingMs: 0,
+  pendingMinMs: 0,
   head: () => ({
     meta: [
       { title: "Dream Ice — Redirecionando" },
@@ -15,16 +22,5 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: Index,
+  component: () => <AberturaPainel />,
 });
-
-function Index() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background text-muted-foreground">
-      <div className="flex items-center gap-3 text-sm">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Carregando…
-      </div>
-    </div>
-  );
-}

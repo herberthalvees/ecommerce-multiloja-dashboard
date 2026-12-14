@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { exigirDono } from "@/lib/dono-middleware";
 
 export const getShopeeAuthUrl = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator((data: { app?: string; lojaId?: number } | undefined) => ({
     app: data?.app === "ads" ? "ads" : "principal",
     lojaId: Number(data?.lojaId),
@@ -21,7 +22,7 @@ export const getShopeeAuthUrl = createServerFn({ method: "GET" })
 // diferentes). Salva só partner_id/partner_key — nunca devolve a key de
 // volta ao cliente depois.
 export const salvarCredenciaisShopee = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator(
     (data: { lojaId: number; app?: string; partnerId: string; partnerKey: string }) => ({
       lojaId: Number(data.lojaId),
@@ -53,7 +54,7 @@ export const salvarCredenciaisShopee = createServerFn({ method: "POST" })
 // frente a partir de agora). Chama a própria rota /sync internamente com o
 // CRON_SECRET do servidor — nunca expõe o secret pro navegador.
 export const sincronizarPedidosHistorico = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator((data: { lojaId: number; dias?: number }) => ({
     lojaId: Number(data.lojaId),
     dias: Math.min(Math.max(Number(data.dias ?? 90), 1), 3650),
@@ -82,14 +83,14 @@ export const sincronizarPedidosHistorico = createServerFn({ method: "POST" })
   });
 
 export const runShopeeSync = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .handler(async () => {
     const { runSync } = await import("./shopee-sync.server");
     return await runSync();
   });
 
 export const runShopeeRefresh = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .handler(async () => {
     const { refreshTokenIfNeeded } = await import("./shopee-sync.server");
     const { obterLojaPadraoId } = await import("./lojas.server");
@@ -99,7 +100,7 @@ export const runShopeeRefresh = createServerFn({ method: "POST" })
   });
 
 export const sendTestNotification = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .handler(async () => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: cfg } = await supabaseAdmin.from("config").select("*").eq("id", 1).maybeSingle();
@@ -138,7 +139,7 @@ export const sendTestNotification = createServerFn({ method: "POST" })
   });
 
 export const enviarResumoAgora = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, exigirDono])
   .inputValidator((data: { data?: string } | undefined) => ({
     data:
       typeof data?.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.data)

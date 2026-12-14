@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { FotoProdutoContato, LinhaContatoHistorico } from "@/components/pos-venda-contato-historico";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -119,6 +120,7 @@ const filtrosVazios: FiltrosPublico = {
   ticket_max: null,
   inativo_dias: null,
   avaliacao: null,
+  recorrente: null,
   sku: null,
 };
 
@@ -632,9 +634,26 @@ function EditorCampanha({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="qualquer">Qualquer</SelectItem>
+                    <SelectItem value="avaliou">Já avaliou (qualquer nota)</SelectItem>
                     <SelectItem value="positiva">Avaliou 4–5 estrelas</SelectItem>
                     <SelectItem value="negativa">Avaliou 3 estrelas ou menos</SelectItem>
                     <SelectItem value="sem">Nunca avaliou</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Campo>
+              <Campo label="Recorrência">
+                <Select
+                  value={filtros.recorrente ? "recorrente" : "qualquer"}
+                  onValueChange={(v) =>
+                    setFiltros({ ...filtros, recorrente: v === "recorrente" ? true : null })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="qualquer">Qualquer</SelectItem>
+                    <SelectItem value="recorrente">Comprou mais de 1 vez</SelectItem>
                   </SelectContent>
                 </Select>
               </Campo>
@@ -1033,8 +1052,51 @@ function Contatos() {
   const [buscaAtiva, setBuscaAtiva] = useState("");
   const [pagina, setPagina] = useState(0);
   const [somenteLiberados, setSomenteLiberados] = useState(false);
+  const [soAvaliaram, setSoAvaliaram] = useState(false);
+  const [soRecorrentes, setSoRecorrentes] = useState(false);
   const [alvo, setAlvo] = useState<ContatoDetalhe | null>(null);
   const porPagina = 50;
+
+  type ColunaOrdem =
+    | "comprador"
+    | "pedidos"
+    | "total_gasto"
+    | "ultimo_ticket"
+    | "nota_media"
+    | "avaliacoes"
+    | "ultimo_pedido_em"
+    | "ultimo_contato_em"
+    | "loja_nome";
+
+  const [ordem, setOrdem] = useState<ColunaOrdem>("pedidos");
+  const [direcao, setDirecao] = useState<"asc" | "desc">("desc");
+
+  const clicarColuna = (col: ColunaOrdem) => {
+    setPagina(0);
+    if (col === ordem) {
+      setDirecao((d) => (d === "desc" ? "asc" : "desc"));
+    } else {
+      setOrdem(col);
+      setDirecao(col === "comprador" ? "asc" : "desc");
+    }
+  };
+
+  const Th = ({ col, label, align }: { col: ColunaOrdem; label: string; align: string }) => (
+    <th
+      className={`px-3 py-2 ${align}`}
+      aria-sort={ordem === col ? (direcao === "asc" ? "ascending" : "descending") : "none"}
+    >
+      <button
+        type="button"
+        onClick={() => clicarColuna(col)}
+        title="Clique para ordenar"
+        className="inline-flex items-center gap-1 uppercase hover:text-foreground"
+      >
+        {label}
+        <span className="text-[10px]">{ordem === col ? (direcao === "asc" ? "▲" : "▼") : "↕"}</span>
+      </button>
+    </th>
+  );
 
   const status = useQuery({
     queryKey: ["pv-status-manual"],
@@ -1043,9 +1105,29 @@ function Contatos() {
   });
 
   const lista = useQuery({
-    queryKey: ["pv-contatos-lista", buscaAtiva, pagina],
+    queryKey: [
+      "pv-contatos-lista",
+      buscaAtiva,
+      pagina,
+      soAvaliaram,
+      soRecorrentes,
+      ordem,
+      direcao,
+    ],
     queryFn: () =>
-      listarFn({ data: { busca: buscaAtiva, limite: porPagina, offset: pagina * porPagina } }),
+      listarFn({
+        data: {
+          busca: buscaAtiva,
+          limite: porPagina,
+          offset: pagina * porPagina,
+          soAvaliaram,
+          soRecorrentes,
+          ordem,
+          direcao,
+        },
+      }),
+    staleTime: 60_000,
+    placeholderData: (prev) => prev,
   });
 
   const regras = status.data?.regras;
@@ -1150,6 +1232,28 @@ function Contatos() {
         >
           Só liberados
         </Button>
+        <Button
+          size="sm"
+          variant={soAvaliaram ? "default" : "outline"}
+          onClick={() => {
+            setPagina(0);
+            setSoAvaliaram((v) => !v);
+          }}
+        >
+          <Star className="size-4" />
+          Já avaliaram
+        </Button>
+        <Button
+          size="sm"
+          variant={soRecorrentes ? "default" : "outline"}
+          onClick={() => {
+            setPagina(0);
+            setSoRecorrentes((v) => !v);
+          }}
+        >
+          <RefreshCw className="size-4" />
+          Mais de 1 compra
+        </Button>
         <span className="text-xs text-muted-foreground">{total} contatos</span>
       </div>
 
@@ -1166,46 +1270,101 @@ function Contatos() {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-2">
-          {itens.map((c) => (
-            <Card key={c.to_id}>
-              <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div className="min-w-0 space-y-1">
-                  <p className="flex items-center gap-2 text-sm font-medium">
-                    {c.comprador ?? c.to_id}
-                    {c.bloqueado && (
-                      <Badge className="bg-muted text-muted-foreground">
-                        <Lock className="mr-1 size-3" />
-                        {c.optout ? "opt-out" : "em janela"}
-                      </Badge>
-                    )}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {c.pedidos} pedido{c.pedidos === 1 ? "" : "s"} · {moeda(c.total_gasto)} · último{" "}
-                    {dataCurta(c.ultimo_pedido_em)}
-                    {c.ultimo_produto ? ` · ${c.ultimo_produto}` : ""}
-                  </p>
-                  <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                    {c.avaliacoes > 0 ? (
-                      <span className="flex items-center gap-1 text-yellow-500">
+        <div className="overflow-auto rounded-md border">
+          <table className="w-full min-w-[900px] text-sm">
+            <thead className="sticky top-0 z-10 bg-muted/60 text-xs uppercase text-muted-foreground">
+              <tr>
+                <Th col="comprador" label="Cliente" align="text-left" />
+                <Th col="loja_nome" label="Loja" align="text-left" />
+                <Th col="pedidos" label="Pedidos" align="text-right" />
+                <Th col="total_gasto" label="Gasto" align="text-right" />
+                <Th col="ultimo_ticket" label="Ticket" align="text-right" />
+                <Th col="nota_media" label="Nota" align="text-right" />
+                <Th col="avaliacoes" label="Aval." align="text-right" />
+                <Th col="ultimo_pedido_em" label="Últ. pedido" align="text-right" />
+                <Th col="ultimo_contato_em" label="Últ. contato" align="text-right" />
+                <th className="px-3 py-2 text-left">
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    className="cursor-default uppercase"
+                    aria-hidden="true"
+                  >
+                    Produto
+                  </button>
+                </th>
+                <th
+                  className="sticky right-0 z-20 border-l border-border bg-muted px-2 py-2"
+                  aria-label="Ações"
+                />
+              </tr>
+            </thead>
+            <tbody>
+              {itens.map((c) => (
+                <LinhaContatoHistorico key={`${c.to_id}-${c.loja_id ?? ""}`} contato={c}>
+                  <td className="px-3 py-2 font-medium">
+                    <div className="flex items-center gap-2">
+                      <span className="max-w-[150px] truncate" title={c.comprador ?? c.to_id}>
+                        {c.comprador ?? c.to_id}
+                      </span>
+                      {c.bloqueado && (
+                        <Badge className="bg-muted text-muted-foreground">
+                          <Lock className="mr-1 size-3" />
+                          {c.optout ? "opt-out" : "em janela"}
+                        </Badge>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-3 py-2 whitespace-nowrap text-xs text-muted-foreground">
+                    {c.loja_nome ?? "—"}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">{c.pedidos}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{moeda(c.total_gasto)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    {c.ultimo_ticket != null ? moeda(c.ultimo_ticket) : "—"}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    {c.nota_media != null ? (
+                      <span className="inline-flex items-center gap-1 text-yellow-500">
                         <Star className="size-3" />
-                        {c.nota_media} ({c.avaliacoes})
+                        {c.nota_media}
                       </span>
                     ) : (
-                      <span>sem avaliação</span>
+                      <span className="text-muted-foreground">—</span>
                     )}
-                    <span>
-                      · último contato: {c.ultimo_contato_em ? dataCurta(c.ultimo_contato_em) : "nunca"}
-                    </span>
-                  </p>
-                </div>
-                <Button size="sm" variant="outline" disabled={c.bloqueado} onClick={() => setAlvo(c)}>
-                  <Send className="size-4" />
-                  Mensagem
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    {c.avaliacoes > 0 ? c.avaliacoes : <span className="text-muted-foreground">—</span>}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                    {dataCurta(c.ultimo_pedido_em)}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                    {c.ultimo_contato_em ? dataCurta(c.ultimo_contato_em) : "nunca"}
+                  </td>
+                  <td className="px-3 py-2 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-2">
+                      <FotoProdutoContato url={c.imagem_produto} nome={c.ultimo_produto ?? "Produto"} />
+                      <span className="max-w-[150px] truncate">{c.ultimo_produto ?? "—"}</span>
+                    </div>
+                  </td>
+                  <td className="sticky right-0 z-10 border-l border-border bg-background px-2 py-2 text-right">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={c.bloqueado}
+                      onClick={() => setAlvo(c)}
+                      aria-label={`Mensagem para ${c.comprador ?? c.to_id}`}
+                      title={`Mensagem para ${c.comprador ?? c.to_id}`}
+                      className="px-2"
+                    >
+                      <Send className="size-4" />
+                    </Button>
+                  </td>
+                </LinhaContatoHistorico>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 

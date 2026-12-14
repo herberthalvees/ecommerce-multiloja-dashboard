@@ -1,0 +1,1 @@
+REVOKE ALL ON public.ads_campanha_config_hist FROM PUBLIC, anon, authenticated;

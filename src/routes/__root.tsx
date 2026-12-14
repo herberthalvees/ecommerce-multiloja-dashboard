@@ -6,6 +6,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
@@ -36,7 +37,7 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
@@ -75,7 +76,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -89,7 +90,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Dream Ice — Painel Shopee" },
       { name: "twitter:description", content: "Painel privado para acompanhar pedidos, produtos e notificações da loja Shopee." },
-      { name: "theme-color", content: "#0a0a0a" },
+      { name: "theme-color", content: "#1f1b18" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Dream Ice" },
     ],
@@ -102,7 +103,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon.png?v=2", type: "image/png" },
       { rel: "icon", href: "/icon-192.png?v=2", type: "image/png", sizes: "192x192" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=2", sizes: "180x180" },
-      { rel: "manifest", href: "/manifest.webmanifest?v=2" },
+      { rel: "manifest", href: matches.some((m) => m.routeId.includes("estoque-mobile")) ? "/estoque-mobile.webmanifest" : "/manifest.webmanifest?v=2" },
     ],
   }),
   shellComponent: RootShell,
@@ -113,8 +114,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            // Evita "piscar" o tema errado: aplica o modo salvo antes da
+            // primeira pintura. Padrão = escuro (como o painel sempre foi).
+            __html:
+              'try{if(localStorage.getItem("dreamice:tema")==="claro"){document.documentElement.classList.remove("dark");document.documentElement.style.colorScheme="light"}else{document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark"}}catch(e){}',
+          }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            // Quando o navegador tenta carregar um pedaço do app que já não
+            // existe (deploy novo com aba antiga aberta), recarrega uma vez
+            // para buscar a versão atual em vez de ficar numa tela em branco.
+            __html:
+              '(function(){var k="dreamice:chunk-reload";function falhou(m){return/Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module|Loading chunk \\d+ failed/i.test(m||"")}function recarregar(){try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}location.reload()}window.addEventListener("error",function(e){var m=e&&(e.message||(e.error&&e.error.message));if(falhou(m))recarregar()},true);window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;var m=r&&(r.message||String(r));if(falhou(m))recarregar()})})();',
+          }}
+        />
         <HeadContent />
       </head>
       <body>

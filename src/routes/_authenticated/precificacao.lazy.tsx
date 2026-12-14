@@ -40,6 +40,7 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { usePeriodo, computeRange } from "@/lib/periodo-store";
 import { useLojaFiltro } from "@/lib/lojas-filtro-store";
+import { decomporCustos, precoSugerido, DIVISOR } from "@/lib/precificacao-calculo";
 
 export const Route = createLazyFileRoute("/_authenticated/precificacao")({
   component: PrecificacaoPage,
@@ -65,6 +66,11 @@ type LinhaMargem = {
   preco_minimo: number | null;
   roas_minimo: number | null;
   situacao: "prejuizo" | "margem baixa" | "sem custo" | "ok";
+  taxa_shopee: number;
+  imposto: number;
+  taxa_fixa: number;
+  insumos: number;
+  custo_total: number | null;
 };
 
 function PrecificacaoPage() {
@@ -101,7 +107,27 @@ function PrecificacaoPage() {
         preco_minimo: r.preco_minimo == null ? null : Number(r.preco_minimo),
         roas_minimo: r.roas_minimo == null ? null : Number(r.roas_minimo),
         situacao: String(r.situacao ?? "sem custo") as LinhaMargem["situacao"],
-      })) as LinhaMargem[];
+      })).map((l: any) => {
+        const custo = l.custo_periodo ?? l.custo_atual;
+        const d = decomporCustos(l.preco_medio, custo);
+        const dAtual = decomporCustos(l.preco_medio, l.custo_atual ?? custo);
+        const situacao =
+          d.lucro == null ? "sem custo" : d.lucro < 0 ? "prejuizo" : (d.margemPct ?? 0) < 10 ? "margem baixa" : "ok";
+        return {
+          ...l,
+          taxa_shopee: d.taxaShopee,
+          imposto: d.imposto,
+          taxa_fixa: d.taxaFixa,
+          insumos: d.insumos,
+          custo_total: d.custoTotal,
+          liquido_unitario: l.preco_medio - d.taxaShopee - d.imposto - d.taxaFixa - d.insumos,
+          lucro_unitario: d.lucro,
+          margem_pct: d.margemPct,
+          preco_minimo: dAtual.precoMinimo,
+          roas_minimo: dAtual.roasMinimo,
+          situacao,
+        };
+      }) as LinhaMargem[];
     },
   });
 
@@ -273,6 +299,11 @@ function PrecificacaoPage() {
                       <TableHead className="text-right">Preço médio</TableHead>
                       <TableHead className="text-right w-[160px]">Custo no período</TableHead>
                       <TableHead className="text-right w-[150px]">Custo atual</TableHead>
+                      <TableHead className="text-right">Taxa Shopee 20%</TableHead>
+                      <TableHead className="text-right">Imposto 4,2%</TableHead>
+                      <TableHead className="text-right">Taxa fixa</TableHead>
+                      <TableHead className="text-right">Insumos</TableHead>
+                      <TableHead className="text-right">Custo total/u</TableHead>
                       <TableHead className="text-right">Líquido/u</TableHead>
                       <TableHead className="text-right">Lucro/u</TableHead>
                       <TableHead className="text-right">Margem</TableHead>
@@ -374,6 +405,11 @@ function LinhaSKU({ linha }: { linha: LinhaMargem }) {
           <span className="tabular-nums">{brl(linha.custo_atual)}</span>
         )}
       </TableCell>
+      <TableCell className="text-right tabular-nums">{brl(linha.taxa_shopee)}</TableCell>
+      <TableCell className="text-right tabular-nums">{brl(linha.imposto)}</TableCell>
+      <TableCell className="text-right tabular-nums">{brl(linha.taxa_fixa)}</TableCell>
+      <TableCell className="text-right tabular-nums">{brl(linha.insumos)}</TableCell>
+      <TableCell className="text-right tabular-nums font-medium">{brl(linha.custo_total)}</TableCell>
       <TableCell className="text-right">{brl(linha.liquido_unitario)}</TableCell>
       <TableCell className="text-right">
         {linha.lucro_unitario == null ? "—" : brl(linha.lucro_unitario)}
@@ -396,16 +432,21 @@ function CalculadoraAvulsa() {
   const custoNum = Number(custo.replace(",", "."));
   const margemNum = Number(margemDesejada.replace(",", "."));
   const valido = !Number.isNaN(custoNum) && custoNum > 0 && !Number.isNaN(margemNum);
-  // Taxa Shopee: 20% do preço + R$ 4 por pedido
-  // base = "custo"  → lucro = custo * m%           → preco = (custo + lucro + 4) / 0,80
-  // base = "preco"  → lucro = preco * m%           → preco = (custo + 4) / (0,80 - m/100)
-  const denom = base === "preco" ? 0.8 - margemNum / 100 : 0.8;
+  // Taxa Shopee: 20% do preço + R$ 4,50 por pedido (taxa fixa vigente desde 01/10/2026)
+  // base = "custo"  → lucro = custo * m%           → preco = (custo + lucro + 4,50) / 0,80
+  // base = "preco"  → lucro = preco * m%           → preco = (custo + 4,50) / (0,80 - m/100)
+  const denom = base === "preco" ? DIVISOR - margemNum / 100 : DIVISOR;
   const preco = !valido
     ? null
     : base === "custo"
-      ? (custoNum * (1 + margemNum / 100) + 4) / 0.8
+      ? precoSugerido(custoNum, custoNum * (margemNum / 100))
       : denom > 0
-        ? (custoNum + 4) / denom
+        ? (() => {
+            const normal = (custoNum + 4.5 + 0.2) / denom;
+            const d2 = denom - 0.5;
+            const baixo = d2 > 0 ? (custoNum + 0.2) / d2 : null;
+            return baixo != null && baixo < 8 ? baixo : normal;
+          })()
         : null;
   const lucro =
     preco == null
@@ -423,7 +464,7 @@ function CalculadoraAvulsa() {
           <CardTitle className="text-base">Calculadora de preço</CardTitle>
         </div>
         <p className="text-xs text-muted-foreground">
-          Fórmula: preço = (custo + lucro + R$ 4,00) / 0,80 — taxa Shopee 20% + R$ 4 por pedido
+          Fórmula: preço = (custo + lucro + R$ 4,50 + R$ 0,20) / 0,758 — taxa Shopee 20% + imposto 4,2% + R$ 4,50 por pedido + R$ 0,20 de insumos
         </p>
       </CardHeader>
       <CardContent>
@@ -456,7 +497,7 @@ function CalculadoraAvulsa() {
               type="number"
               step="0.1"
               min="0"
-              max={base === "preco" ? 79 : undefined}
+              max={base === "preco" ? 75 : undefined}
               value={margemDesejada}
               onChange={(e) => setMargemDesejada(e.target.value)}
             />
@@ -476,8 +517,7 @@ function CalculadoraAvulsa() {
         </div>
         {valido && base === "preco" && denom <= 0 && (
           <p className="mt-2 text-xs text-destructive">
-            Com margem sobre o preço de venda, o valor precisa ser menor que 80% (a Shopee já fica
-            com 20%).
+            Com margem sobre o preço de venda, o valor precisa ser menor que 75,8% (Shopee 20% + imposto 4,2%).
           </p>
         )}
         {valido && preco != null && (
