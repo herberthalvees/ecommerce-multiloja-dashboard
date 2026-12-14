@@ -66,6 +66,17 @@ export async function reservarEnvio(tipo: string, referencia: string, titulo: st
   return true;
 }
 
+/**
+ * Libera uma reserva feita por reservarEnvio quando o envio de verdade
+ * falhou (ex.: erro técnico ao chamar a API da Shopee) — sem isso, a
+ * tentativa seguinte pra essa mesma referência ficaria bloqueada pra
+ * sempre achando que já foi enviado, mesmo o comprador nunca tendo
+ * recebido nada.
+ */
+export async function liberarEnvio(tipo: string, referencia: string) {
+  await supabaseAdmin.from("push_envios").delete().eq("tipo", tipo).eq("referencia", referencia);
+}
+
 export async function enviarPush(opts: {
   titulo: string;
   corpo?: string;

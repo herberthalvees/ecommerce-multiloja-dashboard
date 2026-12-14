@@ -120,7 +120,7 @@ async function handlePush(request: Request) {
                 const { lojaIdPorShopId } = await import("@/lib/lojas.server");
                 const lojaId = await lojaIdPorShopId(shopId);
                 if (lojaId) {
-                  const { listarMensagens, enviarMensagem, nanoParaIso } = await import("@/lib/chat.server");
+                  const { listarMensagens, nanoParaIso } = await import("@/lib/chat.server");
                   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
                   const historicoResp = conversationId
                     ? await listarMensagens(conversationId, toId, lojaId)
@@ -216,17 +216,10 @@ async function handlePush(request: Request) {
                     semPerguntaAinda,
                   });
 
-                  if (resultado.ok && resultado.autoSend) {
-                    const envio = await enviarMensagem({
-                      toId,
-                      texto: resultado.resposta,
-                      conversationId: conversationId ?? undefined,
-                      comprador: comprador ?? undefined,
-                      lojaId,
-                      origem: "ia",
-                    });
-                    respondidaPelaIa = envio.ok;
-                  }
+                  // responderComIA já manda de verdade pra Shopee quando decide
+                  // autoSend — não manda de novo aqui (faria o comprador receber a
+                  // mesma resposta duas vezes).
+                  respondidaPelaIa = Boolean(resultado.ok && resultado.autoSend);
                 }
               } catch (e) {
                 console.error("[webhook] falha no agente de IA do chat", String(e));

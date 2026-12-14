@@ -3,7 +3,7 @@
 // passar pelo gateway do Lovable) + uma base de conhecimento própria que
 // aprende com as respostas manuais do vendedor.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { reservarEnvio } from "./push.server";
+import { reservarEnvio, liberarEnvio } from "./push.server";
 // Funções puras (sem Lovable AI Gateway) herdadas do antigo atendimento
 // automático: cálculo de prazo de envio e tradução do status do pedido.
 // Reaproveitadas porque já resolvem fuso/dia útil corretamente.
@@ -508,8 +508,35 @@ export async function responderComIA(opts: {
     // abaixo) — nunca aqui no início —, porque uma tentativa anterior que só
     // escalou pro humano não pode travar uma tentativa nova de responder.
     const mensagemId = opts.contexto?.mensagemId;
+    const referenciaEnvio = mensagemId ? `${opts.lojaId}:${opts.toId}:${mensagemId}` : null;
     const podeEnviarAgora = async () =>
-      !mensagemId || (await reservarEnvio("chat_ia", `${opts.lojaId}:${opts.toId}:${mensagemId}`, "chat_ia"));
+      !referenciaEnvio || (await reservarEnvio("chat_ia", referenciaEnvio, "chat_ia"));
+
+    // Manda de verdade pro comprador na Shopee AQUI DENTRO (não só decide e
+    // devolve o texto pro chamador mandar depois): assim o que fica gravado
+    // em chat_ia_respostas como "enviada_automaticamente" reflete o que
+    // realmente chegou pro comprador. Se a chamada à Shopee falhar, libera a
+    // reserva de dedup (senão a mensagem fica travada achando que já foi
+    // enviada, sem o comprador nunca ter recebido nada) e avisa no WhatsApp.
+    const enviarAgora = async (texto: string): Promise<boolean> => {
+      const envio = await enviarMensagem({
+        toId: opts.toId,
+        texto,
+        conversationId: opts.conversationId,
+        comprador: opts.comprador,
+        lojaId: opts.lojaId,
+        origem: "ia",
+      });
+      if (envio.ok) return true;
+      if (referenciaEnvio) await liberarEnvio("chat_ia", referenciaEnvio);
+      await avisarWhatsApp({
+        comprador: opts.comprador,
+        texto: opts.perguntaTexto,
+        motivo: `erro técnico ao enviar mensagem pra Shopee: ${envio.error ?? "falha desconhecida"}`,
+        loja: opts.lojaNome,
+      });
+      return false;
+    };
 
     const historico = opts.historico ?? [];
     const itemId = opts.contexto?.itemId ?? null;
@@ -531,6 +558,7 @@ export async function responderComIA(opts: {
         .maybeSingle();
       if (jaSaudou || !(await podeEnviarAgora())) return { ok: true, autoSend: false, rascunho: null };
 
+      const enviouDeVerdade = await enviarAgora(SAUDACAO_PRODUTO);
       await db.from("chat_ia_respostas").insert({
         loja_id: opts.lojaId,
         conversation_id: opts.conversationId || null,
@@ -538,10 +566,12 @@ export async function responderComIA(opts: {
         pergunta: opts.perguntaTexto,
         resposta: SAUDACAO_PRODUTO,
         confianca: "alta",
-        enviada_automaticamente: true,
+        enviada_automaticamente: enviouDeVerdade,
         item_id: itemId,
       });
-      return { ok: true, autoSend: true, resposta: SAUDACAO_PRODUTO, conhecimentoUsadoId: null };
+      return enviouDeVerdade
+        ? { ok: true, autoSend: true, resposta: SAUDACAO_PRODUTO, conhecimentoUsadoId: null }
+        : { ok: true, autoSend: false, rascunho: SAUDACAO_PRODUTO };
     }
 
     const [termos, fatos] = await Promise.all([
@@ -556,6 +586,7 @@ export async function responderComIA(opts: {
     if (fatos.respostaPedidoDeterministica && PERGUNTA_ENVIO_RE.test(opts.perguntaTexto)) {
       if (!(await podeEnviarAgora())) return { ok: true, autoSend: false, rascunho: null };
       const filtro = aplicarFiltro(fatos.respostaPedidoDeterministica, termos);
+      const enviouDeVerdade = await enviarAgora(filtro.texto);
       await db.from("chat_ia_respostas").insert({
         loja_id: opts.lojaId,
         conversation_id: opts.conversationId || null,
@@ -563,10 +594,12 @@ export async function responderComIA(opts: {
         pergunta: opts.perguntaTexto,
         resposta: filtro.texto,
         confianca: "alta",
-        enviada_automaticamente: true,
+        enviada_automaticamente: enviouDeVerdade,
         item_id: itemId,
       });
-      return { ok: true, autoSend: true, resposta: filtro.texto, conhecimentoUsadoId: null };
+      return enviouDeVerdade
+        ? { ok: true, autoSend: true, resposta: filtro.texto, conhecimentoUsadoId: null }
+        : { ok: true, autoSend: false, rascunho: filtro.texto };
     }
 
     const conhecimento = await buscarConhecimento(opts.perguntaTexto, opts.lojaId, itemId);
@@ -607,6 +640,7 @@ export async function responderComIA(opts: {
     if (!(await podeEnviarAgora())) return { ok: true, autoSend: false, rascunho: filtro.texto };
 
     const conhecimentoUsadoId = conhecimento[0]?.id ?? null;
+    const enviouDeVerdade = await enviarAgora(filtro.texto);
     await db.from("chat_ia_respostas").insert({
       loja_id: opts.lojaId,
       conversation_id: opts.conversationId || null,
@@ -614,15 +648,17 @@ export async function responderComIA(opts: {
       pergunta: opts.perguntaTexto,
       resposta: filtro.texto,
       confianca: "alta",
-      enviada_automaticamente: true,
-      conhecimento_usado_id: conhecimentoUsadoId,
+      enviada_automaticamente: enviouDeVerdade,
+      conhecimento_usado_id: enviouDeVerdade ? conhecimentoUsadoId : null,
       item_id: itemId,
     });
-    if (conhecimentoUsadoId) {
+    if (enviouDeVerdade && conhecimentoUsadoId) {
       await db.rpc("incrementar_conhecimento_uso", { p_id: conhecimentoUsadoId }).catch(() => {});
     }
 
-    return { ok: true, autoSend: true, resposta: filtro.texto, conhecimentoUsadoId };
+    return enviouDeVerdade
+      ? { ok: true, autoSend: true, resposta: filtro.texto, conhecimentoUsadoId }
+      : { ok: true, autoSend: false, rascunho: filtro.texto };
   } catch (e) {
     const erro = e instanceof Error ? e.message : String(e);
     // Erro técnico (chave sem crédito, rede, etc.) nunca pode ficar silencioso —
@@ -782,16 +818,11 @@ export async function responderChatsPendentes(lojaIds: number[]): Promise<Result
             semPerguntaAinda,
           });
 
+          // responderComIA já manda de verdade pra Shopee quando decide
+          // autoSend — não manda de novo aqui (faria o comprador receber a
+          // mesma resposta duas vezes).
           if (resultado.ok && resultado.autoSend) {
-            const envio = await enviarMensagem({
-              toId: conv.to_id,
-              texto: resultado.resposta,
-              conversationId: conv.conversation_id,
-              comprador: conv.to_name ?? undefined,
-              lojaId,
-              origem: "ia",
-            });
-            if (envio.ok) respondidas++;
+            respondidas++;
           } else if (resultado.ok) {
             escaladas++;
           }
