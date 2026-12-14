@@ -327,7 +327,11 @@ async function buscarConhecimento(
   }
 }
 
-function montarSystemPrompt(conhecimento: ConhecimentoItem[], fatosConfirmados: string): string {
+function montarSystemPrompt(
+  conhecimento: ConhecimentoItem[],
+  fatosConfirmados: string,
+  termos: Termo[],
+): string {
   const base = [
     'Você é o(a) atendente humano(a) do chat de uma loja na Shopee. Responda como uma pessoa real da equipe responderia: direto, simpático, assertivo, sem enrolação e sem frases como "vou verificar e te retorno" a menos que o caso realmente precise ser escalado.',
     "",
@@ -352,14 +356,19 @@ function montarSystemPrompt(conhecimento: ConhecimentoItem[], fatosConfirmados: 
 
   if (conhecimento.length === 0) return comFatos;
 
+  // Exemplos antigos podem ter sido salvos antes de alguma regra acima
+  // existir (ex.: mencionavam nota fiscal, ou tinham data literal em vez de
+  // "hoje"/"amanhã") — passa pelo mesmo filtro da resposta final pra não
+  // reintroduzir linguagem já corrigida, mas o texto ainda pode trazer outros
+  // detalhes desatualizados, por isso a regra abaixo é explícita.
   const exemplos = conhecimento
     .map(
       (c, i) =>
-        `${i + 1}. Pergunta parecida: "${c.pergunta}"\n   Resposta já validada pela loja: "${c.resposta}"`,
+        `${i + 1}. Pergunta parecida: "${c.pergunta}"\n   Resposta já validada pela loja: "${aplicarFiltro(c.resposta, termos).texto}"`,
     )
     .join("\n");
 
-  return `${comFatos}\n\nRESPOSTAS JÁ VALIDADAS PELA LOJA PARA PERGUNTAS PARECIDAS (use como base e adapte ao contexto; não copie se não for exatamente aplicável a essa pergunta):\n${exemplos}`;
+  return `${comFatos}\n\nRESPOSTAS JÁ VALIDADAS PELA LOJA PARA PERGUNTAS PARECIDAS (use só como referência de tom/estilo e adapte ao contexto; NÃO copie frases, datas ou detalhes desses exemplos — eles podem estar desatualizados. As REGRAS OBRIGATÓRIAS acima e os FATOS CONFIRMADOS acima sempre têm prioridade sobre qualquer coisa nesses exemplos):\n${exemplos}`;
 }
 
 function montarUserPrompt(
@@ -562,7 +571,7 @@ export async function responderComIA(opts: {
 
     const conhecimento = await buscarConhecimento(opts.perguntaTexto, opts.lojaId, itemId);
 
-    const systemPrompt = montarSystemPrompt(conhecimento, fatos.texto);
+    const systemPrompt = montarSystemPrompt(conhecimento, fatos.texto, termos);
     const userPrompt = montarUserPrompt(historico, opts.perguntaTexto, opts.comprador);
     const bruto = await chamarClaude(systemPrompt, userPrompt, apiKey);
     const json = extrairJson(bruto);
