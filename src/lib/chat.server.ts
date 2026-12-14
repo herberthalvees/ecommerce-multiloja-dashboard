@@ -52,13 +52,41 @@ export function nanoParaIso(v: unknown): string | null {
   return new Date(ms).toISOString();
 }
 
-export async function listarConversas(lojaId?: number, incluirCardProduto = false) {
-  const r = await comRetry(
-    (c, id) => getConversationList(c.access_token, c.shop_id, id, { pageSize: 25 }),
-    lojaId,
-  );
-  if (!r.ok) return r;
-  const lista = ((r.data as any)?.response?.conversations ?? []) as any[];
+export async function listarConversas(
+  lojaId?: number,
+  incluirCardProduto = false,
+  opts: { paginarTudo?: boolean } = {},
+) {
+  const PAGE_SIZE = 25;
+  // Uso normal (tela de chat): só a página mais recente, rápido. Uso em lote
+  // (auto-resposta, sync periódico) precisa ver TODO o pendente, senão uma
+  // conversa parada vai sendo empurrada pra fora da 1ª página conforme outras
+  // ficam mais recentes — e nunca mais é vista pela IA nem pelo sync.
+  const MAX_PAGINAS = opts.paginarTudo ? 20 : 1;
+
+  let lista: any[] = [];
+  let cursor: string | undefined;
+  for (let pagina = 0; pagina < MAX_PAGINAS; pagina++) {
+    const r = await comRetry(
+      (c, id) =>
+        getConversationList(c.access_token, c.shop_id, id, {
+          pageSize: PAGE_SIZE,
+          nextTimestampNano: cursor,
+        }),
+      lojaId,
+    );
+    if (!r.ok) {
+      if (lista.length > 0) break;
+      return r;
+    }
+    const resp = (r.data as any)?.response;
+    const pagina_lista = (resp?.conversations ?? []) as any[];
+    lista = lista.concat(pagina_lista);
+    const mais = Boolean(resp?.more);
+    const proximoCursor = resp?.next_timestamp_nano ? String(resp.next_timestamp_nano) : undefined;
+    if (!mais || !proximoCursor || pagina_lista.length === 0) break;
+    cursor = proximoCursor;
+  }
   // Conversas cuja última mensagem é só um card de produto (comprador abriu o chat
   // pela página do anúncio) não são interação real: ficam fora da lista.
   const conversas: Conversa[] = lista

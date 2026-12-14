@@ -687,7 +687,7 @@ export async function responderChatsPendentes(lojaIds: number[]): Promise<Result
     const resumos: Array<{ loja_id: number; pendentes: number; respondidas: number; escaladas: number }> = [];
 
     for (const lojaId of lojaIds) {
-      const conversasResp = await listarConversas(lojaId, true);
+      const conversasResp = await listarConversas(lojaId, true, { paginarTudo: true });
       if (!conversasResp.ok) {
         resumos.push({ loja_id: lojaId, pendentes: 0, respondidas: 0, escaladas: 0 });
         continue;
