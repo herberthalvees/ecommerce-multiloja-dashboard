@@ -505,6 +505,57 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_conhecimento: {
+        Row: {
+          ativo: boolean
+          busca: unknown
+          categoria: string | null
+          created_at: string
+          id: string
+          loja_id: number | null
+          origem: string
+          pergunta: string
+          resposta: string
+          updated_at: string
+          vezes_usada: number
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          busca?: never
+          categoria?: string | null
+          created_at?: string
+          id?: string
+          loja_id?: number | null
+          origem?: string
+          pergunta: string
+          resposta: string
+          updated_at?: string
+          vezes_usada?: number
+        }
+        Update: {
+          ativo?: boolean
+          busca?: never
+          categoria?: string | null
+          created_at?: string
+          id?: string
+          loja_id?: number | null
+          origem?: string
+          pergunta?: string
+          resposta?: string
+          updated_at?: string
+          vezes_usada?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_conhecimento_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_envios: {
         Row: {
           comprador: string | null
@@ -550,6 +601,64 @@ export type Database = {
           },
         ]
       }
+      chat_ia_respostas: {
+        Row: {
+          aprendida: boolean
+          confianca: string
+          conhecimento_usado_id: string | null
+          conversation_id: string | null
+          created_at: string
+          enviada_automaticamente: boolean
+          id: string
+          loja_id: number | null
+          pergunta: string
+          resposta: string | null
+          to_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aprendida?: boolean
+          confianca: string
+          conhecimento_usado_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          enviada_automaticamente?: boolean
+          id?: string
+          loja_id?: number | null
+          pergunta: string
+          resposta?: string | null
+          to_id: string
+        }
+        Update: {
+          aprendida?: boolean
+          confianca?: string
+          conhecimento_usado_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          enviada_automaticamente?: boolean
+          id?: string
+          loja_id?: number | null
+          pergunta?: string
+          resposta?: string | null
+          to_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_ia_respostas_conhecimento_usado_id_fkey"
+            columns: ["conhecimento_usado_id"]
+            isOneToOne: false
+            referencedRelation: "chat_conhecimento"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_ia_respostas_loja_id_fkey"
+            columns: ["loja_id"]
+            isOneToOne: false
+            referencedRelation: "lojas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_respostas_rapidas: {
         Row: {
           ativo: boolean
@@ -578,6 +687,31 @@ export type Database = {
           ordem?: number
           titulo?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      chat_termos_proibidos: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          id: string
+          substituir_por: string | null
+          termo: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          substituir_por?: string | null
+          termo: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          substituir_por?: string | null
+          termo?: string
         }
         Relationships: []
       }
@@ -1084,6 +1218,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      ia_config: {
+        Row: {
+          anthropic_api_key: string | null
+          id: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          anthropic_api_key?: string | null
+          id?: number
+          updated_at?: string
+        }
+        Update: {
+          anthropic_api_key?: string | null
+          id?: number
+          updated_at?: string
+        }
+        Relationships: []
       }
       ia_conversas: {
         Row: {
@@ -3182,6 +3335,10 @@ export type Database = {
       }
       ia_schema: { Args: Record<PropertyKey, never>; Returns: Json }
       ia_sql: { Args: { consulta: string; limite?: number }; Returns: Json }
+      incrementar_conhecimento_uso: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
       pedidos_detalhe: {
         Args: {
           p_ate: string
