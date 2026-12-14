@@ -512,6 +512,7 @@ export type Database = {
           categoria: string | null
           created_at: string
           id: string
+          item_id: number | null
           loja_id: number | null
           origem: string
           pergunta: string
@@ -526,6 +527,7 @@ export type Database = {
           categoria?: string | null
           created_at?: string
           id?: string
+          item_id?: number | null
           loja_id?: number | null
           origem?: string
           pergunta: string
@@ -539,6 +541,7 @@ export type Database = {
           categoria?: string | null
           created_at?: string
           id?: string
+          item_id?: number | null
           loja_id?: number | null
           origem?: string
           pergunta?: string
@@ -610,6 +613,7 @@ export type Database = {
           created_at: string
           enviada_automaticamente: boolean
           id: string
+          item_id: number | null
           loja_id: number | null
           pergunta: string
           resposta: string | null
@@ -624,6 +628,7 @@ export type Database = {
           created_at?: string
           enviada_automaticamente?: boolean
           id?: string
+          item_id?: number | null
           loja_id?: number | null
           pergunta: string
           resposta?: string | null
@@ -637,6 +642,7 @@ export type Database = {
           created_at?: string
           enviada_automaticamente?: boolean
           id?: string
+          item_id?: number | null
           loja_id?: number | null
           pergunta?: string
           resposta?: string | null
@@ -1222,17 +1228,26 @@ export type Database = {
       ia_config: {
         Row: {
           anthropic_api_key: string | null
+          ativo: boolean
+          ativo_desde: string | null
+          historico_importado_em: string | null
           id: number
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           anthropic_api_key?: string | null
+          ativo?: boolean
+          ativo_desde?: string | null
+          historico_importado_em?: string | null
           id?: number
           updated_at?: string
         }
         Update: {
           anthropic_api_key?: string | null
+          ativo?: boolean
+          ativo_desde?: string | null
+          historico_importado_em?: string | null
           id?: number
           updated_at?: string
         }
