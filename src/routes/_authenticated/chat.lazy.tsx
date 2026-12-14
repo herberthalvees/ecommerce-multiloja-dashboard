@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -38,6 +39,7 @@ import {
   Plus,
   RefreshCw,
   Send,
+  Sparkles,
   Trash2,
   Zap,
 } from "lucide-react";
@@ -289,6 +291,7 @@ function ChatPage() {
         <TabsList className="w-full justify-start overflow-x-auto">
           <TabsTrigger value="conversas">Conversas</TabsTrigger>
           <TabsTrigger value="textos">Textos prontos</TabsTrigger>
+          <TabsTrigger value="ia">IA · Base de conhecimento</TabsTrigger>
         </TabsList>
 
         <TabsContent value="conversas" className="mt-4">
@@ -521,6 +524,10 @@ function ChatPage() {
         <TabsContent value="textos" className="mt-4">
           <TextosProntos respostas={respostas.data ?? []} carregando={respostas.isLoading} />
         </TabsContent>
+
+        <TabsContent value="ia" className="mt-4">
+          <BaseConhecimento />
+        </TabsContent>
       </Tabs>
     </div>
   );
@@ -658,6 +665,214 @@ function TextosProntos({ respostas, carregando }: { respostas: Resposta[]; carre
                 value={corpo}
                 onChange={(e) => setCorpo(e.target.value)}
                 rows={8}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAberto(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={salvar} disabled={salvando}>
+              {salvando && <Loader2 className="size-4 animate-spin" />} Salvar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+type Conhecimento = {
+  id: string;
+  pergunta: string;
+  resposta: string;
+  categoria: string | null;
+  origem: "manual" | "aprendida";
+  ativo: boolean;
+  vezes_usada: number;
+};
+
+/** O agente de IA aprende sozinho com as respostas manuais do vendedor —
+ * essa aba é onde dá pra ver, corrigir ou desativar o que ele aprendeu. */
+function BaseConhecimento() {
+  const qc = useQueryClient();
+  const [aberto, setAberto] = useState(false);
+  const [editando, setEditando] = useState<Conhecimento | null>(null);
+  const [pergunta, setPergunta] = useState("");
+  const [resposta, setResposta] = useState("");
+  const [categoria, setCategoria] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
+  const itens = useQuery<Conhecimento[]>({
+    queryKey: ["chat-conhecimento"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("chat_conhecimento")
+        .select("id, pergunta, resposta, categoria, origem, ativo, vezes_usada")
+        .order("vezes_usada", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as Conhecimento[];
+    },
+  });
+
+  const refresh = () => qc.invalidateQueries({ queryKey: ["chat-conhecimento"] });
+
+  function abrirNovo() {
+    setEditando(null);
+    setPergunta("");
+    setResposta("");
+    setCategoria("");
+    setAberto(true);
+  }
+  function abrirEdicao(c: Conhecimento) {
+    setEditando(c);
+    setPergunta(c.pergunta);
+    setResposta(c.resposta);
+    setCategoria(c.categoria ?? "");
+    setAberto(true);
+  }
+
+  async function salvar() {
+    if (!pergunta.trim() || !resposta.trim()) {
+      toast.error("Preencha a pergunta e a resposta");
+      return;
+    }
+    setSalvando(true);
+    const payload = {
+      pergunta: pergunta.trim(),
+      resposta: resposta.trim(),
+      categoria: categoria.trim() || null,
+    };
+    const { error } = editando
+      ? await (supabase as any).from("chat_conhecimento").update(payload).eq("id", editando.id)
+      : await (supabase as any).from("chat_conhecimento").insert({ ...payload, origem: "manual" });
+    setSalvando(false);
+    if (error) {
+      toast.error("Erro ao salvar", { description: error.message });
+      return;
+    }
+    toast.success(editando ? "Atualizado" : "Adicionado à base de conhecimento");
+    setAberto(false);
+    refresh();
+  }
+
+  async function alternarAtivo(c: Conhecimento, ativo: boolean) {
+    const { error } = await (supabase as any)
+      .from("chat_conhecimento")
+      .update({ ativo })
+      .eq("id", c.id);
+    if (error) return toast.error("Erro ao atualizar", { description: error.message });
+    refresh();
+  }
+
+  async function excluir(c: Conhecimento) {
+    const { error } = await (supabase as any).from("chat_conhecimento").delete().eq("id", c.id);
+    if (error) return toast.error("Erro ao excluir", { description: error.message });
+    toast.success("Removido");
+    refresh();
+  }
+
+  return (
+    <>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          A IA responde sozinha quando tem confiança alta e some com termos que a Shopee pune.
+          Quando ela não sabe, a conversa continua normal pra você — e a sua resposta manual vira
+          uma entrada aqui, pronta pra próxima vez.
+        </p>
+        <Button size="sm" onClick={abrirNovo}>
+          <Plus className="size-4" /> Adicionar
+        </Button>
+      </div>
+
+      {itens.isLoading && (
+        <div className="grid gap-3 md:grid-cols-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-32 w-full" />
+          ))}
+        </div>
+      )}
+
+      {!itens.isLoading && (itens.data ?? []).length === 0 && (
+        <p className="py-8 text-center text-sm text-muted-foreground">
+          Nada aprendido ainda — conforme você responder conversas que a IA não soube, elas vão
+          aparecer aqui.
+        </p>
+      )}
+
+      <div className="grid gap-3 md:grid-cols-2">
+        {(itens.data ?? []).map((c) => (
+          <Card key={c.id} className={c.ativo ? "" : "opacity-60"}>
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="flex items-center gap-1.5 text-sm">
+                  {c.origem === "aprendida" && <Sparkles className="size-3.5 text-primary" />}
+                  <span className="line-clamp-1">{c.pergunta}</span>
+                </CardTitle>
+                <Switch
+                  checked={c.ativo}
+                  onCheckedChange={(v) => alternarAtivo(c, v)}
+                  aria-label="Ativa"
+                />
+              </div>
+              <CardDescription className="flex items-center gap-2 text-xs">
+                <Badge variant="outline" className="h-4 px-1 text-[10px]">
+                  {c.origem === "aprendida" ? "Aprendida" : "Manual"}
+                </Badge>
+                {c.categoria && <span>{c.categoria}</span>}
+                <span className="ml-auto">{c.vezes_usada}× usada</span>
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="whitespace-pre-wrap text-sm text-muted-foreground">{c.resposta}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" onClick={() => abrirEdicao(c)}>
+                  <Pencil className="size-4" /> Editar
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => excluir(c)}>
+                  <Trash2 className="size-4 text-destructive" /> Excluir
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <Dialog open={aberto} onOpenChange={setAberto}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editando ? "Editar conhecimento" : "Novo conhecimento"}</DialogTitle>
+            <DialogDescription>
+              A IA usa isso como referência pra responder perguntas parecidas.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="pergunta-ia">Pergunta (como o comprador costuma perguntar)</Label>
+              <Textarea
+                id="pergunta-ia"
+                value={pergunta}
+                onChange={(e) => setPergunta(e.target.value)}
+                rows={2}
+                placeholder="Ex.: Quanto tempo demora pra enviar?"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="resposta-ia">Resposta</Label>
+              <Textarea
+                id="resposta-ia"
+                value={resposta}
+                onChange={(e) => setResposta(e.target.value)}
+                rows={5}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="categoria-ia">Categoria (opcional)</Label>
+              <Input
+                id="categoria-ia"
+                value={categoria}
+                onChange={(e) => setCategoria(e.target.value)}
+                placeholder="Ex.: Entrega"
               />
             </div>
           </div>

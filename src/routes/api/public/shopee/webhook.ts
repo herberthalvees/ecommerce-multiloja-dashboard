@@ -105,12 +105,60 @@ async function handlePush(request: Request) {
                 conteudo["message_id"] ??
                 `${d["conversation_id"] ?? d["from_id"] ?? "chat"}-${d["created_timestamp"] ?? Date.now()}`,
             );
-            const { notificarNovoChat } = await import("@/lib/push.server");
-            await notificarNovoChat({
-              referencia,
-              comprador: d["from_user_name"] ?? d["from_name"] ?? null,
-              texto,
-            });
+            const comprador = d["from_user_name"] ?? d["from_name"] ?? null;
+            const conversationId = d["conversation_id"] ? String(d["conversation_id"]) : null;
+            const toId = d["from_id"] ? String(d["from_id"]) : null;
+            const ehTexto = d["message_type"] === "text" || typeof conteudo["text"] === "string";
+
+            // Tenta o agente de IA primeiro — só cai pra notificação (humano
+            // responde manualmente) se ele não tiver confiança pra responder
+            // sozinho. Qualquer falha aqui não pode quebrar o webhook.
+            let respondidaPelaIa = false;
+            if (shopId && toId && ehTexto && texto.trim()) {
+              try {
+                const { lojaIdPorShopId } = await import("@/lib/lojas.server");
+                const lojaId = await lojaIdPorShopId(shopId);
+                if (lojaId) {
+                  const { listarMensagens, enviarMensagem } = await import("@/lib/chat.server");
+                  const historicoResp = conversationId
+                    ? await listarMensagens(conversationId, toId, lojaId)
+                    : null;
+                  const historico =
+                    historicoResp && historicoResp.ok
+                      ? historicoResp.mensagens.map((m) => ({ de_loja: m.de_loja, texto: m.texto }))
+                      : [];
+
+                  const { responderComIA } = await import("@/lib/chat-ia.server");
+                  const resultado = await responderComIA({
+                    lojaId,
+                    conversationId: conversationId ?? "",
+                    toId,
+                    comprador: comprador ?? "Comprador",
+                    perguntaTexto: texto,
+                    historico,
+                  });
+
+                  if (resultado.ok && resultado.autoSend) {
+                    const envio = await enviarMensagem({
+                      toId,
+                      texto: resultado.resposta,
+                      conversationId: conversationId ?? undefined,
+                      comprador: comprador ?? undefined,
+                      lojaId,
+                      origem: "ia",
+                    });
+                    respondidaPelaIa = envio.ok;
+                  }
+                }
+              } catch (e) {
+                console.error("[webhook] falha no agente de IA do chat", String(e));
+              }
+            }
+
+            if (!respondidaPelaIa) {
+              const { notificarNovoChat } = await import("@/lib/push.server");
+              await notificarNovoChat({ referencia, comprador, texto });
+            }
           }
         } catch (e) {
           console.error("[webhook] push chat", String(e));

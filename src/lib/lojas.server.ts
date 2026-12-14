@@ -23,3 +23,16 @@ export async function obterLojaPadraoId(): Promise<number | null> {
   const lojas = await listarLojasAtivas();
   return lojas[0]?.id ?? null;
 }
+
+/** Resolve qual loja é dona de um shop_id da Shopee (usado pelo webhook,
+ * que só recebe o shop_id no payload, nunca o loja_id). */
+export async function lojaIdPorShopId(shopId: number): Promise<number | null> {
+  const db = supabaseAdmin as any;
+  const { data } = await db
+    .from("shopee_connection")
+    .select("loja_id")
+    .eq("shop_id", shopId)
+    .eq("app_tipo", "principal")
+    .maybeSingle();
+  return data?.loja_id ?? null;
+}

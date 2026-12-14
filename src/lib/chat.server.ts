@@ -131,6 +131,9 @@ export async function enviarMensagem(input: {
   conversationId?: string;
   comprador?: string;
   lojaId?: number;
+  /** "ia" = enviado pelo agente automático (não alimenta o aprendizado,
+   * senão a IA ficaria "aprendendo" com as próprias respostas). */
+  origem?: "humano" | "ia";
 }) {
   const lojaId = await resolverLojaId(input.lojaId);
   const r = await comRetry(
@@ -146,5 +149,15 @@ export async function enviarMensagem(input: {
     ok: r.ok,
     erro: r.ok ? null : r.error,
   } as never);
+
+  if (r.ok && (input.origem ?? "humano") === "humano" && lojaId) {
+    try {
+      const { aprenderComRespostaManual } = await import("./chat-ia.server");
+      await aprenderComRespostaManual({ lojaId, toId: input.toId, resposta: input.texto });
+    } catch (e) {
+      console.error("[chat] falha ao aprender com resposta manual", String(e));
+    }
+  }
+
   return r.ok ? { ok: true as const } : { ok: false as const, error: r.error };
 }
