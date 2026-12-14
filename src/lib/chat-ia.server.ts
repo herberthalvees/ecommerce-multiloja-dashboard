@@ -17,7 +17,7 @@ import {
   abriuSoPeloAnuncio,
 } from "./chat-auto";
 import { comRetry, enviarMensagem, listarConversas, listarMensagens } from "./chat.server";
-import { getItemBaseInfo } from "./shopee.server";
+import { getItemBaseInfo, getOrderDetail } from "./shopee.server";
 
 const MODELO = "claude-sonnet-5";
 const db = supabaseAdmin as any;
@@ -138,6 +138,28 @@ async function buscarDescricaoProduto(lojaId: number, itemId: number): Promise<s
   }
 }
 
+type PedidoFato = { status: string | null; data_criacao_pedido: string | null; cancelamento?: { motivo: string; por: string | null } | null };
+
+/** O pedido pode ainda não estar na nossa tabela quando o comprador já
+ * escreveu perguntando sobre ele (corrida entre o chat e a sincronização
+ * periódica) — nesse caso busca o status direto na Shopee, pra IA não ficar
+ * sem fato nenhum e escalar à toa uma pergunta que dava pra responder. */
+async function buscarPedidoAoVivo(lojaId: number, orderSn: string): Promise<PedidoFato | null> {
+  try {
+    const r = await comRetry((c, id) => getOrderDetail(c.access_token, c.shop_id, id, [orderSn]), lojaId);
+    if (!r.ok) return null;
+    const p = (r.data as any)?.response?.order_list?.[0];
+    if (!p) return null;
+    return {
+      status: p.order_status ?? null,
+      data_criacao_pedido: p.create_time ? new Date(Number(p.create_time) * 1000).toISOString() : null,
+      cancelamento: motivoCancelamento(p),
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** "14/12/2026" soa robótico quando a data é hoje ou amanhã — fala como gente
  * falaria mesmo, sem mudar o cálculo determinístico por trás. */
 function formatarDiaPrevisto(dia: string): string {
@@ -159,24 +181,29 @@ async function montarFatosConfirmados(
   const linhas: string[] = [];
   const agora = new Date().toISOString();
 
-  if (contexto?.pedido) {
-    const situacao = situacaoPedido(contexto.pedido.status);
+  let pedido = contexto?.pedido ?? null;
+  if (!pedido && contexto?.orderSn) {
+    pedido = await buscarPedidoAoVivo(lojaId, contexto.orderSn);
+  }
+
+  if (pedido) {
+    const situacao = situacaoPedido(pedido.status);
     if (situacao) linhas.push(`Situação atual do pedido: ${situacao}.`);
-    const dia = contexto.pedido.data_criacao_pedido ? dataEnvio(contexto.pedido.data_criacao_pedido) : null;
+    const dia = pedido.data_criacao_pedido ? dataEnvio(pedido.data_criacao_pedido) : null;
     if (dia) {
       linhas.push(`Previsão de envio calculada pela regra da loja: ${formatarDiaPrevisto(dia)} (não é confirmação de postagem).`);
     }
-    if (contexto.pedido.cancelamento) {
+    if (pedido.cancelamento) {
       const quem =
-        contexto.pedido.cancelamento.por === "system"
+        pedido.cancelamento.por === "system"
           ? "automaticamente pelo sistema da Shopee"
-          : contexto.pedido.cancelamento.por === "buyer"
+          : pedido.cancelamento.por === "buyer"
             ? "a pedido do próprio comprador"
-            : contexto.pedido.cancelamento.por === "seller"
+            : pedido.cancelamento.por === "seller"
               ? "pela loja"
               : null;
       linhas.push(
-        `Motivo do cancelamento registrado pela Shopee${quem ? ` (${quem})` : ""}: "${contexto.pedido.cancelamento.motivo}". Use isso pra responder a dúvida do comprador sobre o motivo. Se esse texto vier em código/inglês não compreensível, apenas diga que foi cancelado automaticamente pelo sistema da Shopee, sem citar o código; nunca copie um código em inglês pro comprador.`,
+        `Motivo do cancelamento registrado pela Shopee${quem ? ` (${quem})` : ""}: "${pedido.cancelamento.motivo}". Use isso pra responder a dúvida do comprador sobre o motivo. Se esse texto vier em código/inglês não compreensível, apenas diga que foi cancelado automaticamente pelo sistema da Shopee, sem citar o código; nunca copie um código em inglês pro comprador.`,
       );
     }
   } else {
