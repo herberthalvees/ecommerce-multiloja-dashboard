@@ -653,7 +653,14 @@ export async function responderComIA(opts: {
       item_id: itemId,
     });
     if (enviouDeVerdade && conhecimentoUsadoId) {
-      await db.rpc("incrementar_conhecimento_uso", { p_id: conhecimentoUsadoId }).catch(() => {});
+      // Só incrementa um contador estatístico — se falhar não pode derrubar a
+      // resposta que JÁ foi enviada de verdade pro comprador logo acima nem
+      // disparar alarme de erro técnico por engano.
+      try {
+        await db.rpc("incrementar_conhecimento_uso", { p_id: conhecimentoUsadoId });
+      } catch {
+        // ignorado de propósito
+      }
     }
 
     return enviouDeVerdade
