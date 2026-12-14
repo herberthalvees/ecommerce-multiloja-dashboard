@@ -64,3 +64,34 @@ export const enviarMensagemShopee = createServerFn({ method: "POST" })
     const { enviarMensagem } = await import("./chat.server");
     return await enviarMensagem(data);
   });
+
+// Chave da Anthropic usada pelo agente de IA do chat, configurável pelo
+// próprio site em vez de secret do Lovable — assim trocar é só colar e
+// salvar de novo, sem precisar publicar nada. Nunca volta pro cliente
+// depois de salva: só dá pra saber se está ou não configurada.
+export const statusChaveAnthropic = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data } = await db
+      .from("ia_config")
+      .select("anthropic_api_key")
+      .eq("id", 1)
+      .maybeSingle();
+    return { configurada: Boolean(data?.anthropic_api_key?.trim()) };
+  });
+
+export const salvarChaveAnthropic = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { chave: string }) => ({ chave: String(data?.chave ?? "").trim() }))
+  .handler(async ({ data }) => {
+    if (!data.chave) throw new Error("informe a chave");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { error } = await db
+      .from("ia_config")
+      .upsert({ id: 1, anthropic_api_key: data.chave }, { onConflict: "id" });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });

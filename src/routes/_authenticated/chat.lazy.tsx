@@ -31,8 +31,10 @@ import {
 import { toast } from "sonner";
 import {
   ArrowLeft,
+  Check,
   Copy,
   ExternalLink,
+  KeyRound,
   Loader2,
   MessageSquare,
   Pencil,
@@ -47,6 +49,8 @@ import {
   enviarMensagemShopee,
   listarConversasShopee,
   listarMensagensShopee,
+  salvarChaveAnthropic,
+  statusChaveAnthropic,
 } from "@/lib/chat.functions";
 import { useLojaAtual } from "@/lib/loja-store";
 
@@ -692,6 +696,93 @@ type Conhecimento = {
   vezes_usada: number;
 };
 
+/** Chave da Anthropic configurável pelo próprio site — sem precisar
+ * mexer em secret nenhum do Lovable. Nunca volta pro navegador depois
+ * de salva; só dá pra saber se está configurada ou não. */
+function ConfiguracaoIA() {
+  const qc = useQueryClient();
+  const statusFn = useServerFn(statusChaveAnthropic);
+  const salvarFn = useServerFn(salvarChaveAnthropic);
+  const [chave, setChave] = useState("");
+
+  const status = useQuery({
+    queryKey: ["chat-ia-chave-status"],
+    queryFn: () => statusFn(),
+  });
+
+  const salvar = useMutation({
+    mutationFn: async () => {
+      if (!chave.trim()) throw new Error("Cole a chave antes de salvar");
+      return await salvarFn({ data: { chave } });
+    },
+    onSuccess: () => {
+      toast.success("Chave salva");
+      setChave("");
+      qc.invalidateQueries({ queryKey: ["chat-ia-chave-status"] });
+    },
+    onError: (e: Error) => toast.error("Erro ao salvar", { description: e.message }),
+  });
+
+  const configurada = status.data?.configurada ?? false;
+
+  return (
+    <Card className="mb-4">
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <KeyRound className="size-4" /> Chave da IA (Anthropic)
+        </CardTitle>
+        <CardDescription>
+          Gere em{" "}
+          <a
+            href="https://console.anthropic.com/settings/keys"
+            target="_blank"
+            rel="noreferrer"
+            className="underline"
+          >
+            console.anthropic.com
+          </a>
+          , cole aqui e salve. Pra trocar depois é só repetir — não precisa publicar nada no
+          Lovable.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="flex-1 space-y-1.5">
+          <Label htmlFor="chave-anthropic">Chave</Label>
+          <Input
+            id="chave-anthropic"
+            type="password"
+            value={chave}
+            onChange={(e) => setChave(e.target.value)}
+            placeholder={configurada ? "•••••••••••••••• (já configurada)" : "sk-ant-..."}
+          />
+        </div>
+        <Button onClick={() => salvar.mutate()} disabled={salvar.isPending}>
+          {salvar.isPending ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <KeyRound className="size-4" />
+          )}
+          Salvar
+        </Button>
+        {!status.isLoading && (
+          <Badge
+            variant="outline"
+            className={
+              "h-6 shrink-0 gap-1 " +
+              (configurada
+                ? "border-emerald-500/40 text-emerald-500"
+                : "border-destructive/40 text-destructive")
+            }
+          >
+            {configurada && <Check className="size-3" />}
+            {configurada ? "Configurada" : "Não configurada"}
+          </Badge>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 /** O agente de IA aprende sozinho com as respostas manuais do vendedor —
  * essa aba é onde dá pra ver, corrigir ou desativar o que ele aprendeu. */
 function BaseConhecimento() {
@@ -774,6 +865,8 @@ function BaseConhecimento() {
 
   return (
     <>
+      <ConfiguracaoIA />
+
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
           A IA responde sozinha quando tem confiança alta e some com termos que a Shopee pune.

@@ -120,9 +120,17 @@ function montarUserPrompt(
     .join("\n");
 }
 
+// Chave configurada pelo próprio site (aba IA do Chat) tem prioridade;
+// cai pro secret do Lovable só se ninguém tiver salvo uma pelo site ainda.
+async function obterChaveAnthropic(): Promise<string | undefined> {
+  const { data } = await db.from("ia_config").select("anthropic_api_key").eq("id", 1).maybeSingle();
+  const daTela = data?.anthropic_api_key?.trim();
+  return daTela || process.env.ANTHROPIC_API_KEY;
+}
+
 async function chamarClaude(systemPrompt: string, userPrompt: string): Promise<string> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new Error("ANTHROPIC_API_KEY não configurada");
+  const apiKey = await obterChaveAnthropic();
+  if (!apiKey) throw new Error("nenhuma chave da Anthropic configurada");
 
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
