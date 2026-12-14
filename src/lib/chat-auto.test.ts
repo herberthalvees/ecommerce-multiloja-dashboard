@@ -119,7 +119,7 @@ describe("envio sem repetir perguntas", () => {
   });
   it("data real do pedido tem prioridade sobre o relato", () => {
     const r = decidir(pergunta, envio, [], true, false, { agora, dia_previsto: "2026-12-08", pedido: { order_sn: "teste", status: "PROCESSED", data_criacao_pedido: "2026-12-08T14:00:00-03:00" } });
-    expect(r.tipo === "conversar" && r.texto.includes("09/12/2026")).toBe(true);
+    expect(r.tipo === "conversar" && r.texto.includes("amanhã")).toBe(true);
   });
   it.each(["UNPAID", "CANCELLED", "TO_RETURN"])("não prevê envio para %s", (status) => {
     expect(decidir(pergunta, envio, [], true, false, { agora, dia_previsto: "2026-12-08", pedido: { order_sn: "teste", status, data_criacao_pedido: "2026-12-07T14:00:00-03:00" } }).tipo).toBe("humano");

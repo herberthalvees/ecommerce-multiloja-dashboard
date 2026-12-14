@@ -52,7 +52,10 @@ export function envioRelativo(historico: { de_loja: boolean; texto: string; em?:
   return null;
 }
 
-function respostaEnvio(contexto: ContextoEnvio, pedidoEm?: string | null): string | null {
+/** Resposta determinística (sem depender do "humor" do modelo) pra pergunta
+ * de prazo/status de envio quando já se sabe o status real do pedido —
+ * respondida na hora, sem precisar de confiança da IA pra isso. */
+export function respostaEnvio(contexto: ContextoEnvio, pedidoEm?: string | null): string | null {
   const status = contexto.pedido?.status;
   if (["UNPAID", "CANCELLED", "TO_RETURN"].includes(status ?? "")) return null;
   if (["SHIPPED", "TO_CONFIRM_RECEIVE", "COMPLETED"].includes(status ?? "")) {
@@ -61,10 +64,14 @@ function respostaEnvio(contexto: ContextoEnvio, pedidoEm?: string | null): strin
   const dia = (contexto.pedido?.data_criacao_pedido ? dataEnvio(contexto.pedido.data_criacao_pedido) : null)
     ?? contexto.dia_previsto ?? (pedidoEm ? dataEnvio(pedidoEm) : null);
   if (!dia) return null;
-  const hoje = new Date(new Date(contexto.agora).getTime() - 3 * 60 * 60_000).toISOString().slice(0, 10);
+  const base = new Date(new Date(contexto.agora).getTime() - 3 * 60 * 60_000);
+  const hoje = base.toISOString().slice(0, 10);
+  base.setUTCDate(base.getUTCDate() + 1);
+  const amanha = base.toISOString().slice(0, 10);
   const data = dia.split("-").reverse().join("/");
   if (dia < hoje) return `Pela nossa regra, o envio estava previsto para ${data}. Ainda não tenho confirmação de postagem.`;
-  return `A previsão de envio do seu pedido é ${dia === hoje ? "hoje" : `dia ${data}`}, conforme nossa regra de envio.`;
+  const quando = dia === hoje ? "hoje" : dia === amanha ? "amanhã" : `dia ${data}`;
+  return `A previsão de envio do seu pedido é ${quando}, conforme nossa regra de envio.`;
 }
 
 /** Fato de compatibilidade cadastrado: o anúncio serve (ou não) numa moto. */

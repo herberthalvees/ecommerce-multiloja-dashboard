@@ -15,7 +15,12 @@ import {
   SAUDACAO_PRODUTO,
   motivoCancelamento,
   abriuSoPeloAnuncio,
+  respostaEnvio,
 } from "./chat-auto";
+
+/** Pergunta claramente sobre prazo/status de envio — usado tanto pra decidir
+ * se cita a regra de envio quanto pra disparar a resposta determinística. */
+const PERGUNTA_ENVIO_RE = /prazo|envio|envia|enviad|despach|chega|demora|rastre/i;
 import { comRetry, enviarMensagem, listarConversas, listarMensagens } from "./chat.server";
 import { getItemBaseInfo, getOrderDetail } from "./shopee.server";
 
@@ -177,7 +182,7 @@ async function montarFatosConfirmados(
   lojaId: number,
   contexto: ContextoPedido | undefined,
   historico: MensagemHistorico[],
-): Promise<{ texto: string; compat: CompatFato[] }> {
+): Promise<{ texto: string; compat: CompatFato[]; respostaPedidoDeterministica: string | null }> {
   const linhas: string[] = [];
   const agora = new Date().toISOString();
 
@@ -185,6 +190,13 @@ async function montarFatosConfirmados(
   if (!pedido && contexto?.orderSn) {
     pedido = await buscarPedidoAoVivo(lojaId, contexto.orderSn);
   }
+
+  const respostaPedidoDeterministica = pedido
+    ? respostaEnvio({
+        agora,
+        pedido: { order_sn: contexto?.orderSn ?? "", status: pedido.status, data_criacao_pedido: pedido.data_criacao_pedido },
+      })
+    : null;
 
   if (pedido) {
     const situacao = situacaoPedido(pedido.status);
@@ -212,7 +224,7 @@ async function montarFatosConfirmados(
       linhas.push(`Previsão de envio calculada a partir da data relativa informada pelo comprador: ${formatarDiaPrevisto(diaRelativo)} (não é confirmação de postagem).`);
     }
   }
-  if (linhas.length > 0 || /prazo|envio|envia|chega|demora/i.test(historico.map((h) => h.texto).join(" "))) {
+  if (linhas.length > 0 || PERGUNTA_ENVIO_RE.test(historico.map((h) => h.texto).join(" "))) {
     linhas.push(`Regra de envio da loja: ${REGRA_ENVIO}`);
   }
 
@@ -240,7 +252,7 @@ async function montarFatosConfirmados(
     }
   }
 
-  return { texto: linhas.join("\n"), compat };
+  return { texto: linhas.join("\n"), compat, respostaPedidoDeterministica };
 }
 
 /** Avisa a loja no WhatsApp quando a IA não teve confiança pra responder
@@ -521,11 +533,31 @@ export async function responderComIA(opts: {
       return { ok: true, autoSend: true, resposta: SAUDACAO_PRODUTO, conhecimentoUsadoId: null };
     }
 
-    const [termos, conhecimento, fatos] = await Promise.all([
+    const [termos, fatos] = await Promise.all([
       carregarTermos(),
-      buscarConhecimento(opts.perguntaTexto, opts.lojaId, itemId),
       montarFatosConfirmados(opts.lojaId, opts.contexto, historico),
     ]);
+
+    // Pergunta claramente sobre prazo/envio e já se sabe o status real do
+    // pedido: responde na hora com a regra determinística, sem depender da
+    // IA "se arriscar" sozinha — essa é a pergunta mais comum do chat e não
+    // pode ficar refém do julgamento do modelo quando o fato já é conhecido.
+    if (fatos.respostaPedidoDeterministica && PERGUNTA_ENVIO_RE.test(opts.perguntaTexto)) {
+      const filtro = aplicarFiltro(fatos.respostaPedidoDeterministica, termos);
+      await db.from("chat_ia_respostas").insert({
+        loja_id: opts.lojaId,
+        conversation_id: opts.conversationId || null,
+        to_id: opts.toId,
+        pergunta: opts.perguntaTexto,
+        resposta: filtro.texto,
+        confianca: "alta",
+        enviada_automaticamente: true,
+        item_id: itemId,
+      });
+      return { ok: true, autoSend: true, resposta: filtro.texto, conhecimentoUsadoId: null };
+    }
+
+    const conhecimento = await buscarConhecimento(opts.perguntaTexto, opts.lojaId, itemId);
 
     const systemPrompt = montarSystemPrompt(conhecimento, fatos.texto);
     const userPrompt = montarUserPrompt(historico, opts.perguntaTexto, opts.comprador);
