@@ -133,14 +133,23 @@ async function handlePush(request: Request) {
                   const card = [...mensagens].reverse().find((m) => m.de_loja === false && (m.order_sn || m.item_id));
                   const orderSn = card?.order_sn ?? null;
                   let itemId = card?.item_id ?? null;
-                  let pedido: { status: string | null; data_criacao_pedido: string | null } | null = null;
+                  let pedido:
+                    | { status: string | null; data_criacao_pedido: string | null; cancelamento?: { motivo: string; por: string | null } | null }
+                    | null = null;
                   if (orderSn) {
                     const { data } = await (supabaseAdmin.from("pedidos") as any)
-                      .select("status, data_criacao_pedido")
+                      .select("status, data_criacao_pedido, payload")
                       .eq("loja_id", lojaId)
                       .eq("order_sn", orderSn)
                       .maybeSingle();
-                    if (data) pedido = { status: data.status ?? null, data_criacao_pedido: data.data_criacao_pedido ?? null };
+                    if (data) {
+                      const { motivoCancelamento } = await import("@/lib/chat-auto");
+                      pedido = {
+                        status: data.status ?? null,
+                        data_criacao_pedido: data.data_criacao_pedido ?? null,
+                        cancelamento: motivoCancelamento(data.payload),
+                      };
+                    }
                     if (!itemId) {
                       const { data: itens } = await (supabaseAdmin.from("pedido_itens") as any)
                         .select("item_id")
@@ -166,6 +175,13 @@ async function handlePush(request: Request) {
                       ? "[O comprador abriu a conversa pelo cartão do pedido, sem escrever nada. Ele quer saber a situação do pedido — se já foi enviado, prazo de envio etc.]"
                       : "[O comprador abriu a conversa pelo anúncio do produto, sem escrever nada. Ainda não fez nenhuma pergunta — provavelmente só está iniciando o contato.]";
 
+                  const { abriuSoPeloAnuncio } = await import("@/lib/chat-auto");
+                  const semPerguntaAinda = abriuSoPeloAnuncio(
+                    tipoMsg,
+                    ehTexto,
+                    mensagens.map((m) => ({ de_loja: m.de_loja, texto: m.texto })),
+                  );
+
                   const { responderComIA } = await import("@/lib/chat-ia.server");
                   const resultado = await responderComIA({
                     lojaId,
@@ -182,6 +198,7 @@ async function handlePush(request: Request) {
                       mensagemId: referencia,
                       mensagemEm: nanoParaIso(d["created_timestamp"]) ?? new Date().toISOString(),
                     },
+                    semPerguntaAinda,
                   });
 
                   if (resultado.ok && resultado.autoSend) {

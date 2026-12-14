@@ -7,7 +7,15 @@ import { reservarEnvio } from "./push.server";
 // Funções puras (sem Lovable AI Gateway) herdadas do antigo atendimento
 // automático: cálculo de prazo de envio e tradução do status do pedido.
 // Reaproveitadas porque já resolvem fuso/dia útil corretamente.
-import { dataEnvio, envioRelativo, situacaoPedido, REGRA_ENVIO } from "./chat-auto";
+import {
+  dataEnvio,
+  envioRelativo,
+  situacaoPedido,
+  REGRA_ENVIO,
+  SAUDACAO_PRODUTO,
+  motivoCancelamento,
+  abriuSoPeloAnuncio,
+} from "./chat-auto";
 import { comRetry, enviarMensagem, listarConversas, listarMensagens } from "./chat.server";
 import { getItemBaseInfo } from "./shopee.server";
 
@@ -21,7 +29,11 @@ type CompatFato = { id: string; moto: string; serve: boolean; observacao: string
 type ContextoPedido = {
   itemId?: number | null;
   orderSn?: string | null;
-  pedido?: { status: string | null; data_criacao_pedido: string | null } | null;
+  pedido?: {
+    status: string | null;
+    data_criacao_pedido: string | null;
+    cancelamento?: { motivo: string; por: string | null } | null;
+  } | null;
   mensagemId?: string | null;
   /** Data/hora real da mensagem do comprador (ISO). Sem isso, ou se for
    * anterior à ativação da IA, a mensagem NUNCA é respondida automaticamente
@@ -143,6 +155,19 @@ async function montarFatosConfirmados(
     if (dia) {
       const data = dia.split("-").reverse().join("/");
       linhas.push(`Previsão de envio calculada pela regra da loja: ${data} (não é confirmação de postagem).`);
+    }
+    if (contexto.pedido.cancelamento) {
+      const quem =
+        contexto.pedido.cancelamento.por === "system"
+          ? "automaticamente pelo sistema da Shopee"
+          : contexto.pedido.cancelamento.por === "buyer"
+            ? "a pedido do próprio comprador"
+            : contexto.pedido.cancelamento.por === "seller"
+              ? "pela loja"
+              : null;
+      linhas.push(
+        `Motivo do cancelamento registrado pela Shopee${quem ? ` (${quem})` : ""}: "${contexto.pedido.cancelamento.motivo}". Use isso pra responder a dúvida do comprador sobre o motivo. Se esse texto vier em código/inglês não compreensível, apenas diga que foi cancelado automaticamente pelo sistema da Shopee, sem citar o código; nunca copie um código em inglês pro comprador.`,
+      );
     }
   } else {
     const diaRelativo = envioRelativo(historico, agora);
@@ -384,6 +409,10 @@ export async function responderComIA(opts: {
    * clica em "responder pendentes agora". Nunca ignora o toggle ativo/inativo
    * nem a chave configurada. */
   ignorarAtivacao?: boolean;
+  /** O comprador só abriu o chat pelo cartão do anúncio/variação, sem
+   * escrever nada em toda a conversa — manda a saudação padrão na hora,
+   * sem gastar chamada de IA nem escalar pra humano à toa. */
+  semPerguntaAinda?: boolean;
 }): Promise<ResultadoIA> {
   try {
     const { apiKey, ativoDesde, ativo } = await obterConfigIA();
@@ -418,6 +447,37 @@ export async function responderComIA(opts: {
 
     const historico = opts.historico ?? [];
     const itemId = opts.contexto?.itemId ?? null;
+
+    // Abertura só por cartão, sem pergunta nenhuma: nem vale a pena chamar a
+    // IA, é só mandar a saudação padrão. Evita repetir se já saudou essa
+    // mesma conversa nas últimas 24h (comprador abrindo vários cartões seguidos).
+    if (opts.semPerguntaAinda) {
+      const desde = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+      const { data: jaSaudou } = await db
+        .from("chat_ia_respostas")
+        .select("id")
+        .eq("loja_id", opts.lojaId)
+        .eq("to_id", opts.toId)
+        .eq("resposta", SAUDACAO_PRODUTO)
+        .eq("enviada_automaticamente", true)
+        .gte("created_at", desde)
+        .limit(1)
+        .maybeSingle();
+      if (jaSaudou) return { ok: true, autoSend: false, rascunho: null };
+
+      await db.from("chat_ia_respostas").insert({
+        loja_id: opts.lojaId,
+        conversation_id: opts.conversationId || null,
+        to_id: opts.toId,
+        pergunta: opts.perguntaTexto,
+        resposta: SAUDACAO_PRODUTO,
+        confianca: "alta",
+        enviada_automaticamente: true,
+        item_id: itemId,
+      });
+      return { ok: true, autoSend: true, resposta: SAUDACAO_PRODUTO, conhecimentoUsadoId: null };
+    }
+
     const [termos, conhecimento, fatos] = await Promise.all([
       carregarTermos(),
       buscarConhecimento(opts.perguntaTexto, opts.lojaId, itemId),
@@ -553,15 +613,23 @@ export async function responderChatsPendentes(lojaIds: number[]): Promise<Result
           const card = [...mensagens].reverse().find((m) => !m.de_loja && (m.order_sn || m.item_id));
           const orderSn = card?.order_sn ?? null;
           let itemIdConversa = card?.item_id ?? null;
-          let pedido: { status: string | null; data_criacao_pedido: string | null } | null = null;
+          let pedido:
+            | { status: string | null; data_criacao_pedido: string | null; cancelamento?: { motivo: string; por: string | null } | null }
+            | null = null;
           if (orderSn) {
             const { data } = await db
               .from("pedidos")
-              .select("status, data_criacao_pedido")
+              .select("status, data_criacao_pedido, payload")
               .eq("loja_id", lojaId)
               .eq("order_sn", orderSn)
               .maybeSingle();
-            if (data) pedido = { status: data.status ?? null, data_criacao_pedido: data.data_criacao_pedido ?? null };
+            if (data) {
+              pedido = {
+                status: data.status ?? null,
+                data_criacao_pedido: data.data_criacao_pedido ?? null,
+                cancelamento: motivoCancelamento(data.payload),
+              };
+            }
             if (!itemIdConversa) {
               const { data: itens } = await db
                 .from("pedido_itens")
@@ -575,9 +643,15 @@ export async function responderChatsPendentes(lojaIds: number[]): Promise<Result
             }
           }
 
-          const perguntaTexto = ultimaDoComprador.texto?.trim()
+          // "texto" de card sem conteúdo real vem como "[tipo]" (ver listarMensagens)
+          // — não é pergunta nenhuma, não pode ir pro modelo como se fosse.
+          const ehTextoReal = ultimaDoComprador.texto.trim().length > 0 && !/^\[.+\]$/.test(ultimaDoComprador.texto.trim());
+          const perguntaTexto = ehTextoReal
             ? ultimaDoComprador.texto
-            : "[O comprador abriu a conversa sem escrever nada, pelo cartão do produto ou do pedido.]";
+            : ultimaDoComprador.tipo === "order"
+              ? "[O comprador abriu a conversa pelo cartão do pedido, sem escrever nada. Ele quer saber a situação do pedido — se já foi enviado, prazo de envio etc.]"
+              : "[O comprador abriu a conversa pelo anúncio do produto, sem escrever nada. Ainda não fez nenhuma pergunta — provavelmente só está iniciando o contato.]";
+          const semPerguntaAinda = abriuSoPeloAnuncio(ultimaDoComprador.tipo, ehTextoReal, mensagens);
 
           const resultado = await responderComIA({
             lojaId,
@@ -595,6 +669,7 @@ export async function responderChatsPendentes(lojaIds: number[]): Promise<Result
               mensagemEm: ultimaDoComprador.em ?? new Date().toISOString(),
             },
             ignorarAtivacao: true,
+            semPerguntaAinda,
           });
 
           if (resultado.ok && resultado.autoSend) {

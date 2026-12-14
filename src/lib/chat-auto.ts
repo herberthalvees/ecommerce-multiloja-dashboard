@@ -199,6 +199,33 @@ export function situacaoPedido(status: string | null | undefined): string | unde
   return status ? (SITUACOES[status] ?? status) : undefined;
 }
 
+/** Lê o motivo de cancelamento direto do payload bruto do pedido (a Shopee já
+ * manda isso no get_order_detail, sem precisar de busca nova) — só usa texto
+ * real vindo da API, nunca inventa um motivo que não está lá. */
+export function motivoCancelamento(payload: unknown): { motivo: string; por: string | null } | null {
+  if (!payload || typeof payload !== "object") return null;
+  const p = payload as Record<string, unknown>;
+  const motivo = [p.cancel_reason, p.buyer_cancel_reason].find(
+    (v) => typeof v === "string" && v.trim().length > 0,
+  ) as string | undefined;
+  if (!motivo) return null;
+  const por = typeof p.cancel_by === "string" ? p.cancel_by.trim().toLowerCase() : null;
+  return { motivo: motivo.trim(), por };
+}
+
+/** O comprador abriu o chat só pelo cartão do anúncio/variação (sem card de
+ * pedido) e, em toda a conversa, nunca escreveu nada de verdade — é só uma
+ * abertura, não uma pergunta. Nesse caso a saudação padrão resolve sozinha,
+ * sem precisar da IA nem de escalar pra humano. */
+export function abriuSoPeloAnuncio(
+  tipoMsg: string,
+  ehTexto: boolean,
+  mensagens: { de_loja: boolean; texto: string }[],
+): boolean {
+  if (ehTexto || !["product", "variation_card"].includes(tipoMsg)) return false;
+  return !mensagens.some((m) => !m.de_loja && m.texto.trim().length > 0 && !/^\[.+\]$/.test(m.texto.trim()));
+}
+
 /** Troca "cancelar" e derivados por "desistir" nas mensagens ao comprador. */
 export function semCancelar(texto: string): string {
   const mapa: [RegExp, string][] = [
