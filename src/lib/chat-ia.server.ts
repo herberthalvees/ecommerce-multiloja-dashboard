@@ -502,6 +502,25 @@ export async function responderComIA(opts: {
       return { ok: true, autoSend: false, rascunho: null };
     }
 
+    // Humano já está atendendo essa conversa (mandou uma mensagem de verdade
+    // recentemente): a IA dá espaço por um tempo em vez de atropelar — sem
+    // isso, o dono respondendo manualmente corre o risco de a automação
+    // mandar outra coisa por cima logo em seguida. Passado o prazo sem o
+    // humano voltar a mandar nada, a automação assume de novo sozinha.
+    const JANELA_HUMANO_MS = 30 * 60_000;
+    if (opts.conversationId) {
+      const desde = new Date(Date.now() - JANELA_HUMANO_MS).toISOString();
+      const { data: humanoRecente } = await db
+        .from("chat_envios")
+        .select("id")
+        .eq("conversation_id", opts.conversationId)
+        .eq("origem", "humano")
+        .gte("created_at", desde)
+        .limit(1)
+        .maybeSingle();
+      if (humanoRecente) return { ok: true, autoSend: false, rascunho: null };
+    }
+
     // Mesma mensagem não pode gerar duas respostas de verdade (reenvio de
     // webhook, corrida entre eventos, nova tentativa em cima de uma que só
     // escalou etc.). A reserva só é feita no momento de MANDAR de fato (mais

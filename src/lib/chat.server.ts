@@ -196,6 +196,7 @@ export async function enviarMensagem(input: {
     texto: input.texto,
     ok: r.ok,
     erro: r.ok ? null : r.error,
+    origem: input.origem ?? "humano",
   } as never);
 
   if (r.ok && (input.origem ?? "humano") === "humano" && lojaId) {
