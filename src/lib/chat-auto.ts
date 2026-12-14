@@ -189,8 +189,8 @@ export function textoCompat(f: CompatAuto) {
 }
 
 const SITUACOES: Record<string, string> = {
-  UNPAID: "aguardando pagamento", READY_TO_SHIP: "pago, em preparação (nota fiscal ainda não emitida)",
-  PROCESSED: "faturado/nota emitida, aguardando coleta", RETRY_SHIP: "reenvio em andamento", SHIPPED: "enviado, em transporte",
+  UNPAID: "aguardando pagamento", READY_TO_SHIP: "pago, em preparação para envio",
+  PROCESSED: "em preparação, aguardando coleta", RETRY_SHIP: "reenvio em andamento", SHIPPED: "enviado, em transporte",
   TO_CONFIRM_RECEIVE: "entregue, aguardando confirmação", COMPLETED: "concluído", IN_CANCEL: "cancelamento em análise",
   CANCELLED: "cancelado", TO_RETURN: "em devolução",
 };

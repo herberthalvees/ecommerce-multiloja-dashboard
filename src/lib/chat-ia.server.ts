@@ -138,6 +138,17 @@ async function buscarDescricaoProduto(lojaId: number, itemId: number): Promise<s
   }
 }
 
+/** "14/12/2026" soa robótico quando a data é hoje ou amanhã — fala como gente
+ * falaria mesmo, sem mudar o cálculo determinístico por trás. */
+function formatarDiaPrevisto(dia: string): string {
+  const base = new Date(Date.now() - 3 * 60 * 60_000);
+  const hoje = base.toISOString().slice(0, 10);
+  if (dia === hoje) return "hoje";
+  base.setUTCDate(base.getUTCDate() + 1);
+  if (dia === base.toISOString().slice(0, 10)) return "amanhã";
+  return dia.split("-").reverse().join("/");
+}
+
 /** Monta o bloco de fatos confirmados (nunca "chutados" pela IA): prazo de
  * envio determinístico, situação real do pedido e compatibilidade cadastrada. */
 async function montarFatosConfirmados(
@@ -153,8 +164,7 @@ async function montarFatosConfirmados(
     if (situacao) linhas.push(`Situação atual do pedido: ${situacao}.`);
     const dia = contexto.pedido.data_criacao_pedido ? dataEnvio(contexto.pedido.data_criacao_pedido) : null;
     if (dia) {
-      const data = dia.split("-").reverse().join("/");
-      linhas.push(`Previsão de envio calculada pela regra da loja: ${data} (não é confirmação de postagem).`);
+      linhas.push(`Previsão de envio calculada pela regra da loja: ${formatarDiaPrevisto(dia)} (não é confirmação de postagem).`);
     }
     if (contexto.pedido.cancelamento) {
       const quem =
@@ -172,8 +182,7 @@ async function montarFatosConfirmados(
   } else {
     const diaRelativo = envioRelativo(historico, agora);
     if (diaRelativo) {
-      const data = diaRelativo.split("-").reverse().join("/");
-      linhas.push(`Previsão de envio calculada a partir da data relativa informada pelo comprador: ${data} (não é confirmação de postagem).`);
+      linhas.push(`Previsão de envio calculada a partir da data relativa informada pelo comprador: ${formatarDiaPrevisto(diaRelativo)} (não é confirmação de postagem).`);
     }
   }
   if (linhas.length > 0 || /prazo|envio|envia|chega|demora/i.test(historico.map((h) => h.texto).join(" "))) {
@@ -289,6 +298,7 @@ function montarSystemPrompt(conhecimento: ConhecimentoItem[], fatosConfirmados: 
     "- Nunca prometa reembolso diretamente — sempre oriente o comprador a abrir a solicitação de devolução/reembolso pelo próprio pedido, dentro da Shopee.",
     "- Nunca ofereça brinde/desconto em troca de avaliação 5 estrelas, nem desencoraje uma avaliação negativa.",
     '- Nunca use as palavras "cancelar" ou "cancelamento" — use sempre "desistir"/"desistência".',
+    "- Não mencione detalhes internos irrelevantes pro comprador (nota fiscal emitida, etapa interna do processo etc.) a não ser que ele pergunte isso especificamente — fale só o que importa pra ele: se já foi ou vai ser enviado, e quando.",
     "- Nunca invente status de pedido, data de envio ou compatibilidade de produto: use SOMENTE os fatos confirmados abaixo, quando houver. Sem fato confirmado sobre o que foi perguntado, marque sensivel como true em vez de chutar.",
     "- Se o assunto for reclamação séria, ameaça, fraude, ou exigir um dado específico do pedido que você não tem certeza (motivo exato de atraso, status logístico pontual etc.), marque sensivel como true.",
     "",
