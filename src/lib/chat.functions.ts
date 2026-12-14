@@ -77,10 +77,41 @@ export const statusChaveAnthropic = createServerFn({ method: "GET" })
     const db = supabaseAdmin as any;
     const { data } = await db
       .from("ia_config")
-      .select("anthropic_api_key")
+      .select("anthropic_api_key, ativo")
       .eq("id", 1)
       .maybeSingle();
-    return { configurada: Boolean(data?.anthropic_api_key?.trim()) };
+    return {
+      configurada: Boolean(data?.anthropic_api_key?.trim()),
+      // Coluna nova com default true: só conta como desligada se setada explicitamente false.
+      ativo: data?.ativo !== false,
+    };
+  });
+
+// Liga/desliga a IA do chat sem apagar a chave salva — útil pra pausar sem
+// perder a configuração nem o histórico aprendido.
+export const definirIaAtiva = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, exigirDono])
+  .inputValidator((data: { ativo: boolean }) => ({ ativo: Boolean(data?.ativo) }))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { error } = await db.from("ia_config").upsert({ id: 1, ativo: data.ativo }, { onConflict: "id" });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+// Sob demanda (o dono clica): responde agora as conversas pendentes que a IA
+// não respondeu sozinha — por exemplo, porque estava desativada, ou porque
+// são de antes da data de ativação. Ignora só a trava de data; nunca manda
+// nada se a IA estiver desligada ou sem chave configurada.
+export const responderChatsPendentesIA = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, exigirDono])
+  .handler(async () => {
+    const { listarLojasAtivas } = await import("./lojas.server");
+    const { responderChatsPendentes } = await import("./chat-ia.server");
+    const lojas = await listarLojasAtivas();
+    if (lojas.length === 0) return { ok: false as const, error: "nenhuma loja ativa cadastrada" };
+    return await responderChatsPendentes(lojas.map((l) => l.id));
   });
 
 // Importa o histórico real de conversas do chat (perguntas do comprador que

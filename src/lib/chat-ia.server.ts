@@ -8,6 +8,8 @@ import { reservarEnvio } from "./push.server";
 // automático: cálculo de prazo de envio e tradução do status do pedido.
 // Reaproveitadas porque já resolvem fuso/dia útil corretamente.
 import { dataEnvio, envioRelativo, situacaoPedido, REGRA_ENVIO } from "./chat-auto";
+import { comRetry, enviarMensagem, listarConversas, listarMensagens } from "./chat.server";
+import { getItemBaseInfo } from "./shopee.server";
 
 const MODELO = "claude-sonnet-5";
 const db = supabaseAdmin as any;
@@ -109,6 +111,21 @@ async function carregarCatalogoCompat(lojaId: number): Promise<CompatFato[]> {
     .filter((f: any) => f.produto.trim().length > 0);
 }
 
+/** Descrição real do anúncio na Shopee (busca ao vivo, não fica salva no
+ * banco): já traz lista de motos/modelos compatíveis quando o vendedor
+ * cadastrou isso no anúncio, então vira fato confirmado pra compatibilidade. */
+async function buscarDescricaoProduto(lojaId: number, itemId: number): Promise<string | null> {
+  try {
+    const r = await comRetry((c, id) => getItemBaseInfo(c.access_token, c.shop_id, id, [itemId]), lojaId);
+    if (!r.ok) return null;
+    const item = (r.data as any)?.response?.item_list?.[0];
+    const descricao = typeof item?.description === "string" ? item.description.trim() : "";
+    return descricao ? descricao.slice(0, 1500) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Monta o bloco de fatos confirmados (nunca "chutados" pela IA): prazo de
  * envio determinístico, situação real do pedido e compatibilidade cadastrada. */
 async function montarFatosConfirmados(
@@ -153,6 +170,15 @@ async function montarFatosConfirmados(
     );
   }
 
+  if (contexto?.itemId) {
+    const descricao = await buscarDescricaoProduto(lojaId, contexto.itemId);
+    if (descricao) {
+      linhas.push(
+        `Descrição cadastrada no anúncio deste produto na Shopee (pode conter lista de motos/modelos compatíveis, medidas, etc. — use somente o que estiver escrito aqui; não afirme compatibilidade que não apareça neste texto nem nos fatos de compatibilidade acima; se não der pra confirmar com certeza só com isso, marque sensivel):\n"""${descricao}"""`,
+      );
+    }
+  }
+
   return { texto: linhas.join("\n"), compat };
 }
 
@@ -186,21 +212,43 @@ async function avisarWhatsApp(info: { comprador: string; texto: string; motivo: 
   }
 }
 
+/** Prioriza respostas já aprendidas/validadas especificamente para o produto
+ * (SKU) da conversa — uma pergunta de compatibilidade sobre ESSE anúncio usa
+ * primeiro o que já foi respondido sobre ele, e só completa com busca geral. */
 async function buscarConhecimento(
   pergunta: string,
   lojaId: number,
+  itemId?: number | null,
   limite = 5,
 ): Promise<ConhecimentoItem[]> {
   try {
-    const { data, error } = await db
-      .from("chat_conhecimento")
-      .select("id, pergunta, resposta")
-      .eq("ativo", true)
-      .or(`loja_id.is.null,loja_id.eq.${lojaId}`)
-      .textSearch("busca", pergunta, { type: "websearch", config: "portuguese" })
-      .limit(limite);
-    if (error) return [];
-    return (data ?? []) as ConhecimentoItem[];
+    let doProduto: ConhecimentoItem[] = [];
+    if (itemId) {
+      const { data } = await db
+        .from("chat_conhecimento")
+        .select("id, pergunta, resposta")
+        .eq("ativo", true)
+        .eq("item_id", itemId)
+        .or(`loja_id.is.null,loja_id.eq.${lojaId}`)
+        .limit(limite);
+      doProduto = (data ?? []) as ConhecimentoItem[];
+    }
+
+    const restante = Math.max(limite - doProduto.length, 0);
+    let gerais: ConhecimentoItem[] = [];
+    if (restante > 0) {
+      const { data, error } = await db
+        .from("chat_conhecimento")
+        .select("id, pergunta, resposta")
+        .eq("ativo", true)
+        .or(`loja_id.is.null,loja_id.eq.${lojaId}`)
+        .textSearch("busca", pergunta, { type: "websearch", config: "portuguese" })
+        .limit(restante + doProduto.length);
+      if (!error) gerais = (data ?? []) as ConhecimentoItem[];
+    }
+
+    const vistos = new Set(doProduto.map((d) => d.id));
+    return [...doProduto, ...gerais.filter((g) => !vistos.has(g.id))].slice(0, limite);
   } catch {
     return [];
   }
@@ -259,10 +307,15 @@ function montarUserPrompt(
 
 // Chave configurada pelo próprio site (aba IA do Chat) tem prioridade;
 // cai pro secret do Lovable só se ninguém tiver salvo uma pelo site ainda.
-async function obterConfigIA(): Promise<{ apiKey: string | undefined; ativoDesde: string | null }> {
-  const { data } = await db.from("ia_config").select("anthropic_api_key, ativo_desde").eq("id", 1).maybeSingle();
+async function obterConfigIA(): Promise<{ apiKey: string | undefined; ativoDesde: string | null; ativo: boolean }> {
+  const { data } = await db.from("ia_config").select("anthropic_api_key, ativo_desde, ativo").eq("id", 1).maybeSingle();
   const daTela = data?.anthropic_api_key?.trim();
-  return { apiKey: daTela || process.env.ANTHROPIC_API_KEY, ativoDesde: data?.ativo_desde ?? null };
+  return {
+    apiKey: daTela || process.env.ANTHROPIC_API_KEY,
+    ativoDesde: data?.ativo_desde ?? null,
+    // Coluna nova com default true: só desliga quando o dono desativa explicitamente.
+    ativo: data?.ativo !== false,
+  };
 }
 
 async function chamarClaude(systemPrompt: string, userPrompt: string, apiKey: string | undefined): Promise<string> {
@@ -327,16 +380,31 @@ export async function responderComIA(opts: {
   historico?: MensagemHistorico[];
   lojaNome?: string | null;
   contexto?: ContextoPedido;
+  /** Ignora SÓ a trava de data (conversas antigas) — usado quando o dono
+   * clica em "responder pendentes agora". Nunca ignora o toggle ativo/inativo
+   * nem a chave configurada. */
+  ignorarAtivacao?: boolean;
 }): Promise<ResultadoIA> {
   try {
-    const { apiKey, ativoDesde } = await obterConfigIA();
+    const { apiKey, ativoDesde, ativo } = await obterConfigIA();
+
+    // Toggle explícito do dono: desligado, a IA nunca responde sozinha — segue
+    // só a notificação normal de chat pendente, sem aviso extra de WhatsApp
+    // (desligar é uma escolha, não uma falha).
+    if (!ativo) {
+      return { ok: true, autoSend: false, rascunho: null };
+    }
 
     // Trava de segurança pedida explicitamente: a IA só responde mensagens
     // NOVAS, a partir do momento em que foi ligada (chave salva pela 1ª vez).
     // Sem confirmação de data, ou mensagem anterior a isso, nunca responde
-    // sozinha — a conversa segue 100% manual, como sempre foi.
+    // sozinha — a conversa segue 100% manual, como sempre foi. Bypass só
+    // quando o dono pede explicitamente (responder pendentes sob demanda).
     const mensagemEm = opts.contexto?.mensagemEm;
-    if (!ativoDesde || !mensagemEm || new Date(mensagemEm).getTime() < new Date(ativoDesde).getTime()) {
+    if (
+      !opts.ignorarAtivacao &&
+      (!ativoDesde || !mensagemEm || new Date(mensagemEm).getTime() < new Date(ativoDesde).getTime())
+    ) {
       return { ok: true, autoSend: false, rascunho: null };
     }
 
@@ -349,9 +417,10 @@ export async function responderComIA(opts: {
     }
 
     const historico = opts.historico ?? [];
+    const itemId = opts.contexto?.itemId ?? null;
     const [termos, conhecimento, fatos] = await Promise.all([
       carregarTermos(),
-      buscarConhecimento(opts.perguntaTexto, opts.lojaId),
+      buscarConhecimento(opts.perguntaTexto, opts.lojaId, itemId),
       montarFatosConfirmados(opts.lojaId, opts.contexto, historico),
     ]);
 
@@ -369,6 +438,7 @@ export async function responderComIA(opts: {
         resposta,
         confianca: "baixa",
         enviada_automaticamente: false,
+        item_id: itemId,
       });
       await avisarWhatsApp({ comprador: opts.comprador, texto: opts.perguntaTexto, motivo, loja: opts.lojaNome });
     };
@@ -397,6 +467,7 @@ export async function responderComIA(opts: {
       confianca: "alta",
       enviada_automaticamente: true,
       conhecimento_usado_id: conhecimentoUsadoId,
+      item_id: itemId,
     });
     if (conhecimentoUsadoId) {
       await db.rpc("incrementar_conhecimento_uso", { p_id: conhecimentoUsadoId }).catch(() => {});
@@ -419,7 +490,7 @@ export async function aprenderComRespostaManual(opts: {
 }) {
   const { data: pendente } = await db
     .from("chat_ia_respostas")
-    .select("id, pergunta")
+    .select("id, pergunta, item_id")
     .eq("to_id", opts.toId)
     .eq("loja_id", opts.lojaId)
     .eq("enviada_automaticamente", false)
@@ -436,7 +507,119 @@ export async function aprenderComRespostaManual(opts: {
     resposta: opts.resposta,
     origem: "aprendida",
     ativo: true,
+    // Se a pergunta pendente era sobre um produto (SKU) específico, a
+    // resposta aprendida fica atrelada a ele — não vira genérica pra qualquer
+    // anúncio. Sem produto na pergunta original, continua geral da loja.
+    item_id: pendente.item_id ?? null,
   });
 
   await db.from("chat_ia_respostas").update({ aprendida: true }).eq("id", pendente.id);
+}
+
+export type ResultadoChatsPendentes =
+  | { ok: true; lojas: Array<{ loja_id: number; pendentes: number; respondidas: number; escaladas: number }> }
+  | { ok: false; error: string };
+
+/** Sob demanda (o dono clica no botão): varre as conversas pendentes de cada
+ * loja e tenta responder com a IA mesmo as que ficaram sem resposta por a IA
+ * estar desativada (ou serem de antes da ativação). Nunca ignora o toggle
+ * ativo/inativo nem a chave — só a trava de data. */
+export async function responderChatsPendentes(lojaIds: number[]): Promise<ResultadoChatsPendentes> {
+  try {
+    const resumos: Array<{ loja_id: number; pendentes: number; respondidas: number; escaladas: number }> = [];
+
+    for (const lojaId of lojaIds) {
+      const conversasResp = await listarConversas(lojaId, true);
+      if (!conversasResp.ok) {
+        resumos.push({ loja_id: lojaId, pendentes: 0, respondidas: 0, escaladas: 0 });
+        continue;
+      }
+      const pendentes = conversasResp.conversas.filter((c) => c.pendente);
+      let respondidas = 0;
+      let escaladas = 0;
+
+      const { data: lojaRow } = await db.from("lojas").select("nome").eq("id", lojaId).maybeSingle();
+
+      for (const conv of pendentes) {
+        try {
+          const historicoResp = await listarMensagens(conv.conversation_id, conv.to_id, lojaId);
+          const mensagens = historicoResp.ok ? historicoResp.mensagens : [];
+          if (mensagens.length === 0) continue;
+
+          const ultimaDoComprador = [...mensagens].reverse().find((m) => !m.de_loja);
+          if (!ultimaDoComprador) continue;
+
+          const historico = mensagens.map((m) => ({ de_loja: m.de_loja, texto: m.texto, em: m.em }));
+          const card = [...mensagens].reverse().find((m) => !m.de_loja && (m.order_sn || m.item_id));
+          const orderSn = card?.order_sn ?? null;
+          let itemIdConversa = card?.item_id ?? null;
+          let pedido: { status: string | null; data_criacao_pedido: string | null } | null = null;
+          if (orderSn) {
+            const { data } = await db
+              .from("pedidos")
+              .select("status, data_criacao_pedido")
+              .eq("loja_id", lojaId)
+              .eq("order_sn", orderSn)
+              .maybeSingle();
+            if (data) pedido = { status: data.status ?? null, data_criacao_pedido: data.data_criacao_pedido ?? null };
+            if (!itemIdConversa) {
+              const { data: itens } = await db
+                .from("pedido_itens")
+                .select("item_id")
+                .eq("loja_id", lojaId)
+                .eq("order_sn", orderSn)
+                .not("item_id", "is", null)
+                .limit(5);
+              const ids = [...new Set((itens ?? []).map((x: any) => Number(x.item_id)))];
+              if (ids.length === 1) itemIdConversa = ids[0] as number;
+            }
+          }
+
+          const perguntaTexto = ultimaDoComprador.texto?.trim()
+            ? ultimaDoComprador.texto
+            : "[O comprador abriu a conversa sem escrever nada, pelo cartão do produto ou do pedido.]";
+
+          const resultado = await responderComIA({
+            lojaId,
+            conversationId: conv.conversation_id,
+            toId: conv.to_id,
+            comprador: conv.to_name ?? "Comprador",
+            perguntaTexto,
+            historico,
+            lojaNome: lojaRow?.nome ?? null,
+            contexto: {
+              itemId: itemIdConversa,
+              orderSn,
+              pedido,
+              mensagemId: ultimaDoComprador.id || `${conv.conversation_id}-pendente`,
+              mensagemEm: ultimaDoComprador.em ?? new Date().toISOString(),
+            },
+            ignorarAtivacao: true,
+          });
+
+          if (resultado.ok && resultado.autoSend) {
+            const envio = await enviarMensagem({
+              toId: conv.to_id,
+              texto: resultado.resposta,
+              conversationId: conv.conversation_id,
+              comprador: conv.to_name ?? undefined,
+              lojaId,
+              origem: "ia",
+            });
+            if (envio.ok) respondidas++;
+          } else if (resultado.ok) {
+            escaladas++;
+          }
+        } catch {
+          // Uma conversa com erro não pode travar as demais.
+        }
+      }
+
+      resumos.push({ loja_id: lojaId, pendentes: pendentes.length, respondidas, escaladas });
+    }
+
+    return { ok: true, lojas: resumos };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
 }

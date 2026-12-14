@@ -46,11 +46,13 @@ import {
   Zap,
 } from "lucide-react";
 import {
+  definirIaAtiva,
   enviarMensagemShopee,
   garantirHistoricoImportado,
   importarHistoricoChatIA,
   listarConversasShopee,
   listarMensagensShopee,
+  responderChatsPendentesIA,
   salvarChaveAnthropic,
   statusChaveAnthropic,
 } from "@/lib/chat.functions";
@@ -702,6 +704,8 @@ function ConfiguracaoIA() {
   const salvarFn = useServerFn(salvarChaveAnthropic);
   const importarFn = useServerFn(importarHistoricoChatIA);
   const garantirHistoricoFn = useServerFn(garantirHistoricoImportado);
+  const definirAtivaFn = useServerFn(definirIaAtiva);
+  const responderPendentesFn = useServerFn(responderChatsPendentesIA);
   const [chave, setChave] = useState("");
 
   const status = useQuery({
@@ -757,7 +761,39 @@ function ConfiguracaoIA() {
     onError: (e: Error) => toast.error("Erro ao importar histórico", { description: e.message }),
   });
 
+  const definirAtiva = useMutation({
+    mutationFn: (ativo: boolean) => definirAtivaFn({ data: { ativo } }),
+    onSuccess: (_r, ativo) => {
+      toast.success(ativo ? "IA ligada" : "IA desligada");
+      qc.invalidateQueries({ queryKey: ["chat-ia-chave-status"] });
+    },
+    onError: (e: Error) => toast.error("Erro ao atualizar", { description: e.message }),
+  });
+
+  const responderPendentes = useMutation({
+    mutationFn: () => responderPendentesFn(),
+    onSuccess: (r) => {
+      if (!r.ok) return toast.error("Erro ao responder pendentes", { description: r.error });
+      const respondidas = r.lojas.reduce((s, l) => s + l.respondidas, 0);
+      const escaladas = r.lojas.reduce((s, l) => s + l.escaladas, 0);
+      const pendentes = r.lojas.reduce((s, l) => s + l.pendentes, 0);
+      if (pendentes === 0) {
+        toast.success("Nenhum chat pendente agora");
+      } else {
+        toast.success(`${respondidas} chat(s) respondido(s) pela IA`, {
+          description:
+            escaladas > 0
+              ? `${escaladas} continuam pendentes por precisarem de atenção humana.`
+              : `${pendentes} pendente(s) no total.`,
+        });
+      }
+      qc.invalidateQueries({ queryKey: ["chat-conversas"] });
+    },
+    onError: (e: Error) => toast.error("Erro ao responder pendentes", { description: e.message }),
+  });
+
   const configurada = status.data?.configurada ?? false;
+  const ativa = status.data?.ativo ?? true;
 
   return (
     <Card className="mb-4">
@@ -815,6 +851,23 @@ function ConfiguracaoIA() {
           )}
         </div>
         <div className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-0.5">
+            <Label htmlFor="ia-ativa" className="text-sm font-medium">
+              IA respondendo sozinha
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              Desligue pra pausar as respostas automáticas sem perder a chave nem o que já foi
+              aprendido. Enquanto estiver desligada, os chats só geram notificação normal.
+            </p>
+          </div>
+          <Switch
+            id="ia-ativa"
+            checked={ativa}
+            disabled={!configurada || definirAtiva.isPending || status.isLoading}
+            onCheckedChange={(v) => definirAtiva.mutate(v)}
+          />
+        </div>
+        <div className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">
             Isso já roda sozinho, uma vez, assim que essa aba é aberta: importa perguntas que
             compradores já fizeram e respostas que você já mandou de verdade no chat. Use este
@@ -829,6 +882,27 @@ function ConfiguracaoIA() {
           >
             {importar.isPending ? <Loader2 className="size-4 animate-spin" /> : null}
             Importar histórico de conversas
+          </Button>
+        </div>
+        <div className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-muted-foreground">
+            Responde agora os chats pendentes que a IA ainda não respondeu — por exemplo, por
+            terem ficado sem resposta enquanto ela estava desligada. Só usa a IA se ela estiver
+            ligada e configurada; o que ela não tiver certeza continua pendente pra você.
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            onClick={() => responderPendentes.mutate()}
+            disabled={responderPendentes.isPending || !configurada || !ativa}
+          >
+            {responderPendentes.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Zap className="size-4" />
+            )}
+            Responder chats sem resposta
           </Button>
         </div>
       </CardContent>
