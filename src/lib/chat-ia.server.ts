@@ -354,13 +354,19 @@ function montarUserPrompt(
   perguntaAtual: string,
   comprador: string,
 ): string {
-  const linhas = historico
-    .slice(-6)
-    .map((m) => `${m.de_loja ? "Loja" : "Comprador"}: ${m.texto}`)
-    .filter((l) => l.trim().length > 0)
-    .join("\n");
+  const relevantes = historico.filter((m) => m.texto.trim().length > 0);
+  const linha = (m: MensagemHistorico) => `${m.de_loja ? "Loja" : "Comprador"}: ${m.texto}`;
+
+  // Numa conversa longa, só as últimas mensagens perdem como ela começou (ex.:
+  // qual produto, qual dúvida original) — mantém a primeira mensagem junto com
+  // as recentes pra IA entender o que já foi desenvolvido, não só o final.
+  const linhas =
+    relevantes.length > 6
+      ? [linha(relevantes[0]), "[...conversa continua...]", ...relevantes.slice(-6).map(linha)]
+      : relevantes.map(linha);
+
   return [
-    linhas ? `Histórico recente da conversa com ${comprador}:\n${linhas}\n` : "",
+    linhas.length > 0 ? `Histórico da conversa com ${comprador} (do início até agora):\n${linhas.join("\n")}\n` : "",
     `Mensagem atual do comprador (${comprador}): "${perguntaAtual}"`,
   ]
     .filter(Boolean)
@@ -572,7 +578,16 @@ export async function responderComIA(opts: {
 
     return { ok: true, autoSend: true, resposta: filtro.texto, conhecimentoUsadoId };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    const erro = e instanceof Error ? e.message : String(e);
+    // Erro técnico (chave sem crédito, rede, etc.) nunca pode ficar silencioso —
+    // sem isso, o chat simplesmente não é respondido e ninguém percebe a tempo.
+    await avisarWhatsApp({
+      comprador: opts.comprador,
+      texto: opts.perguntaTexto,
+      motivo: `erro técnico ao tentar responder automaticamente: ${erro.slice(0, 200)}`,
+      loja: opts.lojaNome,
+    });
+    return { ok: false, error: erro };
   }
 }
 
