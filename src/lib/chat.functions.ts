@@ -83,6 +83,19 @@ export const statusChaveAnthropic = createServerFn({ method: "GET" })
     return { configurada: Boolean(data?.anthropic_api_key?.trim()) };
   });
 
+// Importa o histórico real de conversas do chat (perguntas do comprador que
+// já foram respondidas de verdade por um humano) pra base de conhecimento
+// da IA. Roda uma vez (ou de novo quando quiser) — é idempotente.
+export const importarHistoricoChatIA = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, exigirDono])
+  .handler(async () => {
+    const { listarLojasAtivas } = await import("./lojas.server");
+    const { importarHistoricoChat } = await import("./chat-historico.server");
+    const lojas = await listarLojasAtivas();
+    if (lojas.length === 0) return { ok: false as const, error: "nenhuma loja ativa cadastrada" };
+    return await importarHistoricoChat(lojas.map((l) => l.id));
+  });
+
 export const salvarChaveAnthropic = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { chave: string }) => ({ chave: String(data?.chave ?? "").trim() }))

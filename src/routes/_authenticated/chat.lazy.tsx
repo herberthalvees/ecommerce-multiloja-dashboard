@@ -47,6 +47,7 @@ import {
 } from "lucide-react";
 import {
   enviarMensagemShopee,
+  importarHistoricoChatIA,
   listarConversasShopee,
   listarMensagensShopee,
   salvarChaveAnthropic,
@@ -698,6 +699,7 @@ function ConfiguracaoIA() {
   const qc = useQueryClient();
   const statusFn = useServerFn(statusChaveAnthropic);
   const salvarFn = useServerFn(salvarChaveAnthropic);
+  const importarFn = useServerFn(importarHistoricoChatIA);
   const [chave, setChave] = useState("");
 
   const status = useQuery({
@@ -716,6 +718,20 @@ function ConfiguracaoIA() {
       qc.invalidateQueries({ queryKey: ["chat-ia-chave-status"] });
     },
     onError: (e: Error) => toast.error("Erro ao salvar", { description: e.message }),
+  });
+
+  const importar = useMutation({
+    mutationFn: () => importarFn(),
+    onSuccess: (r) => {
+      if (!r.ok) return toast.error("Erro ao importar", { description: r.error });
+      const totalInseridos = r.lojas.reduce((s, l) => s + l.inseridos, 0);
+      const totalConversas = r.lojas.reduce((s, l) => s + l.conversas_analisadas, 0);
+      toast.success(`${totalInseridos} respostas importadas do histórico`, {
+        description: `${totalConversas} conversas analisadas. Já estão ativas na base de conhecimento abaixo.`,
+      });
+      qc.invalidateQueries({ queryKey: ["chat-conhecimento"] });
+    },
+    onError: (e: Error) => toast.error("Erro ao importar histórico", { description: e.message }),
   });
 
   const configurada = status.data?.configurada ?? false;
@@ -740,39 +756,58 @@ function ConfiguracaoIA() {
           Lovable.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="flex-1 space-y-1.5">
-          <Label htmlFor="chave-anthropic">Chave</Label>
-          <Input
-            id="chave-anthropic"
-            type="password"
-            value={chave}
-            onChange={(e) => setChave(e.target.value)}
-            placeholder={configurada ? "•••••••••••••••• (já configurada)" : "sk-ant-..."}
-          />
-        </div>
-        <Button onClick={() => salvar.mutate()} disabled={salvar.isPending}>
-          {salvar.isPending ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <KeyRound className="size-4" />
+      <CardContent className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="flex-1 space-y-1.5">
+            <Label htmlFor="chave-anthropic">Chave</Label>
+            <Input
+              id="chave-anthropic"
+              type="password"
+              value={chave}
+              onChange={(e) => setChave(e.target.value)}
+              placeholder={configurada ? "•••••••••••••••• (já configurada)" : "sk-ant-..."}
+            />
+          </div>
+          <Button onClick={() => salvar.mutate()} disabled={salvar.isPending}>
+            {salvar.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <KeyRound className="size-4" />
+            )}
+            Salvar
+          </Button>
+          {!status.isLoading && (
+            <Badge
+              variant="outline"
+              className={
+                "h-6 shrink-0 gap-1 " +
+                (configurada
+                  ? "border-emerald-500/40 text-emerald-500"
+                  : "border-destructive/40 text-destructive")
+              }
+            >
+              {configurada && <Check className="size-3" />}
+              {configurada ? "Configurada" : "Não configurada"}
+            </Badge>
           )}
-          Salvar
-        </Button>
-        {!status.isLoading && (
-          <Badge
+        </div>
+        <div className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-muted-foreground">
+            Importa as perguntas que compradores já fizeram e que você já respondeu de verdade no
+            chat da Shopee pra base de conhecimento — a IA já nasce sabendo responder do jeito que
+            você responde. Pode rodar quantas vezes quiser, não duplica.
+          </p>
+          <Button
             variant="outline"
-            className={
-              "h-6 shrink-0 gap-1 " +
-              (configurada
-                ? "border-emerald-500/40 text-emerald-500"
-                : "border-destructive/40 text-destructive")
-            }
+            size="sm"
+            className="shrink-0"
+            onClick={() => importar.mutate()}
+            disabled={importar.isPending}
           >
-            {configurada && <Check className="size-3" />}
-            {configurada ? "Configurada" : "Não configurada"}
-          </Badge>
-        )}
+            {importar.isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+            Importar histórico de conversas
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );

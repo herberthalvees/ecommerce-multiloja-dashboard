@@ -91,16 +91,14 @@ async function handlePush(request: Request) {
           const deLoja =
             Number(d["from_shop_id"] ?? conteudo["from_shop_id"] ?? 0) > 0 ||
             String(d["from_id"] ?? "") === String(shopId ?? "");
-          const soProduto = ["product", "variation_card"].includes(String(d["message_type"] ?? "").toLowerCase());
-          if (!deLoja && !soProduto) {
-            const texto =
-              typeof conteudo["text"] === "string"
-                ? conteudo["text"]
-                : typeof d["content"] === "string"
-                  ? d["content"]
-                  : d["message_type"]
-                    ? `[${d["message_type"]}]`
-                    : "";
+          const tipoMsg = String(d["message_type"] ?? "").toLowerCase();
+          // O chat pode começar de várias formas: texto, cartão de produto/variação
+          // (comprador abriu pelo anúncio) ou cartão de pedido (abriu perguntando
+          // sobre um pedido). Os três passam pela IA — ela sabe a situação real do
+          // pedido, então nunca "chuta" se já foi enviado ou não.
+          const ehCardContexto = ["product", "variation_card", "order"].includes(tipoMsg);
+          if (!deLoja) {
+            const textoReal = typeof conteudo["text"] === "string" ? conteudo["text"] : typeof d["content"] === "string" ? d["content"] : "";
             const referencia = String(
               d["message_id"] ??
                 conteudo["message_id"] ??
@@ -109,13 +107,15 @@ async function handlePush(request: Request) {
             const comprador = d["from_user_name"] ?? d["from_name"] ?? null;
             const conversationId = d["conversation_id"] ? String(d["conversation_id"]) : null;
             const toId = d["from_id"] ? String(d["from_id"]) : null;
-            const ehTexto = d["message_type"] === "text" || typeof conteudo["text"] === "string";
+            const ehTexto = tipoMsg === "text" || typeof conteudo["text"] === "string";
+            const texto = textoReal.trim() ? textoReal : tipoMsg ? `[${tipoMsg}]` : "";
+            const processavel = ehTexto ? textoReal.trim().length > 0 : ehCardContexto;
 
             // Tenta o agente de IA primeiro — só cai pra notificação (humano
             // responde manualmente) se ele não tiver confiança pra responder
             // sozinho. Qualquer falha aqui não pode quebrar o webhook.
             let respondidaPelaIa = false;
-            if (shopId && toId && ehTexto && texto.trim()) {
+            if (shopId && toId && processavel) {
               try {
                 const { lojaIdPorShopId } = await import("@/lib/lojas.server");
                 const lojaId = await lojaIdPorShopId(shopId);
@@ -157,13 +157,22 @@ async function handlePush(request: Request) {
                     .eq("id", lojaId)
                     .maybeSingle();
 
+                  // Sem texto (comprador só abriu pelo cartão): sintetiza a pergunta
+                  // implícita, pra IA usar a situação real do pedido já carregada acima
+                  // em vez de deixar a conversa sem tratamento nenhum.
+                  const perguntaTexto = ehTexto
+                    ? textoReal
+                    : tipoMsg === "order"
+                      ? "[O comprador abriu a conversa pelo cartão do pedido, sem escrever nada. Ele quer saber a situação do pedido — se já foi enviado, prazo de envio etc.]"
+                      : "[O comprador abriu a conversa pelo anúncio do produto, sem escrever nada. Ainda não fez nenhuma pergunta — provavelmente só está iniciando o contato.]";
+
                   const { responderComIA } = await import("@/lib/chat-ia.server");
                   const resultado = await responderComIA({
                     lojaId,
                     conversationId: conversationId ?? "",
                     toId,
                     comprador: comprador ?? "Comprador",
-                    perguntaTexto: texto,
+                    perguntaTexto,
                     historico,
                     lojaNome: lojaRow?.nome ?? null,
                     contexto: {
