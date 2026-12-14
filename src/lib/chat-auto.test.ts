@@ -141,3 +141,22 @@ describe("nunca usa cancelar", () => {
     expect(semCancelar("x")).toBe("x");
   });
 });
+
+import { abriuSoPeloAnuncio } from "./chat-auto";
+describe("abriuSoPeloAnuncio", () => {
+  it("reconhece product, variation_card e item como a mesma abertura pelo anúncio", () => {
+    expect(abriuSoPeloAnuncio("product", false, [])).toBe(true);
+    expect(abriuSoPeloAnuncio("variation_card", false, [])).toBe(true);
+    expect(abriuSoPeloAnuncio("item", false, [])).toBe(true);
+  });
+  it("não conta se já tem pergunta real na conversa", () => {
+    const mensagens = [{ de_loja: false, texto: "Serve na minha moto?" }];
+    expect(abriuSoPeloAnuncio("item", false, mensagens)).toBe(false);
+  });
+  it("não conta se a última mensagem já é texto", () => {
+    expect(abriuSoPeloAnuncio("item", true, [])).toBe(false);
+  });
+  it("não conta pra cartão de pedido (tratado à parte)", () => {
+    expect(abriuSoPeloAnuncio("order", false, [])).toBe(false);
+  });
+});

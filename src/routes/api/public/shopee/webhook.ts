@@ -96,7 +96,7 @@ async function handlePush(request: Request) {
           // (comprador abriu pelo anúncio) ou cartão de pedido (abriu perguntando
           // sobre um pedido). Os três passam pela IA — ela sabe a situação real do
           // pedido, então nunca "chuta" se já foi enviado ou não.
-          const ehCardContexto = ["product", "variation_card", "order"].includes(tipoMsg);
+          const ehCardContexto = ["item", "product", "variation_card", "order"].includes(tipoMsg);
           if (!deLoja) {
             const textoReal = typeof conteudo["text"] === "string" ? conteudo["text"] : typeof d["content"] === "string" ? d["content"] : "";
             const referencia = String(

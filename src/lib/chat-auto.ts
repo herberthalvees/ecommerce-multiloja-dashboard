@@ -229,7 +229,9 @@ export function abriuSoPeloAnuncio(
   ehTexto: boolean,
   mensagens: { de_loja: boolean; texto: string }[],
 ): boolean {
-  if (ehTexto || !["product", "variation_card"].includes(tipoMsg)) return false;
+  // "item" é o mesmo caso de "product"/"variation_card" (abriu pelo anúncio) —
+  // a Shopee usa os três nomes pro mesmo tipo de abertura dependendo da tela.
+  if (ehTexto || !["item", "product", "variation_card"].includes(tipoMsg)) return false;
   return !mensagens.some((m) => !m.de_loja && m.texto.trim().length > 0 && !/^\[.+\]$/.test(m.texto.trim()));
 }
 
