@@ -166,14 +166,29 @@ async function handlePush(request: Request) {
                     .eq("id", lojaId)
                     .maybeSingle();
 
+                  // O comprador pode ter mandado mais de uma mensagem sem resposta
+                  // (ex.: a pergunta de verdade, depois um "Ola" de cobrança) — pegar
+                  // só a mensagem que disparou esse evento perderia a pergunta real.
+                  const mensagensFinais: typeof mensagens = [];
+                  for (let i = mensagens.length - 1; i >= 0; i--) {
+                    if (mensagens[i].de_loja) break;
+                    mensagensFinais.unshift(mensagens[i]);
+                  }
+                  const textosReais = mensagensFinais
+                    .map((m) => m.texto.trim())
+                    .filter((t) => t.length > 0 && !/^\[.+\]$/.test(t));
+
                   // Sem texto (comprador só abriu pelo cartão): sintetiza a pergunta
                   // implícita, pra IA usar a situação real do pedido já carregada acima
                   // em vez de deixar a conversa sem tratamento nenhum.
-                  const perguntaTexto = ehTexto
-                    ? textoReal
-                    : tipoMsg === "order"
-                      ? "[O comprador abriu a conversa pelo cartão do pedido, sem escrever nada. Ele quer saber a situação do pedido — se já foi enviado, prazo de envio etc.]"
-                      : "[O comprador abriu a conversa pelo anúncio do produto, sem escrever nada. Ainda não fez nenhuma pergunta — provavelmente só está iniciando o contato.]";
+                  const perguntaTexto =
+                    textosReais.length > 0
+                      ? textosReais.join("\n")
+                      : ehTexto && textoReal.trim()
+                        ? textoReal
+                        : tipoMsg === "order"
+                          ? "[O comprador abriu a conversa pelo cartão do pedido, sem escrever nada. Ele quer saber a situação do pedido — se já foi enviado, prazo de envio etc.]"
+                          : "[O comprador abriu a conversa pelo anúncio do produto, sem escrever nada. Ainda não fez nenhuma pergunta — provavelmente só está iniciando o contato.]";
 
                   const { abriuSoPeloAnuncio } = await import("@/lib/chat-auto");
                   const semPerguntaAinda = abriuSoPeloAnuncio(

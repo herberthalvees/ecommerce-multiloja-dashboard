@@ -20,7 +20,7 @@ import {
 
 /** Pergunta claramente sobre prazo/status de envio — usado tanto pra decidir
  * se cita a regra de envio quanto pra disparar a resposta determinística. */
-const PERGUNTA_ENVIO_RE = /prazo|envio|envia|enviad|despach|chega|demora|rastre/i;
+const PERGUNTA_ENVIO_RE = /prazo|envio|envia|enviad|despach|chega|demora|rastre|onde est[áa]|cad[êe]\s*(meu|o)?\s*pedido|status do pedido/i;
 import { comRetry, enviarMensagem, listarConversas, listarMensagens } from "./chat.server";
 import { getItemBaseInfo, getOrderDetail } from "./shopee.server";
 
@@ -338,6 +338,7 @@ function montarSystemPrompt(conhecimento: ConhecimentoItem[], fatosConfirmados: 
     "- Nunca ofereça brinde/desconto em troca de avaliação 5 estrelas, nem desencoraje uma avaliação negativa.",
     '- Nunca use as palavras "cancelar" ou "cancelamento" — use sempre "desistir"/"desistência".',
     "- Não mencione detalhes internos irrelevantes pro comprador (nota fiscal emitida, etapa interna do processo etc.) a não ser que ele pergunte isso especificamente — fale só o que importa pra ele: se já foi ou vai ser enviado, e quando.",
+    "- Nunca garanta com 100% de certeza uma data de entrega (diferente de envio, que é o que a loja controla) — depois do envio, o prazo de entrega é definido pela logística da Shopee, fora do controle da loja. Se o comprador pedir certeza/garantia de chegada numa data (ex.: \"antes do Natal\", \"com certeza chega dia X?\"), responda com o que você sabe (status, previsão de envio) mas deixe claro que a entrega em si depende da Shopee e não é possível garantir 100%, sem inventar uma data de entrega que a loja não controla. Isso é proteção ao consumidor (CDC): nunca prometa o que não pode cumprir.",
     "- Nunca invente status de pedido, data de envio ou compatibilidade de produto: use SOMENTE os fatos confirmados abaixo, quando houver. Sem fato confirmado sobre o que foi perguntado, marque sensivel como true em vez de chutar.",
     "- Se o assunto for reclamação séria, ameaça, fraude, ou exigir um dado específico do pedido que você não tem certeza (motivo exato de atraso, status logístico pontual etc.), marque sensivel como true.",
     "",
@@ -492,13 +493,14 @@ export async function responderComIA(opts: {
       return { ok: true, autoSend: false, rascunho: null };
     }
 
-    // Mesma mensagem não pode gerar duas respostas (reenvio de webhook, corrida
-    // entre eventos etc.) — reaproveita a mesma trava de idempotência do push.
+    // Mesma mensagem não pode gerar duas respostas de verdade (reenvio de
+    // webhook, corrida entre eventos, nova tentativa em cima de uma que só
+    // escalou etc.). A reserva só é feita no momento de MANDAR de fato (mais
+    // abaixo) — nunca aqui no início —, porque uma tentativa anterior que só
+    // escalou pro humano não pode travar uma tentativa nova de responder.
     const mensagemId = opts.contexto?.mensagemId;
-    if (mensagemId) {
-      const reservado = await reservarEnvio("chat_ia", `${opts.lojaId}:${opts.toId}:${mensagemId}`, "chat_ia");
-      if (!reservado) return { ok: true, autoSend: false, rascunho: null };
-    }
+    const podeEnviarAgora = async () =>
+      !mensagemId || (await reservarEnvio("chat_ia", `${opts.lojaId}:${opts.toId}:${mensagemId}`, "chat_ia"));
 
     const historico = opts.historico ?? [];
     const itemId = opts.contexto?.itemId ?? null;
@@ -518,7 +520,7 @@ export async function responderComIA(opts: {
         .gte("created_at", desde)
         .limit(1)
         .maybeSingle();
-      if (jaSaudou) return { ok: true, autoSend: false, rascunho: null };
+      if (jaSaudou || !(await podeEnviarAgora())) return { ok: true, autoSend: false, rascunho: null };
 
       await db.from("chat_ia_respostas").insert({
         loja_id: opts.lojaId,
@@ -543,6 +545,7 @@ export async function responderComIA(opts: {
     // IA "se arriscar" sozinha — essa é a pergunta mais comum do chat e não
     // pode ficar refém do julgamento do modelo quando o fato já é conhecido.
     if (fatos.respostaPedidoDeterministica && PERGUNTA_ENVIO_RE.test(opts.perguntaTexto)) {
+      if (!(await podeEnviarAgora())) return { ok: true, autoSend: false, rascunho: null };
       const filtro = aplicarFiltro(fatos.respostaPedidoDeterministica, termos);
       await db.from("chat_ia_respostas").insert({
         loja_id: opts.lojaId,
@@ -591,6 +594,8 @@ export async function responderComIA(opts: {
       await registrarPendente(filtro.texto, `resposta usaria termo bloqueado ("${filtro.termoBloqueado}")`);
       return { ok: true, autoSend: false, rascunho: filtro.texto };
     }
+
+    if (!(await podeEnviarAgora())) return { ok: true, autoSend: false, rascunho: filtro.texto };
 
     const conhecimentoUsadoId = conhecimento[0]?.id ?? null;
     await db.from("chat_ia_respostas").insert({
@@ -727,15 +732,27 @@ export async function responderChatsPendentes(lojaIds: number[]): Promise<Result
             }
           }
 
+          // O comprador pode ter mandado mais de uma mensagem sem resposta
+          // nenhuma (ex.: a pergunta de verdade, depois um "Ola" de cobrança)
+          // — pegar só a última perde a pergunta real. Junta tudo que ele
+          // mandou desde a última vez que a loja falou alguma coisa.
+          const mensagensFinais: typeof mensagens = [];
+          for (let i = mensagens.length - 1; i >= 0; i--) {
+            if (mensagens[i].de_loja) break;
+            mensagensFinais.unshift(mensagens[i]);
+          }
           // "texto" de card sem conteúdo real vem como "[tipo]" (ver listarMensagens)
           // — não é pergunta nenhuma, não pode ir pro modelo como se fosse.
-          const ehTextoReal = ultimaDoComprador.texto.trim().length > 0 && !/^\[.+\]$/.test(ultimaDoComprador.texto.trim());
-          const perguntaTexto = ehTextoReal
-            ? ultimaDoComprador.texto
-            : ultimaDoComprador.tipo === "order"
-              ? "[O comprador abriu a conversa pelo cartão do pedido, sem escrever nada. Ele quer saber a situação do pedido — se já foi enviado, prazo de envio etc.]"
-              : "[O comprador abriu a conversa pelo anúncio do produto, sem escrever nada. Ainda não fez nenhuma pergunta — provavelmente só está iniciando o contato.]";
-          const semPerguntaAinda = abriuSoPeloAnuncio(ultimaDoComprador.tipo, ehTextoReal, mensagens);
+          const textosReais = mensagensFinais
+            .map((m) => m.texto.trim())
+            .filter((t) => t.length > 0 && !/^\[.+\]$/.test(t));
+          const perguntaTexto =
+            textosReais.length > 0
+              ? textosReais.join("\n")
+              : ultimaDoComprador.tipo === "order"
+                ? "[O comprador abriu a conversa pelo cartão do pedido, sem escrever nada. Ele quer saber a situação do pedido — se já foi enviado, prazo de envio etc.]"
+                : "[O comprador abriu a conversa pelo anúncio do produto, sem escrever nada. Ainda não fez nenhuma pergunta — provavelmente só está iniciando o contato.]";
+          const semPerguntaAinda = abriuSoPeloAnuncio(ultimaDoComprador.tipo, textosReais.length > 0, mensagens);
 
           const resultado = await responderComIA({
             lojaId,
