@@ -77,14 +77,38 @@ export const statusChaveAnthropic = createServerFn({ method: "GET" })
     const db = supabaseAdmin as any;
     const { data } = await db
       .from("ia_config")
-      .select("anthropic_api_key, ativo")
+      .select("anthropic_api_key, ativo, modelo")
       .eq("id", 1)
       .maybeSingle();
     return {
       configurada: Boolean(data?.anthropic_api_key?.trim()),
       // Coluna nova com default true: só conta como desligada se setada explicitamente false.
       ativo: data?.ativo !== false,
+      modelo: data?.modelo?.trim() || "claude-sonnet-5",
     };
+  });
+
+// Deixa o dono trocar o modelo da Anthropic usado nas respostas automáticas
+// sem precisar publicar nada — ex.: testar o Haiku (mais barato) e voltar
+// pro Sonnet se a qualidade das respostas cair.
+// Mesma lista de src/lib/chat-ia.server.ts (MODELOS_DISPONIVEIS) — duplicada
+// aqui só com os valores aceitos, pra não precisar de import assíncrono
+// dentro do validador síncrono do createServerFn.
+const MODELOS_IA_VALIDOS = ["claude-sonnet-5", "claude-haiku-5-5", "claude-opus-5-5"];
+
+export const definirModeloIA = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, exigirDono])
+  .inputValidator((data: { modelo: string }) => {
+    const modelo = String(data?.modelo ?? "").trim();
+    if (!MODELOS_IA_VALIDOS.includes(modelo)) throw new Error("modelo inválido");
+    return { modelo };
+  })
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { error } = await db.from("ia_config").upsert({ id: 1, modelo: data.modelo }, { onConflict: "id" });
+    if (error) throw new Error(error.message);
+    return { ok: true };
   });
 
 // Liga/desliga a IA do chat sem apagar a chave salva — útil pra pausar sem

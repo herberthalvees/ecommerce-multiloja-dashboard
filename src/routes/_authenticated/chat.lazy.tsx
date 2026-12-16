@@ -47,6 +47,7 @@ import {
 } from "lucide-react";
 import {
   definirIaAtiva,
+  definirModeloIA,
   enviarMensagemShopee,
   garantirHistoricoImportado,
   importarHistoricoChatIA,
@@ -705,6 +706,7 @@ function ConfiguracaoIA() {
   const importarFn = useServerFn(importarHistoricoChatIA);
   const garantirHistoricoFn = useServerFn(garantirHistoricoImportado);
   const definirAtivaFn = useServerFn(definirIaAtiva);
+  const definirModeloFn = useServerFn(definirModeloIA);
   const responderPendentesFn = useServerFn(responderChatsPendentesIA);
   const [chave, setChave] = useState("");
 
@@ -770,6 +772,15 @@ function ConfiguracaoIA() {
     onError: (e: Error) => toast.error("Erro ao atualizar", { description: e.message }),
   });
 
+  const definirModelo = useMutation({
+    mutationFn: (modelo: string) => definirModeloFn({ data: { modelo } }),
+    onSuccess: () => {
+      toast.success("Modelo atualizado");
+      qc.invalidateQueries({ queryKey: ["chat-ia-chave-status"] });
+    },
+    onError: (e: Error) => toast.error("Erro ao atualizar modelo", { description: e.message }),
+  });
+
   const responderPendentes = useMutation({
     mutationFn: () => responderPendentesFn(),
     onSuccess: (r) => {
@@ -794,6 +805,12 @@ function ConfiguracaoIA() {
 
   const configurada = status.data?.configurada ?? false;
   const ativa = status.data?.ativo ?? true;
+  const modelo = status.data?.modelo ?? "claude-sonnet-5";
+  const MODELOS_IA = [
+    { valor: "claude-sonnet-5", rotulo: "Sonnet (recomendado)" },
+    { valor: "claude-haiku-5-5", rotulo: "Haiku (mais barato e rápido)" },
+    { valor: "claude-opus-5-5", rotulo: "Opus (mais caro, mais capaz)" },
+  ];
 
   return (
     <Card className="mb-4">
@@ -866,6 +883,33 @@ function ConfiguracaoIA() {
             disabled={!configurada || definirAtiva.isPending || status.isLoading}
             onCheckedChange={(v) => definirAtiva.mutate(v)}
           />
+        </div>
+        <div className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-0.5">
+            <Label htmlFor="ia-modelo" className="text-sm font-medium">
+              Modelo usado nas respostas
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              Haiku sai mais barato e rápido; se notar respostas piores, volte pro Sonnet a
+              qualquer momento, sem precisar publicar nada.
+            </p>
+          </div>
+          <Select
+            value={modelo}
+            disabled={!configurada || definirModelo.isPending || status.isLoading}
+            onValueChange={(v) => definirModelo.mutate(v)}
+          >
+            <SelectTrigger id="ia-modelo" className="w-full sm:w-64">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {MODELOS_IA.map((m) => (
+                <SelectItem key={m.valor} value={m.valor}>
+                  {m.rotulo}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">

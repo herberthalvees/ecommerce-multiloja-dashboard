@@ -24,7 +24,13 @@ const PERGUNTA_ENVIO_RE = /prazo|envio|envia|enviad|despach|chega|demora|rastre|
 import { comRetry, enviarMensagem, listarConversas, listarMensagens } from "./chat.server";
 import { getItemBaseInfo, getOrderDetail } from "./shopee.server";
 
-const MODELO = "claude-sonnet-5";
+const MODELO_PADRAO = "claude-sonnet-5";
+/** Modelos que o dono pode escolher pela tela (aba Chat → IA). */
+export const MODELOS_DISPONIVEIS = [
+  { valor: "claude-sonnet-5", rotulo: "Sonnet (recomendado)" },
+  { valor: "claude-haiku-5-5", rotulo: "Haiku (mais barato e rápido)" },
+  { valor: "claude-opus-5-5", rotulo: "Opus (mais caro, mais capaz)" },
+] as const;
 const db = supabaseAdmin as any;
 
 type Termo = { termo: string; substituir_por: string | null };
@@ -397,18 +403,33 @@ function montarUserPrompt(
 
 // Chave configurada pelo próprio site (aba IA do Chat) tem prioridade;
 // cai pro secret do Lovable só se ninguém tiver salvo uma pelo site ainda.
-async function obterConfigIA(): Promise<{ apiKey: string | undefined; ativoDesde: string | null; ativo: boolean }> {
-  const { data } = await db.from("ia_config").select("anthropic_api_key, ativo_desde, ativo").eq("id", 1).maybeSingle();
+async function obterConfigIA(): Promise<{
+  apiKey: string | undefined;
+  ativoDesde: string | null;
+  ativo: boolean;
+  modelo: string;
+}> {
+  const { data } = await db
+    .from("ia_config")
+    .select("anthropic_api_key, ativo_desde, ativo, modelo")
+    .eq("id", 1)
+    .maybeSingle();
   const daTela = data?.anthropic_api_key?.trim();
   return {
     apiKey: daTela || process.env.ANTHROPIC_API_KEY,
     ativoDesde: data?.ativo_desde ?? null,
     // Coluna nova com default true: só desliga quando o dono desativa explicitamente.
     ativo: data?.ativo !== false,
+    modelo: data?.modelo?.trim() || MODELO_PADRAO,
   };
 }
 
-async function chamarClaude(systemPrompt: string, userPrompt: string, apiKey: string | undefined): Promise<string> {
+async function chamarClaude(
+  systemPrompt: string,
+  userPrompt: string,
+  apiKey: string | undefined,
+  modelo: string,
+): Promise<string> {
   if (!apiKey) throw new Error("nenhuma chave da Anthropic configurada");
 
   const res = await fetch("https://api.anthropic.com/v1/messages", {
@@ -419,7 +440,7 @@ async function chamarClaude(systemPrompt: string, userPrompt: string, apiKey: st
       "content-type": "application/json",
     },
     body: JSON.stringify({
-      model: MODELO,
+      model: modelo || MODELO_PADRAO,
       max_tokens: 500,
       system: systemPrompt,
       messages: [{ role: "user", content: userPrompt }],
@@ -480,7 +501,7 @@ export async function responderComIA(opts: {
   semPerguntaAinda?: boolean;
 }): Promise<ResultadoIA> {
   try {
-    const { apiKey, ativoDesde, ativo } = await obterConfigIA();
+    const { apiKey, ativoDesde, ativo, modelo } = await obterConfigIA();
 
     // Toggle explícito do dono: desligado, a IA nunca responde sozinha — segue
     // só a notificação normal de chat pendente, sem aviso extra de WhatsApp
@@ -625,7 +646,7 @@ export async function responderComIA(opts: {
 
     const systemPrompt = montarSystemPrompt(conhecimento, fatos.texto, termos);
     const userPrompt = montarUserPrompt(historico, opts.perguntaTexto, opts.comprador);
-    const bruto = await chamarClaude(systemPrompt, userPrompt, apiKey);
+    const bruto = await chamarClaude(systemPrompt, userPrompt, apiKey, modelo);
     const json = extrairJson(bruto);
 
     const registrarPendente = async (resposta: string | null, motivo: string) => {
