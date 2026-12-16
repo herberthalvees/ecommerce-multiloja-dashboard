@@ -368,7 +368,20 @@ function PedidosPage() {
                         </TooltipContent>
                       </Tooltip>
                     </TableHead>
-                    <TableHead className="text-right">Frete</TableHead>
+                    <TableHead className="text-right">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="inline-flex items-center gap-1 cursor-help">
+                            Frete <Info className="h-3 w-3" />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs">
+                          Já descontado o reembolso de frete que a Shopee paga quando subsidia
+                          frete grátis. Quando o pedido tem vários itens, é rateado
+                          proporcionalmente à receita de cada item.
+                        </TooltipContent>
+                      </Tooltip>
+                    </TableHead>
                     <TableHead className="text-right">Custo</TableHead>
                     <TableHead className="text-right">Imposto</TableHead>
                     <TableHead className="text-right">Lucro</TableHead>

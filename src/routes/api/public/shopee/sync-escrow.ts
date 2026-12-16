@@ -73,6 +73,7 @@ function normalizar(orderSn: string, detalhe: Record<string, any>) {
     comissao: renda.commission_fee ?? null,
     taxa_servico: renda.service_fee ?? null,
     taxa_transacao: renda.seller_transaction_fee ?? null,
+    frete_rebate: renda.shopee_shipping_rebate ?? null,
     payload: renda,
   };
 }
