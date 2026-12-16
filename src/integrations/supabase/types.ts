@@ -568,6 +568,7 @@ export type Database = {
           id: string
           loja_id: number
           ok: boolean
+          origem: string
           texto: string
           to_id: string | null
         }
@@ -580,6 +581,7 @@ export type Database = {
           id?: string
           loja_id: number
           ok?: boolean
+          origem?: string
           texto: string
           to_id?: string | null
         }
@@ -591,6 +593,7 @@ export type Database = {
           id?: string
           loja_id?: number
           ok?: boolean
+          origem?: string
           texto?: string
           to_id?: string | null
         }
@@ -3532,6 +3535,26 @@ export type Database = {
           status_item: string
           variacao: string
           vendidos_periodo: number
+        }[]
+      }
+      produtos_devolucoes: {
+        Args: {
+          p_ate: string
+          p_de: string
+          p_loja_id?: number
+          p_marketplace?: string
+        }
+        Returns: {
+          imagem_url: string
+          item_id: number
+          model_id: number
+          produto: string
+          qtd_devolvida: number
+          qtd_vendida: number
+          sku: string
+          taxa_devolucao: number
+          valor_devolvido: number
+          variacao: string
         }[]
       }
       produtos_giro_ordenado: {
