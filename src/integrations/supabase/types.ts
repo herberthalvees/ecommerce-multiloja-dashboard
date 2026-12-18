@@ -1235,6 +1235,7 @@ export type Database = {
           ativo_desde: string | null
           historico_importado_em: string | null
           id: number
+          modelo: string
           updated_at: string
         }
         ComputedFields: never
@@ -1244,6 +1245,7 @@ export type Database = {
           ativo_desde?: string | null
           historico_importado_em?: string | null
           id?: number
+          modelo?: string
           updated_at?: string
         }
         Update: {
@@ -1252,6 +1254,7 @@ export type Database = {
           ativo_desde?: string | null
           historico_importado_em?: string | null
           id?: number
+          modelo?: string
           updated_at?: string
         }
         Relationships: []
@@ -1495,6 +1498,7 @@ export type Database = {
           escrow_atualizado_em: string | null
           escrow_payload: Json | null
           frete_real: number | null
+          frete_rebate: number | null
           id: string
           itens: Json | null
           loja_id: number
@@ -1522,6 +1526,7 @@ export type Database = {
           escrow_atualizado_em?: string | null
           escrow_payload?: Json | null
           frete_real?: number | null
+          frete_rebate?: number | null
           id?: string
           itens?: Json | null
           loja_id: number
@@ -1548,6 +1553,7 @@ export type Database = {
           escrow_atualizado_em?: string | null
           escrow_payload?: Json | null
           frete_real?: number | null
+          frete_rebate?: number | null
           id?: string
           itens?: Json | null
           loja_id?: number
