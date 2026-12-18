@@ -249,8 +249,8 @@ function PrecificacaoSimuladorPage() {
         </p>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <div className="min-w-0 space-y-4">
+      <div className="grid items-stretch gap-6 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-4">
         <Card className="rounded-2xl">
           <CardContent className="mx-auto w-full max-w-xl space-y-5 p-5 sm:p-7">
             <div className="grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-4 sm:gap-6">
@@ -344,40 +344,29 @@ function PrecificacaoSimuladorPage() {
             </div>
           </CardContent>
         </Card>
-        <Card className="rounded-2xl" aria-labelledby="comparacao-titulo" data-testid="comparacao-canais">
+        <Card className="flex flex-col justify-center rounded-2xl lg:flex-1" aria-labelledby="comparacao-titulo" data-testid="comparacao-canais">
           <CardHeader className="px-5 pb-2 pt-3 sm:px-7">
             <CardTitle id="comparacao-titulo" className="text-base">Em cada canal</CardTitle>
           </CardHeader>
           <CardContent className="px-5 pb-3 sm:px-7">
-            <table className="w-full table-fixed text-xs" aria-label="Lucro em cada canal">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th className="w-[34%] pb-2 text-left font-medium">Canal</th>
-                  <th className="w-[24%] pb-2 text-right font-medium">Preço de venda</th>
-                  <th className="w-[22%] pb-2 text-right font-medium">Lucro</th>
-                  <th className="w-[20%] pb-2 text-right font-medium">Lucro em %</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <div className="divide-y divide-border text-xs" role="list" aria-label="Lucro em cada canal">
                 {comparacao.map((item) => {
                   const cor = { neutra: "text-muted-foreground", baixa: "text-destructive", atencao: "text-warning", boa: "text-success" }[faixaMargem(item.margemPct)];
                   return (
-                    <tr key={item.canal} data-testid={`comparacao-${item.canal}`}>
-                      <th scope="row" className="py-2 pr-2 text-left font-medium">
+                    <div key={item.canal} role="listitem" className="grid grid-cols-[34fr_24fr_22fr_20fr] items-center" data-testid={`comparacao-${item.canal}`}>
+                      <div className="py-2 pr-2 text-left font-medium">
                         <span className="flex items-center gap-1.5">
                           <span aria-hidden="true" className="hidden shrink-0 sm:inline-flex"><CanalLogo canal={item.canal} className="h-4 w-4" /></span>
                           {item.nome}
                         </span>
-                      </th>
-                      <td className="py-2 text-right tabular-nums">{item.precoVenda != null && item.precoVenda > 0 ? brl(item.precoVenda) : "—"}</td>
-                      <td className={cn("py-2 text-right font-semibold tabular-nums", cor)}>{brl(item.lucro)}</td>
-                      <td className={cn("py-2 text-right font-semibold tabular-nums", cor)}>{item.margemPct == null ? "—" : pct(item.margemPct)}</td>
-                    </tr>
+                      </div>
+                      <div className="py-2 text-right tabular-nums">{item.precoVenda != null && item.precoVenda > 0 ? brl(item.precoVenda) : "—"}</div>
+                      <div className={cn("py-2 text-right font-semibold tabular-nums", cor)}>{brl(item.lucro)}</div>
+                      <div className={cn("py-2 text-right font-semibold tabular-nums", cor)}>{item.margemPct == null ? "—" : pct(item.margemPct)}</div>
+                    </div>
                   );
                 })}
-              </tbody>
-            </table>
-            <p className="text-[10px] text-muted-foreground">Taxas padrão de cada canal.</p>
+            </div>
           </CardContent>
         </Card>
         </div>

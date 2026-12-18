@@ -67,7 +67,7 @@ export function compararCanais(e: Omit<EntradaSimulacao, "comissaoPct" | "taxaFi
       precoVenda: e.precoVenda,
       ...simularPrecificacao({ ...e, comissaoPct: taxas.comissaoPct, taxaFixa: taxas.taxaFixa }),
     };
-  });
+  }).sort((a, b) => (b.margemPct ?? -Infinity) - (a.margemPct ?? -Infinity));
 }
 
 function precoMinimo(despesasFixas: number, denominador: number): number | null {

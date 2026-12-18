@@ -4,9 +4,9 @@ import { simularPrecificacao, lerNumeroBR, arredondarParaCima, CANAIS_PRECIFICAC
 const base = { precoVenda: 100, custo: 30, embalagem: 1, comissaoPct: 20.01, impostoPct: 4.2, adsPct: 5 };
 
 describe("simulador de precificação", () => {
-  it("compara Shopee e TikTok nessa ordem usando o mesmo preço e despesas", () => {
+  it("ordena por maior margem usando o mesmo preço e despesas", () => {
     const entrada = { precoVenda: 17.99, custo: 5.7, embalagem: 0.2, impostoPct: 4.2, adsPct: 10 };
-    const [shopee, tiktok] = compararCanais(entrada);
+    const [tiktok, shopee] = compararCanais(entrada);
     expect(shopee?.canal).toBe("shopee");
     expect(tiktok?.canal).toBe("tiktok");
     expect(shopee?.precoVenda).toBe(17.99);
