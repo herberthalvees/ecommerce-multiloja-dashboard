@@ -16,6 +16,7 @@ import {
   CANAIS_PRECIFICACAO,
   type CanalPrecificacao,
   faixaMargem,
+  compararCanais,
   lerNumeroBR,
   simularPrecificacao,
 } from "@/lib/precificacao-simulador";
@@ -216,6 +217,13 @@ function PrecificacaoSimuladorPage() {
   );
 
   const temPreco = !temInvalido && nPreco != null && nPreco > 0;
+  const comparacao = compararCanais({
+    precoVenda: temInvalido ? null : nPreco,
+    custo: temInvalido ? null : nCusto,
+    embalagem: nEmbalagem,
+    impostoPct: temInvalido ? null : nImposto,
+    adsPct: nAds,
+  });
   const somaPct = (nComissao ?? 0) + (nImposto ?? 0) + (nAds ?? 0);
   const dePreco = (v: number | null) => (temPreco && v != null && nPreco ? pct((v / nPreco) * 100) : undefined);
 
@@ -242,6 +250,7 @@ function PrecificacaoSimuladorPage() {
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="min-w-0 space-y-4">
         <Card className="rounded-2xl">
           <CardContent className="mx-auto w-full max-w-xl space-y-5 p-5 sm:p-7">
             <div className="grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-4 sm:gap-6">
@@ -335,6 +344,43 @@ function PrecificacaoSimuladorPage() {
             </div>
           </CardContent>
         </Card>
+        <Card className="rounded-2xl" aria-labelledby="comparacao-titulo" data-testid="comparacao-canais">
+          <CardHeader className="px-5 pb-2 pt-3 sm:px-7">
+            <CardTitle id="comparacao-titulo" className="text-base">Em cada canal</CardTitle>
+          </CardHeader>
+          <CardContent className="px-5 pb-3 sm:px-7">
+            <table className="w-full table-fixed text-xs" aria-label="Lucro em cada canal">
+              <thead>
+                <tr className="border-b text-muted-foreground">
+                  <th className="w-[34%] pb-2 text-left font-medium">Canal</th>
+                  <th className="w-[24%] pb-2 text-right font-medium">Preço de venda</th>
+                  <th className="w-[22%] pb-2 text-right font-medium">Lucro</th>
+                  <th className="w-[20%] pb-2 text-right font-medium">Lucro em %</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {comparacao.map((item) => {
+                  const cor = { neutra: "text-muted-foreground", baixa: "text-destructive", atencao: "text-warning", boa: "text-success" }[faixaMargem(item.margemPct)];
+                  return (
+                    <tr key={item.canal} data-testid={`comparacao-${item.canal}`}>
+                      <th scope="row" className="py-2 pr-2 text-left font-medium">
+                        <span className="flex items-center gap-1.5">
+                          <span aria-hidden="true" className="hidden shrink-0 sm:inline-flex"><CanalLogo canal={item.canal} className="h-4 w-4" /></span>
+                          {item.nome}
+                        </span>
+                      </th>
+                      <td className="py-2 text-right tabular-nums">{item.precoVenda != null && item.precoVenda > 0 ? brl(item.precoVenda) : "—"}</td>
+                      <td className={cn("py-2 text-right font-semibold tabular-nums", cor)}>{brl(item.lucro)}</td>
+                      <td className={cn("py-2 text-right font-semibold tabular-nums", cor)}>{item.margemPct == null ? "—" : pct(item.margemPct)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p className="text-[10px] text-muted-foreground">Taxas padrão de cada canal.</p>
+          </CardContent>
+        </Card>
+        </div>
 
         <Card className="rounded-2xl">
           <CardHeader className="pb-3">

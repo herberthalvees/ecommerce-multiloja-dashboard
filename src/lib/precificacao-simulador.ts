@@ -57,6 +57,19 @@ export type ResultadoSimulacao = {
   precoMargemIdeal: number | null;
 };
 
+/** Compara os canais com os mesmos valores e as taxas padrão de cada um. */
+export function compararCanais(e: Omit<EntradaSimulacao, "comissaoPct" | "taxaFixa">) {
+  return (["shopee", "tiktok"] as const).map((canal) => {
+    const taxas = CANAIS_PRECIFICACAO[canal];
+    return {
+      canal,
+      nome: taxas.nome,
+      precoVenda: e.precoVenda,
+      ...simularPrecificacao({ ...e, comissaoPct: taxas.comissaoPct, taxaFixa: taxas.taxaFixa }),
+    };
+  });
+}
+
 function precoMinimo(despesasFixas: number, denominador: number): number | null {
   if (!(denominador > 1e-9)) return null;
   return arredondarParaCima(despesasFixas / denominador);

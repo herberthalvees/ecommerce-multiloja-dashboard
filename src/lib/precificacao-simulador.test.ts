@@ -1,9 +1,27 @@
 import { describe, it, expect } from "vitest";
-import { simularPrecificacao, lerNumeroBR, arredondarParaCima, CANAIS_PRECIFICACAO, faixaMargem } from "./precificacao-simulador";
+import { simularPrecificacao, lerNumeroBR, arredondarParaCima, CANAIS_PRECIFICACAO, faixaMargem, compararCanais } from "./precificacao-simulador";
 
 const base = { precoVenda: 100, custo: 30, embalagem: 1, comissaoPct: 20.01, impostoPct: 4.2, adsPct: 5 };
 
 describe("simulador de precificação", () => {
+  it("compara Shopee e TikTok nessa ordem usando o mesmo preço e despesas", () => {
+    const entrada = { precoVenda: 17.99, custo: 5.7, embalagem: 0.2, impostoPct: 4.2, adsPct: 10 };
+    const [shopee, tiktok] = compararCanais(entrada);
+    expect(shopee?.canal).toBe("shopee");
+    expect(tiktok?.canal).toBe("tiktok");
+    expect(shopee?.precoVenda).toBe(17.99);
+    expect(tiktok?.precoVenda).toBe(17.99);
+    expect(shopee?.lucro).toBeCloseTo(1.435621, 6);
+    expect(shopee?.margemPct).toBeCloseTo(7.9801056, 6);
+    expect(tiktok?.lucro).toBeCloseTo(3.73642, 6);
+    expect(tiktok?.margemPct).toBeCloseTo(20.7694275, 6);
+    expect(entrada.custo).toBe(5.7);
+  });
+  it("comparação não inventa lucro quando falta custo ou preço", () => {
+    for (const dados of [{ ...base, custo: null }, { ...base, precoVenda: null }]) {
+      expect(compararCanais(dados).every((r) => r.lucro == null && r.margemPct == null)).toBe(true);
+    }
+  });
   it("TikTok cobra 10% + R$ 4,00 e usa sua taxa fixa em todos os resultados", () => {
     const canal = CANAIS_PRECIFICACAO.tiktok;
     const r = simularPrecificacao({ ...base, comissaoPct: canal.comissaoPct, taxaFixa: canal.taxaFixa });
