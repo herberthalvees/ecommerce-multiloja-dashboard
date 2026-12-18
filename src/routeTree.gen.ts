@@ -169,9 +169,7 @@ const AuthenticatedPrecificacaoRoute =
     id: '/precificacao',
     path: '/precificacao',
     getParentRoute: () => AuthenticatedRouteRoute,
-  } as any).lazy(() =>
-    import('./routes/_authenticated/precificacao.lazy').then((d) => d.Route),
-  )
+  } as any)
 const AuthenticatedProdutosRoute = AuthenticatedProdutosRouteImport.update({
   id: '/produtos',
   path: '/produtos',
