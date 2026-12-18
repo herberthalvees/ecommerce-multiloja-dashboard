@@ -1,9 +1,31 @@
 import { describe, it, expect } from "vitest";
-import { simularPrecificacao, lerNumeroBR, arredondarParaCima } from "./precificacao-simulador";
+import { simularPrecificacao, lerNumeroBR, arredondarParaCima, CANAIS_PRECIFICACAO, faixaMargem } from "./precificacao-simulador";
 
 const base = { precoVenda: 100, custo: 30, embalagem: 1, comissaoPct: 20.01, impostoPct: 4.2, adsPct: 5 };
 
 describe("simulador de precificação", () => {
+  it("TikTok cobra 10% + R$ 4,00 e usa sua taxa fixa em todos os resultados", () => {
+    const canal = CANAIS_PRECIFICACAO.tiktok;
+    const r = simularPrecificacao({ ...base, comissaoPct: canal.comissaoPct, taxaFixa: canal.taxaFixa });
+    expect(r.comissaoETaxa).toBe(14);
+    expect(r.lucro).toBeCloseTo(45.8, 6);
+    expect(r.precoSemPrejuizo).toBe(43.32);
+    expect(r.precoMargemIdeal).toBe(53.2);
+  });
+  it.each([-5, 0, 0.99])("margem %s abaixo de 1%% fica vermelha", (m) => {
+    expect(faixaMargem(m)).toBe("baixa");
+  });
+  it.each([1, 5, 10])("margem %s entre 1%% e 10%% fica amarela", (m) => {
+    expect(faixaMargem(m)).toBe("atencao");
+  });
+  it.each([10.01, 50, 100])("margem %s a partir de 10,01%% fica verde", (m) => {
+    expect(faixaMargem(m)).toBe("boa");
+  });
+  it("usa a margem exibida sem alterar a precisão dos cálculos", () => {
+    expect(faixaMargem(10.004)).toBe("atencao");
+    expect(faixaMargem(10.006)).toBe("boa");
+    expect(faixaMargem(null)).toBe("neutra");
+  });
   it("lucro = preço − comissão − R$ 4,50 − imposto − embalagem − custo − Ads", () => {
     const r = simularPrecificacao(base);
     expect(r.comissao).toBeCloseTo(20.01, 6);

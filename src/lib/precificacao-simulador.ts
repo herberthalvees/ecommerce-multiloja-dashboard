@@ -6,6 +6,20 @@ export const COMISSAO_PADRAO_PCT = 20.01;
 export const TAXA_FIXA_UNIDADE = 4.5;
 export const MARGEM_IDEAL_PCT = 15;
 
+export const CANAIS_PRECIFICACAO = {
+  shopee: { nome: "Shopee Express", comissaoPct: COMISSAO_PADRAO_PCT, taxaFixa: TAXA_FIXA_UNIDADE },
+  tiktok: { nome: "TikTok Shop", comissaoPct: 10, taxaFixa: 4 },
+} as const;
+export type CanalPrecificacao = keyof typeof CANAIS_PRECIFICACAO;
+
+/** Classifica a margem com as mesmas duas casas exibidas na tela. */
+export function faixaMargem(margem: number | null): "neutra" | "baixa" | "atencao" | "boa" {
+  if (margem == null) return "neutra";
+  const exibida = Number(margem.toFixed(2));
+  if (exibida < 1) return "baixa";
+  return exibida <= 10 ? "atencao" : "boa";
+}
+
 /** Lê número em formato brasileiro ("1.500,50"). Vazio ou inválido = null. */
 export function lerNumeroBR(valor: string): number | null {
   const limpo = valor.trim().replace(/\s|R\$/g, "");
@@ -29,6 +43,7 @@ export type EntradaSimulacao = {
   comissaoPct: number | null;
   impostoPct: number | null;
   adsPct: number | null;
+  taxaFixa?: number;
 };
 
 export type ResultadoSimulacao = {
@@ -64,10 +79,11 @@ export function simularPrecificacao(e: EntradaSimulacao): ResultadoSimulacao {
   const i = e.impostoPct / 100;
   const a = (e.adsPct ?? 0) / 100;
   const embalagem = e.embalagem ?? 0;
+  const taxaFixa = e.taxaFixa ?? TAXA_FIXA_UNIDADE;
   const r = { ...vazio };
 
   if (e.custo != null) {
-    const despesasFixas = e.custo + embalagem + TAXA_FIXA_UNIDADE;
+    const despesasFixas = e.custo + embalagem + taxaFixa;
     const base = 1 - c - i - a;
     r.precoSemPrejuizo = precoMinimo(despesasFixas, base);
     r.precoMargemIdeal = precoMinimo(despesasFixas, base - MARGEM_IDEAL_PCT / 100);
@@ -76,11 +92,11 @@ export function simularPrecificacao(e: EntradaSimulacao): ResultadoSimulacao {
   if (e.precoVenda != null && e.precoVenda > 0) {
     const p = e.precoVenda;
     r.comissao = p * c;
-    r.comissaoETaxa = r.comissao + TAXA_FIXA_UNIDADE;
+    r.comissaoETaxa = r.comissao + taxaFixa;
     r.imposto = p * i;
     r.ads = p * a;
     if (e.custo != null) {
-      r.lucro = p - r.comissao - TAXA_FIXA_UNIDADE - r.imposto - embalagem - e.custo - r.ads;
+      r.lucro = p - r.comissao - taxaFixa - r.imposto - embalagem - e.custo - r.ads;
       r.margemPct = (r.lucro / p) * 100;
     }
   }
