@@ -56,7 +56,7 @@ function CampoNumero({
   invalido?: boolean;
 }) {
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
       <div className="relative">
         {tipo === "moeda" && (
@@ -74,7 +74,7 @@ function CampoNumero({
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={invalido || undefined}
           className={cn(
-            "bg-background/50 tabular-nums",
+            "h-10 rounded-lg bg-background/50 tabular-nums",
             tipo === "moeda" ? "pl-10" : "pr-9",
             invalido && "border-destructive focus-visible:ring-destructive/40",
           )}
@@ -223,17 +223,23 @@ function PrecificacaoSimuladorPage() {
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-4">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-              <CardTitle className="pt-1.5 text-base">Dados da simulação</CardTitle>
-              <div className="w-28 space-y-1">
-                <Label htmlFor="imposto" className="text-xs text-muted-foreground">
+        <Card className="rounded-2xl">
+          <CardContent className="mx-auto w-full max-w-xl space-y-5 p-5 sm:p-7">
+            <div className="grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-4 sm:gap-6">
+              <div className="min-w-0 space-y-1.5">
+                <Label>Canal</Label>
+                <div className="flex h-10 items-center justify-center gap-2 rounded-lg border border-primary/60 bg-primary/10 px-3 text-sm font-medium">
+                  <ShopeeLogo className="h-5 w-5 shrink-0" />
+                  Shopee Express
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="imposto">
                   Imposto
                 </Label>
                 <div className="relative">
                   {carregandoImposto ? (
-                    <Skeleton className="h-9 w-full" />
+                    <Skeleton className="h-10 w-full" />
                   ) : (
                     <>
                       <Input
@@ -250,7 +256,7 @@ function PrecificacaoSimuladorPage() {
                         }}
                         aria-invalid={invalidos.imposto || undefined}
                         className={cn(
-                          "h-9 bg-background/50 pr-8 text-right tabular-nums",
+                          "h-10 rounded-lg bg-background/50 pr-8 text-right tabular-nums",
                           invalidos.imposto && "border-destructive",
                         )}
                       />
@@ -262,18 +268,8 @@ function PrecificacaoSimuladorPage() {
                 </div>
               </div>
             </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-1.5">
-              <Label>Canal</Label>
-              <div className="flex h-10 items-center gap-2 rounded-md border border-primary/60 bg-primary/10 px-3 text-sm font-medium">
-                <ShopeeLogo className="h-5 w-5 shrink-0" />
-                Shopee Express
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
+            <div className="grid grid-cols-2 items-start gap-x-4 gap-y-5 sm:gap-x-6">
+              <div className="min-w-0">
                 <CampoNumero
                   id="comissao"
                   label="Comissão"
@@ -284,6 +280,7 @@ function PrecificacaoSimuladorPage() {
                 />
                 <p className="mt-1 text-xs text-muted-foreground">+ {brl(TAXA_FIXA_UNIDADE)} de taxa fixa por unidade</p>
               </div>
+              <CampoNumero id="ads" label="Ads" tipo="percentual" valor={ads} onChange={setAds} invalido={invalidos.ads} />
               <CampoNumero
                 id="preco-venda"
                 label="Preço de venda"
@@ -301,12 +298,11 @@ function PrecificacaoSimuladorPage() {
                 onChange={setEmbalagem}
                 invalido={invalidos.embalagem}
               />
-              <CampoNumero id="ads" label="Ads" tipo="percentual" valor={ads} onChange={setAds} invalido={invalidos.ads} />
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Resultado da simulação</CardTitle>
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
