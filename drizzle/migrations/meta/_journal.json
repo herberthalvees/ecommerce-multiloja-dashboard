@@ -421,6 +421,13 @@
       "when": 1797021575401,
       "tag": "0059_estoque_custo_nas_saidas",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797555380897,
+      "tag": "0060_precificacao_imposto_pct",
+      "breakpoints": true
     }
   ]
 }

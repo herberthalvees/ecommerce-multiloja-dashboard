@@ -54,8 +54,8 @@ const grupos = [
       { title: "Chat", url: "/chat", icon: MessageSquare },
       { title: "Avaliações", url: "/avaliacoes", icon: Star },
       { title: "Pós-venda", url: "/pos-venda", icon: Megaphone },
-      { title: "Precificação", url: "/precificacao", icon: Calculator },
-      { title: "Calculadora", url: "/calculadora", icon: Percent },
+      { title: "Análise de margem", url: "/precificacao", icon: Calculator },
+      { title: "Precificação", url: "/calculadora", icon: Percent },
     ],
   },
   {

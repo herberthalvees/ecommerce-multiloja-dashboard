@@ -737,6 +737,7 @@ export type Database = {
           id: number
           limite_estoque_baixo: number
           notificacoes_ativas: boolean
+          precificacao_imposto_pct: number
           push_chat_ativo: boolean
           push_chat_corpo: string
           push_chat_titulo: string
@@ -759,6 +760,7 @@ export type Database = {
           id?: number
           limite_estoque_baixo?: number
           notificacoes_ativas?: boolean
+          precificacao_imposto_pct?: number
           push_chat_ativo?: boolean
           push_chat_corpo?: string
           push_chat_titulo?: string
@@ -780,6 +782,7 @@ export type Database = {
           id?: number
           limite_estoque_baixo?: number
           notificacoes_ativas?: boolean
+          precificacao_imposto_pct?: number
           push_chat_ativo?: boolean
           push_chat_corpo?: string
           push_chat_titulo?: string
