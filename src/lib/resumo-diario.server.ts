@@ -78,7 +78,6 @@ export function montarMensagemResumo(opts: {
     : `${variacao > 0 ? "🚀" : variacao < 0 ? "📉" : "↔️"} ${variacao > 0 ? "+" : ""}${pct(variacao)}% em relação a ontem${parcial ? " (dia completo)" : ""}`;
   const linhas = [
     `📊 *${nomeLoja} | ${dataCurta(dataRef)} — ${semana}*`,
-    `📅 ${dataExtenso(dataRef)}`,
     "",
     `${lucro < 0 ? "🔴" : "🟢"} *Lucro líquido: R$ ${brl(lucro)}*`,
     "",

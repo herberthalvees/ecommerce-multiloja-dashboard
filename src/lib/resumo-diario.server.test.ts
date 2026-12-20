@@ -12,7 +12,7 @@ const kpis = {
 describe("resumo simples no WhatsApp", () => {
   it("segue a ordem e o formato solicitados, usando lucro após Ads", () => {
     expect(montarMensagemResumo({ dataRef: "2026-12-19", kpis, lucroAnterior: 1018.77 })).toBe(
-      "📊 *DREAM ICE | 19/12 — Sábado*\n📅 Sábado, 19/12\n\n🟢 *Lucro líquido: R$ 1.174,64*\n\n📈 Margem: 10,7%\n🚀 +15,3% em relação a ontem\n\n💰 Faturamento: R$ 10.936,20\n📦 Pedidos: 293\n📢 Ads: R$ 1.077,05",
+      "📊 *DREAM ICE | 19/12 — Sábado*\n\n🟢 *Lucro líquido: R$ 1.174,64*\n\n📈 Margem: 10,7%\n🚀 +15,3% em relação a ontem\n\n💰 Faturamento: R$ 10.936,20\n📦 Pedidos: 293\n📢 Ads: R$ 1.077,05",
     );
   });
 
@@ -42,7 +42,7 @@ describe("resumo simples no WhatsApp", () => {
     const mensagem = montarMensagemResumo({ dataRef: "2026-12-19", kpis, lucroAnterior: 1018.77, nomeLoja: nomeLojaResumo(nome) });
     expect(mensagem.split("\n").slice(0, 2)).toEqual([
       `📊 *${esperado} | 19/12 — Sábado*`,
-      "📅 Sábado, 19/12",
+      "",
     ]);
     expect(mensagem).not.toContain("Loja principal");
     expect(mensagem).not.toContain("Loja gostyle!");
