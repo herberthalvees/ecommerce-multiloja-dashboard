@@ -52,15 +52,21 @@ export function diaAnterior(iso: string): string {
   return d.toISOString().slice(0, 10);
 }
 
+export function nomeLojaResumo(nome: string): string {
+  const limpo = nome.trim();
+  if (limpo.toLocaleLowerCase("pt-BR") === "loja principal") return "DREAM ICE";
+  return limpo.replace(/^loja\s+/i, "");
+}
+
 export function montarMensagemResumo(opts: {
   dataRef: string;
   kpis: Record<string, unknown>;
   lucroAnterior: number | null;
-  sufixoTitulo?: string;
+  nomeLoja?: string;
   parcial?: boolean;
   hora?: string;
 }): string {
-  const { dataRef, kpis: k, lucroAnterior, sufixoTitulo = "", parcial = false, hora } = opts;
+  const { dataRef, kpis: k, lucroAnterior, nomeLoja = "DREAM ICE", parcial = false, hora } = opts;
   const lucro = Number(k["lucro_com_ads"] ?? 0);
   const semana = dataExtenso(dataRef).split(",")[0];
   // Zero/negativo não fornecem uma base percentual de crescimento válida.
@@ -71,7 +77,7 @@ export function montarMensagemResumo(opts: {
     ? "↔️ Comparação com ontem indisponível"
     : `${variacao > 0 ? "🚀" : variacao < 0 ? "📉" : "↔️"} ${variacao > 0 ? "+" : ""}${pct(variacao)}% em relação a ontem${parcial ? " (dia completo)" : ""}`;
   const linhas = [
-    `📊 *DREAM ICE${sufixoTitulo} | ${dataCurta(dataRef)} — ${semana}*`,
+    `📊 *${nomeLoja} | ${dataCurta(dataRef)} — ${semana}*`,
     `📅 ${dataExtenso(dataRef)}`,
     "",
     `${lucro < 0 ? "🔴" : "🟢"} *Lucro líquido: R$ ${brl(lucro)}*`,
@@ -120,9 +126,8 @@ async function enviarResumoLoja(opts: {
   webhook: string;
   lojaId: number;
   lojaNome: string;
-  sufixoTitulo: string;
 }): Promise<ResultadoResumoLoja & { mensagem?: string }> {
-  const { dataRef, parcial, ignorarToggle, webhook, lojaId, lojaNome, sufixoTitulo } = opts;
+  const { dataRef, parcial, ignorarToggle, webhook, lojaId, lojaNome } = opts;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   const hora = horaSaoPaulo();
@@ -195,7 +200,7 @@ async function enviarResumoLoja(opts: {
     dataRef,
     kpis: k,
     lucroAnterior: erroAnterior || !anterior ? null : Number(anterior["lucro_com_ads"] ?? 0),
-    sufixoTitulo,
+    nomeLoja: nomeLojaResumo(lojaNome),
     parcial,
     hora,
   });
@@ -296,7 +301,6 @@ export async function enviarResumoDiario(opts?: {
         webhook,
         lojaId: loja.id,
         lojaNome: loja.nome,
-        sufixoTitulo: lojas.length > 1 ? ` — ${loja.nome}` : "",
       }),
     ),
   );

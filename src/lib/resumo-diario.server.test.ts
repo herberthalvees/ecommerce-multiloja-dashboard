@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diaAnterior, montarMensagemResumo } from "./resumo-diario.server";
+import { diaAnterior, montarMensagemResumo, nomeLojaResumo } from "./resumo-diario.server";
 
 const kpis = {
   lucro_com_ads: 1174.64,
@@ -29,10 +29,23 @@ describe("resumo simples no WhatsApp", () => {
   });
 
   it("mantém a identificação da loja e distingue hoje parcial de ontem completo", () => {
-    const mensagem = montarMensagemResumo({ dataRef: "2026-12-20", kpis, lucroAnterior: 1000, sufixoTitulo: " — Loja principal", parcial: true, hora: "18:50" });
-    expect(mensagem).toContain("DREAM ICE — Loja principal | 20/12 — Domingo");
+    const mensagem = montarMensagemResumo({ dataRef: "2026-12-20", kpis, lucroAnterior: 1000, nomeLoja: nomeLojaResumo("Loja principal"), parcial: true, hora: "18:50" });
+    expect(mensagem).toContain("DREAM ICE | 20/12 — Domingo");
     expect(mensagem).toContain("+17,5% em relação a ontem (dia completo)");
     expect(mensagem).toContain("_Dados parciais do dia em andamento — às 18:50_");
+  });
+
+  it.each([
+    ["Loja principal", "DREAM ICE"],
+    ["Loja gostyle!", "gostyle!"],
+  ])("identifica %s só pelo nome %s, sem misturar os títulos", (nome, esperado) => {
+    const mensagem = montarMensagemResumo({ dataRef: "2026-12-19", kpis, lucroAnterior: 1018.77, nomeLoja: nomeLojaResumo(nome) });
+    expect(mensagem.split("\n").slice(0, 2)).toEqual([
+      `📊 *${esperado} | 19/12 — Sábado*`,
+      "📅 Sábado, 19/12",
+    ]);
+    expect(mensagem).not.toContain("Loja principal");
+    expect(mensagem).not.toContain("Loja gostyle!");
   });
 
   it("consulta o dia anterior mesmo na virada do mês e ano", () => {
