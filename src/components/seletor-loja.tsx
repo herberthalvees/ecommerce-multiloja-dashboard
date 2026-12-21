@@ -7,6 +7,11 @@ import { filtroLojaParaCapsulas, useLojaFiltro } from "@/lib/lojas-filtro-store"
 
 type Loja = { id: number; nome: string };
 
+const NOMES_EXIBICAO: Record<number, string> = {
+  1: "Dreamice",
+  2: "go!style",
+};
+
 /** Filtro global em cápsulas. O TikTok fica apenas como opção visual até ter uma API conectada. */
 export function SeletorLoja({ className }: { className?: string }) {
   const { lojaId, setLojaId } = useLojaFiltro();
@@ -43,18 +48,21 @@ export function SeletorLoja({ className }: { className?: string }) {
       }}
       className={cn("flex-wrap justify-end gap-1.5", className)}
     >
-      {lojas.map((loja) => (
-        <ToggleGroupItem
-          key={loja.id}
-          value={String(loja.id)}
-          aria-label={`Filtrar por ${loja.nome}`}
-          title={`Selecionar ou remover ${loja.nome} do filtro`}
-          className="h-8 min-w-0 gap-1.5 rounded-md border-border bg-background/40 px-2.5 text-xs font-medium text-foreground opacity-60 shadow-none hover:bg-primary/5 hover:text-foreground data-[state=on]:border-primary data-[state=on]:bg-primary/10 data-[state=on]:text-foreground data-[state=on]:opacity-100"
-        >
-          <PlataformaLogo plataforma="shopee" className="size-4 shrink-0" />
-          <span className="max-w-28 truncate sm:max-w-36">{loja.nome}</span>
-        </ToggleGroupItem>
-      ))}
+      {lojas.map((loja) => {
+        const nome = NOMES_EXIBICAO[loja.id] ?? loja.nome;
+        return (
+          <ToggleGroupItem
+            key={loja.id}
+            value={String(loja.id)}
+            aria-label={`Filtrar por ${nome}`}
+            title={`Selecionar ou remover ${nome} do filtro`}
+            className="h-8 min-w-0 gap-1.5 rounded-md border-border bg-background/40 px-2.5 text-xs font-medium text-foreground opacity-60 shadow-none hover:bg-primary/5 hover:text-foreground data-[state=on]:border-primary data-[state=on]:bg-primary/10 data-[state=on]:text-foreground data-[state=on]:opacity-100"
+          >
+            <PlataformaLogo plataforma="shopee" className="size-4 shrink-0" />
+            <span className="max-w-28 truncate sm:max-w-36">{nome}</span>
+          </ToggleGroupItem>
+        );
+      })}
       <ToggleGroupItem
         value="tiktok"
         disabled
