@@ -8,7 +8,7 @@ import { filtroLojaParaCapsulas, useLojaFiltro } from "@/lib/lojas-filtro-store"
 type Loja = { id: number; nome: string };
 
 const NOMES_EXIBICAO: Record<number, string> = {
-  1: "Dreamice",
+  1: "Gildênia",
   2: "go!style",
 };
 
@@ -59,7 +59,14 @@ export function SeletorLoja({ className }: { className?: string }) {
             className="h-8 min-w-0 gap-1.5 rounded-md border-border bg-background/40 px-2.5 text-xs font-medium text-foreground opacity-60 shadow-none hover:bg-primary/5 hover:text-foreground data-[state=on]:border-primary data-[state=on]:bg-primary/10 data-[state=on]:text-foreground data-[state=on]:opacity-100"
           >
             <PlataformaLogo plataforma="shopee" className="size-4 shrink-0" />
-            <span className="max-w-28 truncate sm:max-w-36">{nome}</span>
+            <span
+              className={cn(
+                "max-w-28 truncate sm:max-w-36",
+                loja.id === 1 && "text-pink-700 dark:text-pink-400",
+              )}
+            >
+              {nome}
+            </span>
           </ToggleGroupItem>
         );
       })}
