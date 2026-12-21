@@ -1,21 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { Store } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useLojaFiltro } from "@/lib/lojas-filtro-store";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { PlataformaLogo } from "@/components/plataforma-logo";
+import { cn } from "@/lib/utils";
+import { filtroLojaParaCapsulas, useLojaFiltro } from "@/lib/lojas-filtro-store";
 
 type Loja = { id: number; nome: string };
 
-const TODAS = "todas";
-
-/** Filtro global "Loja A / Loja B / Ambas" — só aparece quando há mais de uma loja ativa. */
-export function SeletorLoja() {
+/** Filtro global em cápsulas. O TikTok fica apenas como opção visual até ter uma API conectada. */
+export function SeletorLoja({ className }: { className?: string }) {
   const { lojaId, setLojaId } = useLojaFiltro();
 
   const { data: lojas } = useQuery<Loja[]>({
@@ -34,23 +27,47 @@ export function SeletorLoja() {
 
   if (!lojas || lojas.length <= 1) return null;
 
+  const idsLojas = lojas.map((loja) => loja.id);
+  const selecionadas = lojaId == null ? idsLojas.map(String) : [String(lojaId)];
+
   return (
-    <Select
-      value={lojaId != null ? String(lojaId) : TODAS}
-      onValueChange={(v) => setLojaId(v === TODAS ? null : Number(v))}
+    <ToggleGroup
+      type="multiple"
+      variant="outline"
+      size="sm"
+      aria-label="Filtrar lojas"
+      value={selecionadas}
+      onValueChange={(valores) => {
+        const proximo = filtroLojaParaCapsulas(valores.map(Number), idsLojas, lojaId);
+        if (proximo !== lojaId) setLojaId(proximo);
+      }}
+      className={cn("flex-wrap justify-end gap-1.5", className)}
     >
-      <SelectTrigger className="w-[140px] min-w-0 gap-1.5 sm:w-[160px]">
-        <Store className="size-4 shrink-0 text-muted-foreground" />
-        <SelectValue placeholder="Loja" />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={TODAS}>Ambas as lojas</SelectItem>
-        {lojas.map((l) => (
-          <SelectItem key={l.id} value={String(l.id)}>
-            {l.nome}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+      {lojas.map((loja) => (
+        <ToggleGroupItem
+          key={loja.id}
+          value={String(loja.id)}
+          aria-label={`Filtrar por ${loja.nome}`}
+          title={`Selecionar ou remover ${loja.nome} do filtro`}
+          className="h-8 min-w-0 gap-1.5 rounded-md border-border bg-background/40 px-2.5 text-xs font-medium text-foreground opacity-60 shadow-none hover:bg-primary/5 hover:text-foreground data-[state=on]:border-primary data-[state=on]:bg-primary/10 data-[state=on]:text-foreground data-[state=on]:opacity-100"
+        >
+          <PlataformaLogo plataforma="shopee" className="size-4 shrink-0" />
+          <span className="max-w-28 truncate sm:max-w-36">{loja.nome}</span>
+        </ToggleGroupItem>
+      ))}
+      <ToggleGroupItem
+        value="tiktok"
+        disabled
+        aria-label="TikTok Shop, em breve"
+        title="TikTok Shop: integração em breve"
+        className="h-8 min-w-0 cursor-not-allowed gap-1.5 rounded-md border-border bg-background/30 px-2.5 text-xs font-medium opacity-50 shadow-none"
+      >
+        <PlataformaLogo plataforma="tiktok" className="size-4 shrink-0" />
+        <span>TikTok Shop</span>
+        <span className="text-[9px] font-normal uppercase tracking-wide text-muted-foreground">
+          em breve
+        </span>
+      </ToggleGroupItem>
+    </ToggleGroup>
   );
 }

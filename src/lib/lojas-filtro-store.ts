@@ -51,6 +51,19 @@ export const lojaFiltroStore = {
   },
 };
 
+// As cápsulas permitem as duas lojas ou apenas uma. Vazio mantém a seleção
+// anterior para que os relatórios nunca misturem uma seleção inexistente.
+export function filtroLojaParaCapsulas(
+  selecionadas: readonly number[],
+  idsLojas: readonly number[],
+  atual: number | null,
+): number | null {
+  const validas = idsLojas.filter((id) => selecionadas.includes(id));
+  if (validas.length === 0) return atual;
+  if (validas.length === idsLojas.length) return null;
+  return validas.length === 1 ? (validas[0] ?? atual) : atual;
+}
+
 export function useLojaFiltro() {
   const lojaId = useSyncExternalStore(
     lojaFiltroStore.subscribe,
