@@ -1,0 +1,32 @@
+@media (prefers-reduced-motion: no-preference) {
+  .gildenia-rgb:not(:focus-visible) {
+    animation: gildenia-rgb 4.8s ease-in-out infinite;
+  }
+}
+
+@keyframes gildenia-rgb {
+  0%, 100% {
+    border-color: #ff2079;
+    box-shadow: 0 0 5px #ff2079;
+  }
+  16.67% {
+    border-color: #ff6500;
+    box-shadow: 0 0 12px 1px #ff6500;
+  }
+  33.33% {
+    border-color: #ffda00;
+    box-shadow: 0 0 5px #ffda00;
+  }
+  50% {
+    border-color: #00ed77;
+    box-shadow: 0 0 12px 1px #00ed77;
+  }
+  66.67% {
+    border-color: #00cfff;
+    box-shadow: 0 0 5px #00cfff;
+  }
+  83.33% {
+    border-color: #9340ff;
+    box-shadow: 0 0 12px 1px #9340ff;
+  }
+}

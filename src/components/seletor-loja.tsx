@@ -1,3 +1,4 @@
+import "./gildenia-rgb.css";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -56,7 +57,10 @@ export function SeletorLoja({ className }: { className?: string }) {
             value={String(loja.id)}
             aria-label={`Filtrar por ${nome}`}
             title={`Selecionar ou remover ${nome} do filtro`}
-            className="h-8 min-w-0 gap-1.5 rounded-md border-border bg-background/40 px-2.5 text-xs font-medium text-foreground opacity-60 shadow-none hover:bg-primary/5 hover:text-foreground data-[state=on]:border-primary data-[state=on]:bg-primary/10 data-[state=on]:text-foreground data-[state=on]:opacity-100"
+            className={cn(
+              "h-8 min-w-0 gap-1.5 rounded-md border-border bg-background/40 px-2.5 text-xs font-medium text-foreground opacity-60 shadow-none hover:bg-primary/5 hover:text-foreground data-[state=on]:border-primary data-[state=on]:bg-primary/10 data-[state=on]:text-foreground data-[state=on]:opacity-100",
+              loja.id === 1 && "gildenia-rgb",
+            )}
           >
             <PlataformaLogo plataforma="shopee" className="size-4 shrink-0" />
             <span
