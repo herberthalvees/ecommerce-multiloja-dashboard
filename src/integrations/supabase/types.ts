@@ -798,6 +798,7 @@ export type Database = {
         Row: {
           ativa: boolean
           categoria: string | null
+          competencia: string | null
           created_at: string
           descricao: string
           id: number
@@ -808,6 +809,7 @@ export type Database = {
         Insert: {
           ativa?: boolean
           categoria?: string | null
+          competencia?: string | null
           created_at?: string
           descricao: string
           id?: number
@@ -817,6 +819,7 @@ export type Database = {
         Update: {
           ativa?: boolean
           categoria?: string | null
+          competencia?: string | null
           created_at?: string
           descricao?: string
           id?: number

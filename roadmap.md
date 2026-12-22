@@ -139,3 +139,9 @@
 - [x] Reaproveitar Estoque em /estoque-mobile sem navegação do painel, com login próprio.
 - [x] Adicionar instalação pela tela inicial sem modo offline e atualizações privadas em tempo real.
 - [x] Testar acesso, telas de 320/390 px, entrada, cadastro e histórico; 53 testes passaram. Item temporário criado/relido e título atualizado em outra tela por aviso privado, depois removido; painel principal preservado. Instalação em iPhone físico não verificada.
+
+## DRE — frete exclusivo de dezembro
+- [x] Permitir despesa limitada ao mês, preservando recorrentes e fechamentos.
+- [x] Registrar Frete Transportadoras de R$ 732,30 em dezembro/2026 na Dreamice.
+- [x] Conferir dados de dezembro, novembro, janeiro e isolamento da go!style: quatro testes SQL passaram.
+- [ ] Conferência visual do DRE bloqueada: consulta mensal excedeu o tempo de execução; lançamento confirmado nos dados.

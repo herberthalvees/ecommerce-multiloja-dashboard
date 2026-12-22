@@ -128,6 +128,7 @@ function DrePage() {
   const [ref, setRef] = useState(new Date(hoje.getFullYear(), hoje.getMonth(), 1));
   const ano = ref.getFullYear();
   const mes = ref.getMonth() + 1;
+  const competencia = `${ano}-${String(mes).padStart(2, "0")}-01`;
   const { lojaId } = useLojaFiltro();
 
   const { data, isLoading } = useQuery({
@@ -155,11 +156,12 @@ function DrePage() {
   const nomeLoja = (id: number) => lojas?.find((l) => l.id === id)?.nome ?? `Loja ${id}`;
 
   const { data: despesas } = useQuery({
-    queryKey: ["despesas-fixas", lojaId],
+    queryKey: ["despesas-fixas", lojaId, competencia],
     queryFn: async () => {
       let q = (supabase as any)
         .from("despesas_fixas")
         .select("id, loja_id, descricao, valor, categoria, ativa")
+        .or(`competencia.is.null,competencia.eq.${competencia}`)
         .order("descricao");
       if (lojaId != null) q = q.eq("loja_id", lojaId);
       const { data, error } = await q;

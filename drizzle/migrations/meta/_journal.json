@@ -428,6 +428,13 @@
       "when": 1797555380897,
       "tag": "0060_precificacao_imposto_pct",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797969705980,
+      "tag": "0061_dre_despesa_competencia_mensal",
+      "breakpoints": true
     }
   ]
 }
