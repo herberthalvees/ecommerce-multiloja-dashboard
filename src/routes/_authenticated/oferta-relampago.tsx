@@ -1,3 +1,4 @@
+import { DetalhesOferta } from "@/components/detalhes-oferta";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -84,7 +85,7 @@ function Ofertas() {
                   return (
                     <div
                       key={o.id}
-                      className="grid items-center gap-3 border-t p-5 text-sm sm:grid-cols-2 lg:grid-cols-4"
+                      className="grid items-center gap-3 border-t p-5 text-sm sm:grid-cols-2 lg:grid-cols-5"
                     >
                       <div>
                         <span
@@ -110,6 +111,7 @@ function Ofertas() {
                         <p className="text-xs text-muted-foreground">Produtos</p>
                         {o.produtos ?? "—"}
                       </div>
+                      <DetalhesOferta loja={loja} ofertaId={o.id} />
                     </div>
                   );
                 })
