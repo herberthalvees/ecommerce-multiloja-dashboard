@@ -54,3 +54,22 @@ it("distingue lista vazia de falha da API", async () => {
   expect(await listarOfertas(async () => ({ response: { flash_sale_list: [] } }))).toEqual([]);
   await expect(listarOfertas(async () => ({ error: "denied" }))).rejects.toThrow();
 });
+
+it.each([{ total_count: 0 }, { total_count: 0, flash_sale_list: null }])(
+  "aceita total zero sem lista %o",
+  async (response) => {
+    expect(await listarOfertas(async () => ({ error: "", response }))).toEqual([]);
+  },
+);
+
+it("não confunde uma resposta incompleta com uma loja sem ofertas", async () => {
+  await expect(
+    listarOfertas(async () => ({ response: { flash_sale_list: null } })),
+  ).rejects.toThrow("não trouxe");
+});
+
+it("preserva a falha de permissão mesmo com total zero", async () => {
+  await expect(
+    listarOfertas(async () => ({ error: "error_permission", response: { total_count: 0 } })),
+  ).rejects.toThrow("permissão");
+});

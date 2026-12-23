@@ -339,6 +339,9 @@ export async function paginaOfertasRelampago(
     type: String(tipo), offset: String(offset), limit: String(limit),
   });
   const res = await fetch(url, { signal: AbortSignal.timeout(10000), cache: "no-store" });
-  if (!res.ok) throw new Error("Falha ao consultar ofertas");
+  if (!res.ok) {
+    const { FalhaOferta } = await import("./ofertas-relampago");
+    throw new FalhaOferta(`A consulta à Shopee falhou (HTTP ${res.status}).`);
+  }
   return res.json();
 }
