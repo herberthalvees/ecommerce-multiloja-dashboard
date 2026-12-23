@@ -105,7 +105,7 @@ function OfertasLoja({
 }) {
   const [filtro, filtrar] = useState<(typeof filtros)[number]>("Todos");
   const buscar = useServerFn(consultarFinalizadas);
-  const incluirHistorico = filtro === "Todos" || filtro === "Finalizadas";
+  const incluirHistorico = filtro === "Finalizadas";
   const historico = useInfiniteQuery({
     queryKey: ["historico-ofertas", loja.id],
     initialPageParam: 0,
@@ -151,7 +151,7 @@ function OfertasLoja({
           ))}
         </div>
       </div>
-      <div className="-mt-px! space-y-3.5">
+      <div className="-mt-px! space-y-2">
         {lista.map((o, i) => {
           const status =
             o.fim <= agora ? "Finalizada" : o.inicio <= agora ? "Em andamento" : "Agendada";
@@ -159,20 +159,20 @@ function OfertasLoja({
             <article
               key={o.id}
               className={
-                "grid grid-cols-2 items-center gap-x-3 gap-y-4 border bg-card p-4 text-sm @2xl:p-5 @min-[850px]:grid-cols-[1.1fr_1.15fr_1.15fr_.8fr_auto] " +
+                "grid grid-cols-[1fr_1fr_minmax(3rem,auto)] items-center gap-x-2 gap-y-2 border bg-card px-3 py-2.5 text-xs @min-[620px]:grid-cols-[1.1fr_1.15fr_1.15fr_.8fr_auto] @min-[760px]:px-5 @min-[760px]:text-sm " +
                 (i ? "rounded-2xl" : "rounded-b-2xl")
               }
             >
-              <div className="min-w-0">
+              <div className="col-span-full col-start-1 row-start-1 min-w-0 pr-36 @min-[620px]:col-span-1 @min-[620px]:pr-0">
                 <span
                   className={
-                    "inline-flex rounded-full border px-2.5 py-1 text-xs font-medium " +
+                    "inline-flex rounded-full border px-2 py-0.5 text-xs font-medium " +
                     cores[status]
                   }
                 >
                   {status}
                 </span>
-                <p className="mt-1.5 break-all text-xs text-muted-foreground">#{o.id}</p>
+                <p className="mt-0.5 break-all text-[11px] text-muted-foreground">#{o.id}</p>
               </div>
               {(
                 [
@@ -180,7 +180,7 @@ function OfertasLoja({
                   ["Fim", o.fim],
                 ] as const
               ).map(([rotulo, seg]) => (
-                <div key={rotulo} className="space-y-1">
+                <div key={rotulo} className="space-y-0.5">
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <CalendarClock className="size-3.5" />
                     {rotulo}
@@ -193,14 +193,14 @@ function OfertasLoja({
                   </time>
                 </div>
               ))}
-              <div className="col-start-2 row-start-1 space-y-1 @min-[850px]:col-auto @min-[850px]:row-auto">
+              <div className="space-y-0.5">
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Package className="size-3.5" />
                   Produtos
                 </p>
                 <p>{o.produtos ?? "—"}</p>
               </div>
-              <div className="col-span-full flex items-center gap-2.5 @min-[850px]:col-auto [&>button:first-child]:grow">
+              <div className="col-start-2 col-end-4 row-start-1 flex w-max items-center justify-self-end gap-1.5 @min-[620px]:col-start-5 @min-[620px]:col-end-6 @min-[760px]:gap-2.5 [&>button:first-child]:h-9 [&>button:first-child]:px-2.5 [&>button:first-child]:text-xs @min-[760px]:[&>button:first-child]:px-3 @min-[760px]:[&>button:first-child]:text-sm [&_button:last-child:not(:first-child)]:size-9">
                 <DetalhesOferta loja={loja} ofertaId={o.id} />
                 {status === "Finalizada" ? (
                   <span title="A clonagem está disponível para ofertas em andamento ou agendadas">
@@ -208,7 +208,7 @@ function OfertasLoja({
                       disabled
                       size="icon"
                       variant="outline"
-                      className="size-10 rounded-lg"
+                      className="size-9 rounded-lg"
                       aria-label="Clonagem indisponível para ofertas finalizadas"
                     >
                       <Copy />
