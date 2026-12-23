@@ -142,8 +142,8 @@ export async function refreshAccessToken(
   };
 }
 
-// Use Web Crypto for the items request. Keep other integrations unchanged.
-async function assinarItensOferta(
+// Web Crypto para leitura dos itens e clonagem manual.
+async function assinarOferta(
   path: string, timestamp: number, accessToken: string, shopId: number, lojaId: number,
 ) {
   const { partnerId, partnerKey } = await creds(lojaId);
@@ -165,8 +165,8 @@ async function shopUrl(
   extra: Record<string, string> = {},
 ): Promise<string> {
   const timestamp = Math.floor(Date.now() / 1000);
-  const assinar = path === "/api/v2/shop_flash_sale/get_shop_flash_sale_items"
-    ? assinarItensOferta
+  const assinar = ["get_shop_flash_sale_items", "get_time_slot_id", "create_shop_flash_sale", "add_shop_flash_sale_items"].some(op => path === "/api/v2/shop_flash_sale/" + op)
+    ? assinarOferta
     : signShop;
   const { sign, partnerId } = await assinar(path, timestamp, accessToken, shopId, lojaId);
   const params = new URLSearchParams({
@@ -411,4 +411,16 @@ export async function paginaItensOferta(
     throw new FalhaItens(`A consulta de produtos falhou (HTTP ${res.status}).`);
   }
   return res.json();
+}
+
+export async function chamadaClone(conn: {access_token:string;shop_id:number}, loja:number,
+  op:"get_time_slot_id"|"create_shop_flash_sale"|"add_shop_flash_sale_items",
+  dados:Record<string,unknown>):Promise<unknown>{
+  const leitura=op==="get_time_slot_id";
+  const url=await shopUrl("/api/v2/shop_flash_sale/"+op,conn.access_token,conn.shop_id,loja,
+    leitura?{start_time:String(dados.start_time),end_time:String(dados.end_time)}:{});
+  const r=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(15000),redirect:"error",
+    ...(leitura?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(dados)})});
+  if(!r.ok) throw new Error("Falha na chamada da oferta");
+  return r.json();
 }
