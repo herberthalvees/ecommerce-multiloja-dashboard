@@ -346,7 +346,7 @@ export async function paginaOfertasRelampago(
   return res.json();
 }
 
-export async function motivoRecusaItens(res: Response): Promise<string> {
+export async function motivoRecusaItens(res: Response, enviadoEm: number): Promise<string> {
   const prefixo = "Consulta de produtos recusada (HTTP 403). ";
   let dados: unknown;
   try {
@@ -361,8 +361,14 @@ export async function motivoRecusaItens(res: Response): Promise<string> {
   let motivo = "Motivo não identificado.";
   if (/ip[_ ]?(?:address|whitelist|not allowed|not in)|allowlist|whitelist/i.test(detalhe))
     motivo = "Confira os IPs autorizados para o aplicativo na Shopee.";
-  else if (/signatur|error_sign|wrong sign|invalid sign|timestamp/i.test(detalhe))
-    motivo = "Confira a assinatura e o horário da solicitação.";
+  else if (/timestamp|request time expired|time skew/i.test(detalhe)) {
+    motivo = "A resposta indica um problema com o horário da solicitação.";
+    const data = Date.parse(res.headers.get("date") ?? "");
+    if (Number.isFinite(data) && Number.isFinite(enviadoEm))
+      motivo += " Diferença entre a hora da resposta e a da assinatura: " +
+        Math.round((data - enviadoEm) / 1000) + " s (inclui o tempo da chamada).";
+  } else if (/signatur|error_sign|wrong sign|invalid sign/i.test(detalhe))
+    motivo = "A resposta indica uma assinatura inválida na consulta dos itens.";
   else if (/token.*(?:invalid|expired|revoked)|(?:invalid|expired|revoked).*token/i.test(detalhe))
     motivo = "Token inválido ou expirado. Reconecte a loja à Shopee.";
   else if (/permission|scope|not authorized to access|no access to/i.test(detalhe))
@@ -383,7 +389,7 @@ export async function paginaItensOferta(
   const res = await fetch(url, { signal: AbortSignal.timeout(10000), cache: "no-store" });
   if (!res.ok) {
     const { FalhaItens } = await import("./itens-oferta");
-    if (res.status === 403) throw new FalhaItens(await motivoRecusaItens(res));
+    if (res.status === 403) throw new FalhaItens(await motivoRecusaItens(res, Number(new URL(url).searchParams.get("timestamp")) * 1000));
     throw new FalhaItens(`A consulta de produtos falhou (HTTP ${res.status}).`);
   }
   return res.json();
