@@ -49,9 +49,9 @@ export function DetalhesOferta({
         </DialogHeader>
         {consulta.isFetching ? (
           <p role="status">Carregando produtos…</p>
-        ) : consulta.isError ? (
+        ) : consulta.isError || consulta.data?.erro ? (
           <div role="alert" className="space-y-3">
-            <p>Não foi possível carregar os produtos desta oferta.</p>
+            <p>{consulta.data?.erro ?? "Não foi possível carregar os produtos desta oferta."}</p>
             <Button onClick={() => void consulta.refetch()}>Tentar novamente</Button>
           </div>
         ) : !consulta.data?.produtos.length ? (
