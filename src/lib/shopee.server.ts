@@ -345,3 +345,14 @@ export async function paginaOfertasRelampago(
   }
   return res.json();
 }
+
+export async function paginaItensOferta(
+  accessToken: string, shopId: number, lojaId: number, ofertaId: string, offset: number, limite: number,
+): Promise<unknown> {
+  const url = await shopUrl("/api/v2/shop_flash_sale/get_shop_flash_sale_items", accessToken, shopId, lojaId, {
+    flash_sale_id: ofertaId, offset: String(offset), limit: String(limite),
+  });
+  const res = await fetch(url, { signal: AbortSignal.timeout(10000), cache: "no-store" });
+  if (!res.ok) throw new Error("Consulta de itens indisponível");
+  return res.json();
+}

@@ -38,3 +38,47 @@ export const consultarOfertas = createServerFn({ method: "POST" })
       }),
     );
   });
+
+export const consultarItensOferta = createServerFn({ method: "POST" })
+  .middleware([exigirDono])
+  .validator((data: { lojaId: number; ofertaId: string }) =>
+    z
+      .object({
+        lojaId: z.number().int().positive(),
+        ofertaId: z.string().regex(/^[1-9]\d{0,19}$/),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data: { lojaId, ofertaId }, context }) => {
+    const { listarLojasAtivas } = await import("./lojas.server");
+    if (lojaId === 999 || !(await listarLojasAtivas()).some((l) => l.id === lojaId))
+      throw new Error("Loja indisponível");
+    const { conexaoValida } = await import("./loja-conexao.server");
+    const { paginaItensOferta } = await import("./shopee.server");
+    const { lerItens, detalharItens } = await import("./itens-oferta");
+    try {
+      const acesso = await conexaoValida(lojaId);
+      if (!acesso.ok) throw new Error();
+      const { access_token, shop_id } = acesso.conn;
+      const itens = await lerItens((offset, limite) =>
+        paginaItensOferta(access_token, shop_id, lojaId, ofertaId, offset, limite),
+      );
+      const catalogo = [];
+      let incompleto = false;
+      for (let i = 0; i < itens.length; i += 50) {
+        const { data: produtos, error } = await context.supabase
+          .from("produtos")
+          .select("item_id,model_id,sku,imagem_url,produto,variacao")
+          .eq("loja_id", lojaId)
+          .in(
+            "item_id",
+            itens.slice(i, i + 50).map((item) => item.item_id),
+          );
+        if (error) incompleto = true;
+        else catalogo.push(...produtos);
+      }
+      return { produtos: detalharItens(itens, catalogo), incompleto };
+    } catch {
+      throw new Error("Não foi possível consultar os itens desta oferta.");
+    }
+  });
