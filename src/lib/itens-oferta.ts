@@ -19,6 +19,7 @@ const valores = z.object({
   input_promotion_price: numero.nullish(),
   campaign_stock: inteiro.nullish(),
   status: inteiro.nullish(),
+  purchase_limit: inteiro.nullish(),
 });
 const item = valores.extend({ item_name: z.string().nullish(), image: z.string().nullish() });
 const modelo = valores.extend({ model_id: inteiro, model_name: z.string().nullish() });
@@ -69,6 +70,8 @@ export async function lerItens(buscar: (offset: number, limite: number) => Promi
     const simples = grupo?.get(0);
     return {
       ...i,
+      purchase_limit: simples?.purchase_limit ?? i.purchase_limit,
+      status: i.status === 1 ? (simples?.status ?? i.status) : i.status,
       original_price: simples?.original_price ?? i.original_price,
       input_promotion_price: simples?.input_promotion_price ?? i.input_promotion_price,
       campaign_stock: simples?.campaign_stock ?? i.campaign_stock,

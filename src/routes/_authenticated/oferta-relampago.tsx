@@ -1,3 +1,4 @@
+import { ClonarOferta } from "@/components/clonar-oferta";
 import { DetalhesOferta } from "@/components/detalhes-oferta";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -111,7 +112,10 @@ function Ofertas() {
                         <p className="text-xs text-muted-foreground">Produtos</p>
                         {o.produtos ?? "—"}
                       </div>
-                      <DetalhesOferta loja={loja} ofertaId={o.id} />
+                      <div className="flex flex-wrap gap-2">
+                        <DetalhesOferta loja={loja} ofertaId={o.id} />
+                        <ClonarOferta key={loja.id + "-" + o.id} loja={loja} oferta={o} />
+                      </div>
                     </div>
                   );
                 })
