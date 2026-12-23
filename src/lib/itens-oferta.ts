@@ -81,6 +81,7 @@ export async function lerItens(buscar: (offset: number, limite: number) => Promi
 }
 
 type Produto = {
+  estoque_disponivel?: number | null;
   item_id: number;
   model_id: number;
   sku: string | null;
@@ -115,6 +116,8 @@ export function detalharItens(itens: Awaited<ReturnType<typeof lerItens>>, catal
           sku: p?.sku || null,
           original,
           preco,
+          ativa: i.status === 1 && m.status === 1,
+          estoque: p?.estoque_disponivel ?? null,
           quantidade: m.campaign_stock ?? null,
           desconto:
             original && preco != null && preco <= original ? (1 - preco / original) * 100 : null,
