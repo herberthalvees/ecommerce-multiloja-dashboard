@@ -65,14 +65,14 @@ function Ofertas() {
       ) : !consulta.data.length ? (
         <p>Nenhuma loja ativa nesta seleção.</p>
       ) : (
-        consulta.data.map(({ loja, ofertas }) => {
+        consulta.data.map(({ loja, ofertas, erro }) => {
           const visiveis = ofertas?.filter((o) => o.fim > agora);
           return (
             <Card key={loja.id} className="gap-0 overflow-hidden py-0">
               <h2 className="bg-muted/40 px-5 py-4 font-semibold">{loja.nome}</h2>
               {!visiveis ? (
                 <p className="p-5" role="alert">
-                  Falha na consulta. Confira a conexão e o acesso às ofertas na Shopee.
+                  {erro}
                 </p>
               ) : !visiveis.length ? (
                 <p className="p-5 text-sm text-muted-foreground">
