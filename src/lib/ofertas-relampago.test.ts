@@ -91,7 +91,7 @@ it("separa os estados sem repetir a mesma oferta ao encerrar", () => {
     [o],
     10,
   );
-  expect(r.Todos.map((i) => i.id)).toEqual(["3", "2", "1"]);
+  expect(r.Todos.map((i) => i.id)).toEqual(["3", "2"]);
   expect(r.Finalizadas).toEqual([o]);
   expect(r.Agendadas[0].id).toBe("3");
   expect(r["Em andamento"][0].id).toBe("2");
@@ -101,4 +101,11 @@ it("mostra falhas no histórico sem tratá-las como lista vazia", () => {
   expect(() =>
     paginaFinalizadas({ response: { total_count: 10, flash_sale_list: [] } }, 0, 20),
   ).toThrow();
+});
+
+it("retira de Todos no instante do fim mesmo com histórico em cache", () => {
+  const o = { id: "42", inicio: 10, fim: 20, produtos: 1 };
+  expect(separarOfertas([o], [], 19).Todos).toEqual([o]);
+  expect(separarOfertas([o], [o], 20).Todos).toEqual([]);
+  expect(separarOfertas([], [o], 21).Finalizadas).toEqual([o]);
 });
