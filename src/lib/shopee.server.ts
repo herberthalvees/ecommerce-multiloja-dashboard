@@ -351,7 +351,7 @@ export async function replyComment(
 }
 
 export async function paginaOfertasRelampago(
-  accessToken: string, shopId: number, lojaId: number, tipo: 1 | 2, offset: number, limit: number,
+  accessToken: string, shopId: number, lojaId: number, tipo: 1 | 2 | 3, offset: number, limit: number,
 ): Promise<unknown> {
   const url = await shopUrl("/api/v2/shop_flash_sale/get_shop_flash_sale_list", accessToken, shopId, lojaId, {
     type: String(tipo), offset: String(offset), limit: String(limit),

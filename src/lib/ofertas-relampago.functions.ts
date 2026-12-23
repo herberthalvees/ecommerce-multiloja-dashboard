@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { exigirDono } from "./dono-middleware";
-import { FalhaOferta, listarOfertas } from "./ofertas-relampago";
+import { FalhaOferta, listarOfertas, paginaFinalizadas } from "./ofertas-relampago";
 
 export const consultarOfertas = createServerFn({ method: "POST" })
   .middleware([exigirDono])
@@ -69,7 +69,7 @@ export const consultarItensOferta = createServerFn({ method: "POST" })
       for (let i = 0; i < itens.length; i += 50) {
         const { data: produtos, error } = await context.supabase
           .from("produtos")
-          .select("item_id,model_id,sku,imagem_url,produto,variacao")
+          .select("item_id,model_id,sku,imagem_url,produto,variacao,estoque_disponivel")
           .eq("loja_id", lojaId)
           .in(
             "item_id",
@@ -91,4 +91,28 @@ export const consultarItensOferta = createServerFn({ method: "POST" })
         erro = "A Shopee demorou para responder. Tente novamente.";
       return { produtos: [], incompleto: false, erro };
     }
+  });
+
+export const consultarFinalizadas = createServerFn({ method: "POST" })
+  .middleware([exigirDono])
+  .validator((d: { loja: number; offset: number }) =>
+    z
+      .object({ loja: z.number().int().positive(), offset: z.number().int().nonnegative().safe() })
+      .parse(d),
+  )
+  .handler(async ({ data: { loja, offset } }) => {
+    const { listarLojasAtivas } = await import("./lojas.server");
+    if (loja === 999 || !(await listarLojasAtivas()).some((l) => l.id === loja))
+      throw new Error("Loja indisponível");
+    const { conexaoValida } = await import("./loja-conexao.server");
+    const acesso = await conexaoValida(loja);
+    if (!acesso.ok) throw new Error("Conexão indisponível");
+    const { paginaOfertasRelampago } = await import("./shopee.server");
+    const { access_token, shop_id } = acesso.conn;
+    const limite = 20;
+    return paginaFinalizadas(
+      await paginaOfertasRelampago(access_token, shop_id, loja, 3, offset, limite),
+      offset,
+      limite,
+    );
   });

@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { listarOfertas } from "./ofertas-relampago";
+import { listarOfertas, paginaFinalizadas, separarOfertas } from "./ofertas-relampago";
 
 const agora = Math.floor(Date.now() / 1000);
 const ativa = {
@@ -72,4 +72,40 @@ it("preserva a falha de permissão mesmo com total zero", async () => {
   await expect(
     listarOfertas(async () => ({ error: "error_permission", response: { total_count: 0 } })),
   ).rejects.toThrow("permissão");
+});
+
+it("pagina o histórico sem exibir ofertas rejeitadas ou futuras", () => {
+  const item = { ...ativa, type: 3, end_time: agora - 1 };
+  const r = paginaFinalizadas(
+    { response: { total_count: 4, flash_sale_list: [item, { ...item, status: 3 }, futura] } },
+    0,
+    3,
+  );
+  expect(r.proximo).toBe(3);
+  expect(r.ofertas.map((o) => o.id)).toEqual(["7"]);
+});
+it("separa os estados sem repetir a mesma oferta ao encerrar", () => {
+  const o = { id: "1", inicio: 1, fim: 10, produtos: 1 };
+  const r = separarOfertas(
+    [o, { ...o, id: "2", inicio: 10, fim: 12 }, { ...o, id: "3", inicio: 12, fim: 15 }],
+    [o],
+    10,
+  );
+  expect(r.Todos.map((i) => i.id)).toEqual(["3", "2"]);
+  expect(r.Finalizadas).toEqual([o]);
+  expect(r.Agendadas[0].id).toBe("3");
+  expect(r["Em andamento"][0].id).toBe("2");
+});
+it("mostra falhas no histórico sem tratá-las como lista vazia", () => {
+  expect(() => paginaFinalizadas({ error: "denied" }, 0, 20)).toThrow();
+  expect(() =>
+    paginaFinalizadas({ response: { total_count: 10, flash_sale_list: [] } }, 0, 20),
+  ).toThrow();
+});
+
+it("retira de Todos no instante do fim mesmo com histórico em cache", () => {
+  const o = { id: "42", inicio: 10, fim: 20, produtos: 1 };
+  expect(separarOfertas([o], [], 19).Todos).toEqual([o]);
+  expect(separarOfertas([o], [o], 20).Todos).toEqual([]);
+  expect(separarOfertas([], [o], 21).Finalizadas).toEqual([o]);
 });

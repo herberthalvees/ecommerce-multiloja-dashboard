@@ -118,3 +118,21 @@ it("não converte preço vazio em zero nem aceita identificador impreciso", asyn
     await expect(lerItens(async () => ({ response: { item_info: [invalido] } }))).rejects.toThrow();
   }
 });
+
+it("destaca apenas modelos ativos do produto ativo, independentemente da quantidade", async () => {
+  const itens = await lerItens(async () => ({
+    response: {
+      item_info: [{ ...item, status: 1 }],
+      models: [1, 0, null].map((status, i) => ({
+        ...item,
+        model_id: i + 1,
+        status,
+        campaign_stock: i,
+      })),
+    },
+  }));
+  const [p] = detalharItens(itens, [{ ...produto, model_id: 1, estoque_disponivel: 12 }]);
+  expect(p.variacoes.map((v) => v.ativa)).toEqual([true, false, false]);
+  expect(p.variacoes.map((v) => v.estoque)).toEqual([12, null, null]);
+  expect(detalharItens([{ ...itens[0], status: 0 }], [])[0].variacoes[0].ativa).toBe(false);
+});
