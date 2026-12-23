@@ -10,6 +10,7 @@ import {
   FileSpreadsheet,
   Bot,
   Percent,
+  Zap,
   MessageSquare,
   Boxes,
   Star,
@@ -54,6 +55,7 @@ const grupos = [
       { title: "Avaliações", url: "/avaliacoes", icon: Star },
       { title: "Pós-venda", url: "/pos-venda", icon: Megaphone },
       { title: "Precificação", url: "/calculadora", icon: Percent },
+      { title: "Oferta Relâmpago", url: "/oferta-relampago", icon: Zap },
     ],
   },
   {

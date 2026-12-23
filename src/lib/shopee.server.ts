@@ -331,3 +331,14 @@ export async function replyComment(
   });
   return await res.json();
 }
+
+export async function paginaOfertasRelampago(
+  accessToken: string, shopId: number, lojaId: number, tipo: 1 | 2, offset: number, limit: number,
+): Promise<unknown> {
+  const url = await shopUrl("/api/v2/shop_flash_sale/get_shop_flash_sale_list", accessToken, shopId, lojaId, {
+    type: String(tipo), offset: String(offset), limit: String(limit),
+  });
+  const res = await fetch(url, { signal: AbortSignal.timeout(10000), cache: "no-store" });
+  if (!res.ok) throw new Error("Falha ao consultar ofertas");
+  return res.json();
+}

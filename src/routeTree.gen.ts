@@ -24,6 +24,7 @@ import { Route as AuthenticatedEstoqueMobileRouteImport } from './routes/_authen
 import { Route as AuthenticatedFinanceiroRouteImport } from './routes/_authenticated/financeiro'
 import { Route as AuthenticatedLojasRouteImport } from './routes/_authenticated/lojas'
 import { Route as AuthenticatedNotificacoesRouteImport } from './routes/_authenticated/notificacoes'
+import { Route as AuthenticatedOfertaRelampagoRouteImport } from './routes/_authenticated/oferta-relampago'
 import { Route as AuthenticatedPedidosRouteImport } from './routes/_authenticated/pedidos'
 import { Route as AuthenticatedPosVendaRouteImport } from './routes/_authenticated/pos-venda'
 import { Route as AuthenticatedPrecificacaoRouteImport } from './routes/_authenticated/precificacao'
@@ -150,6 +151,12 @@ const AuthenticatedNotificacoesRoute =
   } as any).lazy(() =>
     import('./routes/_authenticated/notificacoes.lazy').then((d) => d.Route),
   )
+const AuthenticatedOfertaRelampagoRoute =
+  AuthenticatedOfertaRelampagoRouteImport.update({
+    id: '/oferta-relampago',
+    path: '/oferta-relampago',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPedidosRoute = AuthenticatedPedidosRouteImport.update({
   id: '/pedidos',
   path: '/pedidos',
@@ -322,6 +329,7 @@ export interface FileRoutesByFullPath {
   '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/lojas': typeof AuthenticatedLojasRoute
   '/notificacoes': typeof AuthenticatedNotificacoesRoute
+  '/oferta-relampago': typeof AuthenticatedOfertaRelampagoRoute
   '/pedidos': typeof AuthenticatedPedidosRoute
   '/pos-venda': typeof AuthenticatedPosVendaRoute
   '/precificacao': typeof AuthenticatedPrecificacaoRoute
@@ -365,6 +373,7 @@ export interface FileRoutesByTo {
   '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/lojas': typeof AuthenticatedLojasRoute
   '/notificacoes': typeof AuthenticatedNotificacoesRoute
+  '/oferta-relampago': typeof AuthenticatedOfertaRelampagoRoute
   '/pedidos': typeof AuthenticatedPedidosRoute
   '/pos-venda': typeof AuthenticatedPosVendaRoute
   '/precificacao': typeof AuthenticatedPrecificacaoRoute
@@ -410,6 +419,7 @@ export interface FileRoutesById {
   '/_authenticated/financeiro': typeof AuthenticatedFinanceiroRoute
   '/_authenticated/lojas': typeof AuthenticatedLojasRoute
   '/_authenticated/notificacoes': typeof AuthenticatedNotificacoesRoute
+  '/_authenticated/oferta-relampago': typeof AuthenticatedOfertaRelampagoRoute
   '/_authenticated/pedidos': typeof AuthenticatedPedidosRoute
   '/_authenticated/pos-venda': typeof AuthenticatedPosVendaRoute
   '/_authenticated/precificacao': typeof AuthenticatedPrecificacaoRoute
@@ -455,6 +465,7 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/lojas'
     | '/notificacoes'
+    | '/oferta-relampago'
     | '/pedidos'
     | '/pos-venda'
     | '/precificacao'
@@ -498,6 +509,7 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/lojas'
     | '/notificacoes'
+    | '/oferta-relampago'
     | '/pedidos'
     | '/pos-venda'
     | '/precificacao'
@@ -542,6 +554,7 @@ export interface FileRouteTypes {
     | '/_authenticated/financeiro'
     | '/_authenticated/lojas'
     | '/_authenticated/notificacoes'
+    | '/_authenticated/oferta-relampago'
     | '/_authenticated/pedidos'
     | '/_authenticated/pos-venda'
     | '/_authenticated/precificacao'
@@ -704,6 +717,13 @@ declare module '@tanstack/react-router' {
       path: '/notificacoes'
       fullPath: '/notificacoes'
       preLoaderRoute: typeof AuthenticatedNotificacoesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/oferta-relampago': {
+      id: '/_authenticated/oferta-relampago'
+      path: '/oferta-relampago'
+      fullPath: '/oferta-relampago'
+      preLoaderRoute: typeof AuthenticatedOfertaRelampagoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/pedidos': {
@@ -910,6 +930,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFinanceiroRoute: typeof AuthenticatedFinanceiroRoute
   AuthenticatedLojasRoute: typeof AuthenticatedLojasRoute
   AuthenticatedNotificacoesRoute: typeof AuthenticatedNotificacoesRoute
+  AuthenticatedOfertaRelampagoRoute: typeof AuthenticatedOfertaRelampagoRoute
   AuthenticatedPedidosRoute: typeof AuthenticatedPedidosRoute
   AuthenticatedPosVendaRoute: typeof AuthenticatedPosVendaRoute
   AuthenticatedPrecificacaoRoute: typeof AuthenticatedPrecificacaoRoute
@@ -930,6 +951,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFinanceiroRoute: AuthenticatedFinanceiroRoute,
   AuthenticatedLojasRoute: AuthenticatedLojasRoute,
   AuthenticatedNotificacoesRoute: AuthenticatedNotificacoesRoute,
+  AuthenticatedOfertaRelampagoRoute: AuthenticatedOfertaRelampagoRoute,
   AuthenticatedPedidosRoute: AuthenticatedPedidosRoute,
   AuthenticatedPosVendaRoute: AuthenticatedPosVendaRoute,
   AuthenticatedPrecificacaoRoute: AuthenticatedPrecificacaoRoute,
