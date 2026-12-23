@@ -36,7 +36,7 @@ export function DetalhesOferta({
   return (
     <Dialog open={aberto} onOpenChange={abrir}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" aria-label={"Ver detalhes da oferta " + ofertaId}>
+        <Button variant="default" size="sm" aria-label={"Ver detalhes da oferta " + ofertaId}>
           Ver detalhes
         </Button>
       </DialogTrigger>
