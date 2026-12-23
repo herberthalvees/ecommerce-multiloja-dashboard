@@ -69,7 +69,7 @@ export const consultarItensOferta = createServerFn({ method: "POST" })
       for (let i = 0; i < itens.length; i += 50) {
         const { data: produtos, error } = await context.supabase
           .from("produtos")
-          .select("item_id,model_id,sku,imagem_url,produto,variacao")
+          .select("item_id,model_id,sku,imagem_url,produto,variacao,estoque_disponivel")
           .eq("loja_id", lojaId)
           .in(
             "item_id",
