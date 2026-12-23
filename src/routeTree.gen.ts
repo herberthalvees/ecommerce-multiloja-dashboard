@@ -41,6 +41,7 @@ import { Route as ApiPublicShopeePosVendaRouteImport } from './routes/api/public
 import { Route as ApiPublicShopeeRefreshRouteImport } from './routes/api/public/shopee/refresh'
 import { Route as ApiPublicShopeeRefreshTokenRouteImport } from './routes/api/public/shopee/refresh-token'
 import { Route as ApiPublicShopeeResponderChatsRouteImport } from './routes/api/public/shopee/responder-chats'
+import { Route as ApiPublicShopeeRenovarOfertasRouteImport } from './routes/api/public/shopee/renovar-ofertas'
 import { Route as ApiPublicShopeeResumoDiarioRouteImport } from './routes/api/public/shopee/resumo-diario'
 import { Route as ApiPublicShopeeSyncRouteImport } from './routes/api/public/shopee/sync'
 import { Route as ApiPublicShopeeSyncAdsRouteImport } from './routes/api/public/shopee/sync-ads'
@@ -252,6 +253,12 @@ const ApiPublicShopeeResponderChatsRoute =
     path: '/api/public/shopee/responder-chats',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicShopeeRenovarOfertasRoute =
+  ApiPublicShopeeRenovarOfertasRouteImport.update({
+    id: '/api/public/shopee/renovar-ofertas',
+    path: '/api/public/shopee/renovar-ofertas',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicShopeeResumoDiarioRoute =
   ApiPublicShopeeResumoDiarioRouteImport.update({
     id: '/api/public/shopee/resumo-diario',
@@ -346,6 +353,7 @@ export interface FileRoutesByFullPath {
   '/api/public/shopee/refresh': typeof ApiPublicShopeeRefreshRoute
   '/api/public/shopee/refresh-token': typeof ApiPublicShopeeRefreshTokenRoute
   '/api/public/shopee/responder-chats': typeof ApiPublicShopeeResponderChatsRoute
+  '/api/public/shopee/renovar-ofertas': typeof ApiPublicShopeeRenovarOfertasRoute
   '/api/public/shopee/resumo-diario': typeof ApiPublicShopeeResumoDiarioRoute
   '/api/public/shopee/sync': typeof ApiPublicShopeeSyncRoute
   '/api/public/shopee/sync-ads': typeof ApiPublicShopeeSyncAdsRoute
@@ -390,6 +398,7 @@ export interface FileRoutesByTo {
   '/api/public/shopee/refresh': typeof ApiPublicShopeeRefreshRoute
   '/api/public/shopee/refresh-token': typeof ApiPublicShopeeRefreshTokenRoute
   '/api/public/shopee/responder-chats': typeof ApiPublicShopeeResponderChatsRoute
+  '/api/public/shopee/renovar-ofertas': typeof ApiPublicShopeeRenovarOfertasRoute
   '/api/public/shopee/resumo-diario': typeof ApiPublicShopeeResumoDiarioRoute
   '/api/public/shopee/sync': typeof ApiPublicShopeeSyncRoute
   '/api/public/shopee/sync-ads': typeof ApiPublicShopeeSyncAdsRoute
@@ -436,6 +445,7 @@ export interface FileRoutesById {
   '/api/public/shopee/refresh': typeof ApiPublicShopeeRefreshRoute
   '/api/public/shopee/refresh-token': typeof ApiPublicShopeeRefreshTokenRoute
   '/api/public/shopee/responder-chats': typeof ApiPublicShopeeResponderChatsRoute
+  '/api/public/shopee/renovar-ofertas': typeof ApiPublicShopeeRenovarOfertasRoute
   '/api/public/shopee/resumo-diario': typeof ApiPublicShopeeResumoDiarioRoute
   '/api/public/shopee/sync': typeof ApiPublicShopeeSyncRoute
   '/api/public/shopee/sync-ads': typeof ApiPublicShopeeSyncAdsRoute
@@ -482,6 +492,7 @@ export interface FileRouteTypes {
     | '/api/public/shopee/refresh'
     | '/api/public/shopee/refresh-token'
     | '/api/public/shopee/responder-chats'
+    | '/api/public/shopee/renovar-ofertas'
     | '/api/public/shopee/resumo-diario'
     | '/api/public/shopee/sync'
     | '/api/public/shopee/sync-ads'
@@ -526,6 +537,7 @@ export interface FileRouteTypes {
     | '/api/public/shopee/refresh'
     | '/api/public/shopee/refresh-token'
     | '/api/public/shopee/responder-chats'
+    | '/api/public/shopee/renovar-ofertas'
     | '/api/public/shopee/resumo-diario'
     | '/api/public/shopee/sync'
     | '/api/public/shopee/sync-ads'
@@ -571,6 +583,7 @@ export interface FileRouteTypes {
     | '/api/public/shopee/refresh'
     | '/api/public/shopee/refresh-token'
     | '/api/public/shopee/responder-chats'
+    | '/api/public/shopee/renovar-ofertas'
     | '/api/public/shopee/resumo-diario'
     | '/api/public/shopee/sync'
     | '/api/public/shopee/sync-ads'
@@ -599,6 +612,7 @@ export interface RootRouteChildren {
   ApiPublicShopeeRefreshRoute: typeof ApiPublicShopeeRefreshRoute
   ApiPublicShopeeRefreshTokenRoute: typeof ApiPublicShopeeRefreshTokenRoute
   ApiPublicShopeeResponderChatsRoute: typeof ApiPublicShopeeResponderChatsRoute
+  ApiPublicShopeeRenovarOfertasRoute: typeof ApiPublicShopeeRenovarOfertasRoute
   ApiPublicShopeeResumoDiarioRoute: typeof ApiPublicShopeeResumoDiarioRoute
   ApiPublicShopeeSyncRoute: typeof ApiPublicShopeeSyncRoute
   ApiPublicShopeeSyncAdsRoute: typeof ApiPublicShopeeSyncAdsRoute
@@ -838,6 +852,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicShopeeResponderChatsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/shopee/renovar-ofertas': {
+      id: '/api/public/shopee/renovar-ofertas'
+      path: '/api/public/shopee/renovar-ofertas'
+      fullPath: '/api/public/shopee/renovar-ofertas'
+      preLoaderRoute: typeof ApiPublicShopeeRenovarOfertasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/shopee/resumo-diario': {
       id: '/api/public/shopee/resumo-diario'
       path: '/api/public/shopee/resumo-diario'
@@ -978,6 +999,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicShopeeRefreshRoute: ApiPublicShopeeRefreshRoute,
   ApiPublicShopeeRefreshTokenRoute: ApiPublicShopeeRefreshTokenRoute,
   ApiPublicShopeeResponderChatsRoute: ApiPublicShopeeResponderChatsRoute,
+  ApiPublicShopeeRenovarOfertasRoute: ApiPublicShopeeRenovarOfertasRoute,
   ApiPublicShopeeResumoDiarioRoute: ApiPublicShopeeResumoDiarioRoute,
   ApiPublicShopeeSyncRoute: ApiPublicShopeeSyncRoute,
   ApiPublicShopeeSyncAdsRoute: ApiPublicShopeeSyncAdsRoute,
