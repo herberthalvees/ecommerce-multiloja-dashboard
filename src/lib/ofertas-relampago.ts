@@ -21,7 +21,7 @@ const pagina = z.object({
   }),
 });
 
-type Oferta = { id: string; inicio: number; fim: number; produtos: number | null };
+export type Oferta = { id: string; inicio: number; fim: number; produtos: number | null };
 
 export async function listarOfertas(
   buscar: (tipo: 1 | 2, offset: number, limite: number) => Promise<unknown>,
@@ -65,4 +65,43 @@ export async function listarOfertas(
   }
   const agora = Date.now() / 1000;
   return [...ofertas.values()].filter((o) => o.fim > agora).sort((a, b) => a.inicio - b.inicio);
+}
+
+export function paginaFinalizadas(bruto: unknown, offset: number, limite: number) {
+  if (envelope.parse(bruto).error) throw new FalhaOferta("Histórico indisponível.");
+  const { response } = pagina.parse(bruto);
+  if (!response.flash_sale_list && response.total_count !== 0)
+    throw new FalhaOferta("Histórico incompleto.");
+  const itens = response.flash_sale_list ?? [];
+  const proximo = offset + itens.length;
+  const mais =
+    response.total_count == null ? itens.length >= limite : proximo < response.total_count;
+  if (mais && !itens.length) throw new FalhaOferta("Histórico incompleto.");
+  const agora = Date.now() / 1000;
+  const ofertas: Oferta[] = itens
+    .filter((i) => i.status === 1 && i.end_time <= agora && i.end_time > i.start_time)
+    .map((i) => ({
+      id: String(i.flash_sale_id),
+      inicio: i.start_time,
+      fim: i.end_time,
+      produtos: i.item_count ?? null,
+    }));
+  return { ofertas, proximo: mais ? proximo : null };
+}
+
+export function separarOfertas(atuais: Oferta[], historico: Oferta[], agora: number) {
+  const unicas = new Map([...historico, ...atuais].map((o) => [o.id, o]));
+  const todas = Array.from(unicas.values());
+  const abertas = todas.filter((o) => o.fim > agora).sort((a, b) => a.inicio - b.inicio);
+  const finalizadas = todas.filter((o) => o.fim <= agora).sort((a, b) => b.fim - a.fim);
+  return {
+    Todos: [
+      ...abertas.filter((o) => o.inicio > agora),
+      ...abertas.filter((o) => o.inicio <= agora),
+      ...finalizadas,
+    ],
+    "Em andamento": abertas.filter((o) => o.inicio <= agora),
+    Agendadas: abertas.filter((o) => o.inicio > agora),
+    Finalizadas: finalizadas,
+  };
 }

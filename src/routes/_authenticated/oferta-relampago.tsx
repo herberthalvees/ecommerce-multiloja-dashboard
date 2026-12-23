@@ -1,14 +1,14 @@
 import { ClonarOferta } from "@/components/clonar-oferta";
 import { DetalhesOferta } from "@/components/detalhes-oferta";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, useEffect } from "react";
-import { RefreshCw, Zap } from "lucide-react";
+import { RefreshCw, Zap, Store, CalendarClock, Package, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { separarOfertas, type Oferta } from "@/lib/ofertas-relampago";
 import { useLojaFiltro } from "@/lib/lojas-filtro-store";
-import { consultarOfertas } from "@/lib/ofertas-relampago.functions";
+import { consultarOfertas, consultarFinalizadas } from "@/lib/ofertas-relampago.functions";
 import { useEhDemo } from "@/lib/demo";
 
 export const Route = createFileRoute("/_authenticated/oferta-relampago")({
@@ -25,6 +25,7 @@ const dataHora = new Intl.DateTimeFormat("pt-BR", {
 function Ofertas() {
   const { lojaId } = useLojaFiltro();
   const demo = useEhDemo();
+  const cache = useQueryClient();
   const consultar = useServerFn(consultarOfertas);
   const consulta = useQuery({
     queryKey: ["ofertas-relampago", lojaId],
@@ -54,7 +55,10 @@ function Ofertas() {
         <Button
           variant="outline"
           disabled={consulta.isFetching}
-          onClick={() => void consulta.refetch()}
+          onClick={() => {
+            void consulta.refetch();
+            void cache.invalidateQueries({ queryKey: ["historico-ofertas"] });
+          }}
         >
           <RefreshCw className={consulta.isFetching ? "animate-spin" : ""} />
           Atualizar
@@ -67,63 +71,190 @@ function Ofertas() {
       ) : !consulta.data.length ? (
         <p>Nenhuma loja ativa nesta seleção.</p>
       ) : (
-        consulta.data.map(({ loja, ofertas, erro }) => {
-          const visiveis = ofertas?.filter((o) => o.fim > agora);
-          return (
-            <Card key={loja.id} className="gap-0 overflow-hidden py-0">
-              <h2 className="bg-muted/40 px-5 py-4 font-semibold">{loja.nome}</h2>
-              {!visiveis ? (
-                <p className="p-5" role="alert">
-                  {erro}
-                </p>
-              ) : !visiveis.length ? (
-                <p className="p-5 text-sm text-muted-foreground">
-                  Nenhuma oferta em andamento ou agendada.
-                </p>
-              ) : (
-                visiveis.map((o) => {
-                  const ativa = o.inicio <= agora;
-                  return (
-                    <div
-                      key={o.id}
-                      className="grid items-center gap-3 border-t p-5 text-sm sm:grid-cols-2 lg:grid-cols-5"
-                    >
-                      <div>
-                        <span
-                          className={
-                            ativa
-                              ? "font-medium text-emerald-700 dark:text-emerald-400"
-                              : "font-medium text-blue-700 dark:text-blue-400"
-                          }
-                        >
-                          {ativa ? "Em andamento" : "Agendada"}
-                        </span>
-                        <p className="text-xs text-muted-foreground">#{o.id}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">Início</p>
-                        {dataHora.format(o.inicio * 1000)}
-                      </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">Fim</p>
-                        {dataHora.format(o.fim * 1000)}
-                      </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">Produtos</p>
-                        {o.produtos ?? "—"}
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <DetalhesOferta loja={loja} ofertaId={o.id} />
-                        <ClonarOferta key={loja.id + "-" + o.id} loja={loja} oferta={o} />
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </Card>
-          );
-        })
+        consulta.data.map(({ loja, ofertas, erro }) => (
+          <OfertasLoja
+            key={loja.id}
+            loja={loja}
+            ofertas={ofertas ?? []}
+            erro={erro}
+            agora={agora}
+          />
+        ))
       )}
     </div>
+  );
+}
+
+const filtros = ["Todos", "Em andamento", "Agendadas", "Finalizadas"] as const;
+const cores = {
+  Agendada: "border-blue-500/25 bg-blue-500/10 text-blue-700 dark:text-blue-300",
+  "Em andamento": "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  Finalizada: "border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400",
+};
+
+function OfertasLoja({
+  loja,
+  ofertas,
+  erro,
+  agora,
+}: {
+  loja: { id: number; nome: string };
+  ofertas: Oferta[];
+  erro: string | null;
+  agora: number;
+}) {
+  const [filtro, filtrar] = useState<(typeof filtros)[number]>("Todos");
+  const buscar = useServerFn(consultarFinalizadas);
+  const incluirHistorico = filtro === "Todos" || filtro === "Finalizadas";
+  const historico = useInfiniteQuery({
+    queryKey: ["historico-ofertas", loja.id],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => buscar({ data: { loja: loja.id, offset: pageParam } }),
+    getNextPageParam: (p) => p.proximo ?? undefined,
+    enabled: incluirHistorico,
+    retry: false,
+    staleTime: 60000,
+    refetchOnWindowFocus: false,
+  });
+  const lista = separarOfertas(
+    ofertas,
+    historico.data?.pages.flatMap((p) => p.ofertas) ?? [],
+    agora,
+  )[filtro];
+  const erroAtual = erro && filtro !== "Finalizadas" ? erro : null;
+  return (
+    <section aria-label={loja.nome} className="@container">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border bg-muted/40 p-4 @2xl:p-5">
+        <h2 className="flex items-center gap-2 font-semibold">
+          <Store className="size-4" /> {loja.nome}
+        </h2>
+        <div
+          role="group"
+          aria-label={"Filtrar ofertas de " + loja.nome}
+          className="grid w-full grid-cols-2 gap-1 rounded-xl border bg-background/30 p-1 @xl:flex @xl:w-auto"
+        >
+          {filtros.map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={filtro === f}
+              onClick={() => filtrar(f)}
+              className={
+                "cursor-pointer rounded-lg px-3 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary " +
+                (f === filtro
+                  ? "bg-foreground/10 font-semibold text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground")
+              }
+            >
+              {f}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="-mt-px! space-y-3.5">
+        {lista.map((o, i) => {
+          const status =
+            o.fim <= agora ? "Finalizada" : o.inicio <= agora ? "Em andamento" : "Agendada";
+          return (
+            <article
+              key={o.id}
+              className={
+                "grid grid-cols-2 items-center gap-x-3 gap-y-4 border bg-card p-4 text-sm @2xl:p-5 @min-[850px]:grid-cols-[1.1fr_1.15fr_1.15fr_.8fr_auto] " +
+                (i ? "rounded-2xl" : "rounded-b-2xl")
+              }
+            >
+              <div className="min-w-0">
+                <span
+                  className={
+                    "inline-flex rounded-full border px-2.5 py-1 text-xs font-medium " +
+                    cores[status]
+                  }
+                >
+                  {status}
+                </span>
+                <p className="mt-1.5 break-all text-xs text-muted-foreground">#{o.id}</p>
+              </div>
+              {(
+                [
+                  ["Início", o.inicio],
+                  ["Fim", o.fim],
+                ] as const
+              ).map(([rotulo, seg]) => (
+                <div key={rotulo} className="space-y-1">
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <CalendarClock className="size-3.5" />
+                    {rotulo}
+                  </p>
+                  <time
+                    className="block tabular-nums"
+                    dateTime={new Date(seg * 1000).toISOString()}
+                  >
+                    {dataHora.format(seg * 1000)}
+                  </time>
+                </div>
+              ))}
+              <div className="col-start-2 row-start-1 space-y-1 @min-[850px]:col-auto @min-[850px]:row-auto">
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Package className="size-3.5" />
+                  Produtos
+                </p>
+                <p>{o.produtos ?? "—"}</p>
+              </div>
+              <div className="col-span-full flex items-center gap-2.5 @min-[850px]:col-auto [&>button:first-child]:grow">
+                <DetalhesOferta loja={loja} ofertaId={o.id} />
+                {status === "Finalizada" ? (
+                  <span title="A clonagem está disponível para ofertas em andamento ou agendadas">
+                    <Button
+                      disabled
+                      size="icon"
+                      variant="outline"
+                      className="size-10 rounded-lg"
+                      aria-label="Clonagem indisponível para ofertas finalizadas"
+                    >
+                      <Copy />
+                    </Button>
+                  </span>
+                ) : (
+                  <ClonarOferta loja={loja} oferta={o} />
+                )}
+              </div>
+            </article>
+          );
+        })}
+        {erroAtual && (
+          <p role="alert" className="p-4 text-sm">
+            {erroAtual}
+          </p>
+        )}
+        {incluirHistorico && historico.isError && (
+          <div role="alert" className="flex flex-wrap items-center gap-2 p-4 text-sm">
+            Não foi possível consultar as finalizadas.
+            <Button variant="outline" size="sm" onClick={() => void historico.refetch()}>
+              Tentar novamente
+            </Button>
+          </div>
+        )}
+        {!lista.length && !erroAtual && !(incluirHistorico && historico.isError) && (
+          <p
+            role="status"
+            className="rounded-b-2xl border bg-card p-5 text-sm text-muted-foreground"
+          >
+            {incluirHistorico && historico.isPending
+              ? "Consultando histórico…"
+              : "Nenhuma oferta neste filtro."}
+          </p>
+        )}
+        {incluirHistorico && historico.hasNextPage && (
+          <Button
+            variant="outline"
+            className="mx-auto flex"
+            disabled={historico.isFetching}
+            onClick={() => void historico.fetchNextPage()}
+          >
+            {historico.isFetching ? "Carregando…" : "Ver mais finalizadas"}
+          </Button>
+        )}
+      </div>
+    </section>
   );
 }
