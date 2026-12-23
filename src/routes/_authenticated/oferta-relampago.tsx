@@ -1,3 +1,4 @@
+import { RenovarOferta } from "@/components/renovar-oferta";
 import { ClonarOferta } from "@/components/clonar-oferta";
 import { DetalhesOferta } from "@/components/detalhes-oferta";
 import { createFileRoute } from "@tanstack/react-router";
@@ -218,6 +219,7 @@ function OfertasLoja({
                   <ClonarOferta loja={loja} oferta={o} />
                 )}
               </div>
+              {status !== "Finalizada" && <RenovarOferta loja={loja.id} oferta={o.id} />}
             </article>
           );
         })}

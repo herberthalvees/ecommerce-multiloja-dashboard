@@ -115,3 +115,21 @@ describe("Clonagem manual", () => {
     });
   });
 });
+
+it("interrompe a renovação antes de criar quando a reserva é negada", async () => {
+  const confirmado = await revisar();
+  const antesDeCriar = vi.fn(async () => false);
+  const resultado = await clonarOferta({ data: confirmado, antesDeCriar });
+  expect(antesDeCriar).toHaveBeenCalledTimes(1);
+  expect(resultado.tipo).toBe("erro");
+  expect(api.chamadaClone.mock.calls.map((c) => c[2])).toEqual([
+    "get_time_slot_id",
+    "get_time_slot_id",
+  ]);
+});
+
+it("só transfere a renovação para o ID da cópia conferida", async () => {
+  const confirmado = await revisar();
+  const resultado = await clonarOferta({ data: confirmado, antesDeCriar: async () => true });
+  expect(resultado).toMatchObject({ tipo: "fim", novaId: "321" });
+});
