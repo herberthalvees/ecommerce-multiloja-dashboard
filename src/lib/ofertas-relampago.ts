@@ -98,7 +98,6 @@ export function separarOfertas(atuais: Oferta[], historico: Oferta[], agora: num
     Todos: [
       ...abertas.filter((o) => o.inicio > agora),
       ...abertas.filter((o) => o.inicio <= agora),
-      ...finalizadas,
     ],
     "Em andamento": abertas.filter((o) => o.inicio <= agora),
     Agendadas: abertas.filter((o) => o.inicio > agora),
