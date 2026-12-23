@@ -79,7 +79,7 @@ export function ClonarOferta({
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline">
+        <Button size="sm" variant="default">
           Clonar oferta
         </Button>
       </DialogTrigger>
