@@ -1,3 +1,4 @@
+import { RenovarOferta } from "@/components/renovar-oferta";
 import { ClonarOferta } from "@/components/clonar-oferta";
 import { DetalhesOferta } from "@/components/detalhes-oferta";
 import { createFileRoute } from "@tanstack/react-router";
@@ -116,6 +117,7 @@ function Ofertas() {
                         <DetalhesOferta loja={loja} ofertaId={o.id} />
                         <ClonarOferta key={loja.id + "-" + o.id} loja={loja} oferta={o} />
                       </div>
+                      <RenovarOferta loja={loja.id} oferta={o.id} />
                     </div>
                   );
                 })
