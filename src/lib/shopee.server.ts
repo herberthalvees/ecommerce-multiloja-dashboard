@@ -142,6 +142,21 @@ export async function refreshAccessToken(
   };
 }
 
+// Use Web Crypto for the items request. Keep other integrations unchanged.
+async function assinarItensOferta(
+  path: string, timestamp: number, accessToken: string, shopId: number, lojaId: number,
+) {
+  const { partnerId, partnerKey } = await creds(lojaId);
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw", encoder.encode(partnerKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const base = `${partnerId}${path}${timestamp}${accessToken}${shopId}`;
+  const bytes = await crypto.subtle.sign("HMAC", key, encoder.encode(base));
+  const sign = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
+  return { partnerId, sign };
+}
+
 async function shopUrl(
   path: string,
   accessToken: string,
@@ -150,7 +165,10 @@ async function shopUrl(
   extra: Record<string, string> = {},
 ): Promise<string> {
   const timestamp = Math.floor(Date.now() / 1000);
-  const { sign, partnerId } = await signShop(path, timestamp, accessToken, shopId, lojaId);
+  const assinar = path === "/api/v2/shop_flash_sale/get_shop_flash_sale_items"
+    ? assinarItensOferta
+    : signShop;
+  const { sign, partnerId } = await assinar(path, timestamp, accessToken, shopId, lojaId);
   const params = new URLSearchParams({
     partner_id: partnerId,
     timestamp: String(timestamp),
