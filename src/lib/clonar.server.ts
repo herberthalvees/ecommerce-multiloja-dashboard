@@ -10,8 +10,10 @@ function resposta(valor: unknown) {
 }
 export async function executarClone({
   data: { loja, origem, dia, confirmar },
+  antesDeCriar,
 }: {
   data: EntradaClone;
+  antesDeCriar?: () => Promise<boolean>;
 }) {
   const { listarLojasAtivas } = await import("./lojas.server");
   const { conexaoValida } = await import("./loja-conexao.server");
@@ -68,6 +70,8 @@ export async function executarClone({
     const faixa = faixas.find((f) => f.timeslot_id === confirmar.slot);
     if (!faixa || faixa.start_time <= Date.now() / 1000 || assinatura !== confirmar.assinatura)
       throw new AvisoClone("Os dados mudaram. Reabra a revisão antes de confirmar.");
+    if (antesDeCriar && !(await antesDeCriar()))
+      throw new AvisoClone("Renovação interrompida ou já processada.");
     envio = true;
     aviso = "Criação sem confirmação. Verifique as ofertas na Shopee antes de tentar novamente.";
     const nova = z
@@ -118,6 +122,7 @@ export async function executarClone({
     if (normalizar(montarItens(copia)) !== normalizar(items)) throw new Error();
     return {
       tipo: "fim" as const,
+      novaId: String(flash_sale_id),
       mensagem: "Oferta #" + flash_sale_id + " criada e produtos conferidos na Shopee.",
     };
   } catch (e) {
