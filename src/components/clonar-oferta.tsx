@@ -130,7 +130,7 @@ export function ClonarOferta({
   return (
     <Dialog open={aberto} onOpenChange={abrirModal}>
       <DialogTrigger asChild>
-        <Button size="sm" title="Clonar oferta" aria-label={"Clonar oferta " + oferta.id}>
+        <Button size="icon" variant="outline" className="size-10 rounded-lg bg-muted/40" title="Clonar oferta" aria-label={"Clonar oferta " + oferta.id}>
           <Copy aria-hidden="true" />
         </Button>
       </DialogTrigger>
