@@ -69,3 +69,52 @@ it("separa uma oferta vazia de uma consulta recusada ou incompleta", async () =>
     lerItens(async () => ({ response: { total_count: 1, item_info: [] } })),
   ).rejects.toThrow();
 });
+
+it("lê um produto simples com modelo zero e campos numéricos em texto", async () => {
+  const itens = await lerItens(async () => ({
+    response: {
+      total_count: "1",
+      item_info: [{ item_id: "7", item_name: "Caderno" }],
+      models: [
+        {
+          item_id: 7,
+          model_id: 0,
+          original_price: "50.00",
+          input_promotion_price: "25.50",
+          campaign_stock: "0",
+        },
+      ],
+    },
+  }));
+  expect(detalharItens(itens, [produto])[0].variacoes[0]).toMatchObject({
+    sku: "C7",
+    original: 50,
+    preco: 25.5,
+    quantidade: 0,
+  });
+});
+
+it("preserva o preço do produto se o modelo zero não informa preço", async () => {
+  const itens = await lerItens(async () => ({
+    response: {
+      item_info: [item],
+      models: [{ item_id: 7, model_id: 0, input_promotion_price: null }],
+    },
+  }));
+  expect(detalharItens(itens, [])[0].variacoes[0].preco).toBe(25);
+});
+
+it("identifica permissão negada antes de validar os produtos e não expõe a mensagem bruta", async () => {
+  await expect(
+    lerItens(async () => ({ error: "error_permission", message: "privado" })),
+  ).rejects.toThrow(/^A Shopee negou acesso aos produtos desta oferta\.$/);
+});
+
+it("não converte preço vazio em zero nem aceita identificador impreciso", async () => {
+  for (const invalido of [
+    { ...item, original_price: "" },
+    { ...item, item_id: "9007199254740993" },
+  ]) {
+    await expect(lerItens(async () => ({ response: { item_info: [invalido] } }))).rejects.toThrow();
+  }
+});

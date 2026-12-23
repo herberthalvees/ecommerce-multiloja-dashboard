@@ -1,19 +1,31 @@
 import { z } from "zod";
 
-const id = z.number().int().positive().safe();
+export class FalhaItens extends Error {}
+
+const numero = z
+  .union([
+    z.number(),
+    z
+      .string()
+      .regex(/^\d+(?:\.\d+)?$/)
+      .transform(Number),
+  ])
+  .pipe(z.number().finite().nonnegative());
+const inteiro = numero.pipe(z.number().int().safe());
+const id = inteiro.pipe(z.number().positive());
 const valores = z.object({
   item_id: id,
-  original_price: z.number().nonnegative().nullish(),
-  input_promotion_price: z.number().nonnegative().nullish(),
-  campaign_stock: z.number().int().nonnegative().nullish(),
-  status: z.number().nullish(),
+  original_price: numero.nullish(),
+  input_promotion_price: numero.nullish(),
+  campaign_stock: inteiro.nullish(),
+  status: inteiro.nullish(),
 });
 const item = valores.extend({ item_name: z.string().nullish(), image: z.string().nullish() });
-const modelo = valores.extend({ model_id: id, model_name: z.string().nullish() });
+const modelo = valores.extend({ model_id: inteiro, model_name: z.string().nullish() });
+const envelope = z.object({ error: z.string().nullish() });
 const pagina = z.object({
-  error: z.string().nullish(),
   response: z.object({
-    total_count: z.number().int().nonnegative().nullish(),
+    total_count: inteiro.nullish(),
     item_info: z.array(item).nullish(),
     models: z.array(modelo).nullish(),
   }),
@@ -25,9 +37,20 @@ export async function lerItens(buscar: (offset: number, limite: number) => Promi
   const limite = 100;
   let offset = 0;
   while (true) {
-    const { error, response } = pagina.parse(await buscar(offset, limite));
-    if (error || (!response.item_info && response.total_count !== 0))
-      throw new Error("Resposta inválida");
+    const bruto = await buscar(offset, limite);
+    const { error } = envelope.parse(bruto);
+    if (error) {
+      if (/permission|access_denied|forbidden|scope/i.test(error))
+        throw new FalhaItens("A Shopee negou acesso aos produtos desta oferta.");
+      if (/auth|token|sign/i.test(error))
+        throw new FalhaItens("A Shopee recusou a autenticação da consulta de produtos.");
+      if (/param/i.test(error))
+        throw new FalhaItens("A Shopee rejeitou os parâmetros da consulta de produtos.");
+      throw new FalhaItens("A Shopee recusou a consulta dos produtos da oferta.");
+    }
+    const { response } = pagina.parse(bruto);
+    if (!response.item_info && response.total_count !== 0)
+      throw new FalhaItens("A Shopee não retornou a lista de produtos.");
     const lote = response.item_info ?? [];
     for (const i of lote) itens.set(i.item_id, i);
     for (const m of response.models ?? []) {
@@ -38,12 +61,20 @@ export async function lerItens(buscar: (offset: number, limite: number) => Promi
     offset += lote.length;
     if (response.total_count == null ? lote.length < limite : itens.size >= response.total_count)
       break;
-    if (!lote.length || offset > 1000) throw new Error("Consulta incompleta");
+    if (!lote.length || offset > 1000)
+      throw new FalhaItens("A lista de produtos da oferta veio incompleta.");
   }
-  return Array.from(itens.values(), (i) => ({
-    ...i,
-    modelos: Array.from(modelos.get(i.item_id)?.values() ?? []),
-  }));
+  return Array.from(itens.values(), (i) => {
+    const grupo = modelos.get(i.item_id);
+    const simples = grupo?.get(0);
+    return {
+      ...i,
+      original_price: simples?.original_price ?? i.original_price,
+      input_promotion_price: simples?.input_promotion_price ?? i.input_promotion_price,
+      campaign_stock: simples?.campaign_stock ?? i.campaign_stock,
+      modelos: Array.from(grupo?.values() ?? []).filter((m) => m.model_id !== 0),
+    };
+  });
 }
 
 type Produto = {

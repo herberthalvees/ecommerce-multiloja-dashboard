@@ -55,10 +55,11 @@ export const consultarItensOferta = createServerFn({ method: "POST" })
       throw new Error("Loja indisponível");
     const { conexaoValida } = await import("./loja-conexao.server");
     const { paginaItensOferta } = await import("./shopee.server");
-    const { lerItens, detalharItens } = await import("./itens-oferta");
+    const { lerItens, detalharItens, FalhaItens } = await import("./itens-oferta");
     try {
       const acesso = await conexaoValida(lojaId);
-      if (!acesso.ok) throw new Error();
+      if (!acesso.ok)
+        throw new FalhaItens("Conexão da loja indisponível. Confira a integração com a Shopee.");
       const { access_token, shop_id } = acesso.conn;
       const itens = await lerItens((offset, limite) =>
         paginaItensOferta(access_token, shop_id, lojaId, ofertaId, offset, limite),
@@ -77,8 +78,17 @@ export const consultarItensOferta = createServerFn({ method: "POST" })
         if (error) incompleto = true;
         else catalogo.push(...produtos);
       }
-      return { produtos: detalharItens(itens, catalogo), incompleto };
-    } catch {
-      throw new Error("Não foi possível consultar os itens desta oferta.");
+      return { produtos: detalharItens(itens, catalogo), incompleto, erro: null };
+    } catch (e) {
+      let erro = "Não foi possível concluir a consulta dos produtos. Tente novamente.";
+      if (e instanceof FalhaItens) erro = e.message;
+      else if (e instanceof z.ZodError) {
+        const campo = e.issues[0]?.path.join(".");
+        erro = "Formato inesperado na resposta da Shopee" + (campo ? " (" + campo + ")" : "") + ".";
+      } else if (e instanceof SyntaxError)
+        erro = "A resposta da consulta de produtos não é um JSON válido.";
+      else if (e instanceof Error && e.name === "TimeoutError")
+        erro = "A Shopee demorou para responder. Tente novamente.";
+      return { produtos: [], incompleto: false, erro };
     }
   });

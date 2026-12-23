@@ -353,6 +353,9 @@ export async function paginaItensOferta(
     flash_sale_id: ofertaId, offset: String(offset), limit: String(limite),
   });
   const res = await fetch(url, { signal: AbortSignal.timeout(10000), cache: "no-store" });
-  if (!res.ok) throw new Error("Consulta de itens indisponível");
+  if (!res.ok) {
+    const { FalhaItens } = await import("./itens-oferta");
+    throw new FalhaItens(`A consulta de produtos falhou (HTTP ${res.status}).`);
+  }
   return res.json();
 }
