@@ -6,8 +6,10 @@ export function janela(agora: number) {
   const hoje = diaBrasilia(agora);
   const meiaNoite = Date.parse(hoje + "T00:00:00-03:00") / 1000;
   const inicio = meiaNoite + 86400;
+  const teste = Date.parse("2026-12-24T13:35:00-03:00") / 1000;
+  const diaria = meiaNoite + 15 * 3600;
   return {
-    permitida: agora >= meiaNoite + 15 * 3600 && agora < meiaNoite + 15 * 3600 + 900,
+    permitida: (agora >= diaria && agora < diaria + 900) || (agora >= teste && agora < teste + 300),
     dia: diaBrasilia(inicio), inicio, fim: inicio + 86400,
   };
 }
